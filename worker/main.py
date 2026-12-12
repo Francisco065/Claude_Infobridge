@@ -374,8 +374,58 @@ async def _recalcular_mes(ano: int, mes: int) -> int:
         except Exception as e:
             log.error('recalculo.par_erro', error=str(e),
                       motorista=par['motorista_id'])
+
+    try:
+        await _remover_indicadores_orfaos(inicio, fim, ini_dt, fim_dt)
+    except Exception as e:
+        log.error('recalculo.orfaos_erro', error=str(e), ano=ano, mes=mes)
+
     log.info('recalculo.concluido', ano=ano, mes=mes, pares=len(pares))
     return len(pares)
+
+
+async def _remover_indicadores_orfaos(inicio: date, fim: date,
+                                      ini_dt: datetime, fim_dt: datetime) -> int:
+    """Apaga indicadores do mês cujo par (motorista, veículo) não tem mais
+    NENHUMA leitura no período.
+
+    Quando um veículo troca de motorista, vincularVeiculo re-atribui as
+    leituras ao novo motorista; a linha do motorista anterior ficava em
+    indicador_periodo com os números velhos e aparecia na Info Análise e no
+    Ranking como se ainda valesse. As notas ao condutor ligadas a essa linha
+    são preservadas (só perdem o vínculo com o indicador apagado).
+    """
+    db = await asyncpg.connect(cfg.database_url)
+    try:
+        async with db.transaction():
+            ids = await db.fetch(
+                """
+                SELECT ip.id
+                FROM   indicador_periodo ip
+                WHERE  ip.periodo_inicio = $1 AND ip.periodo_fim = $2
+                  AND  NOT EXISTS (
+                         SELECT 1 FROM leitura_telemetria lt
+                         WHERE  lt.tenant_id    = ip.tenant_id
+                           AND  lt.motorista_id = ip.motorista_id
+                           AND  lt.veiculo_id   = ip.veiculo_id
+                           AND  lt.ts >= $3 AND lt.ts <= $4
+                       )
+                """,
+                inicio, fim, ini_dt, fim_dt,
+            )
+            if not ids:
+                return 0
+            lista = [r['id'] for r in ids]
+            await db.execute(
+                "UPDATE nota_gerada SET indicador_periodo_id = NULL "
+                "WHERE indicador_periodo_id = ANY($1::uuid[])", lista)
+            await db.execute(
+                "DELETE FROM indicador_periodo WHERE id = ANY($1::uuid[])", lista)
+        log.info('recalculo.indicadores_orfaos_removidos',
+                 periodo=f'{inicio}/{fim}', linhas=len(lista))
+        return len(lista)
+    finally:
+        await db.close()
 
 
 async def _recalcular_mes_atual():

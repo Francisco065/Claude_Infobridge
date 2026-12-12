@@ -252,6 +252,34 @@ function AvisoSemDados() {
   );
 }
 
+// ── Aviso de veículos que ficam de fora da Info Análise ───────
+function AvisoFrotaFora({ total, semMotorista, semIndicador }: {
+  total: number; semMotorista: any[]; semIndicador: any[];
+}) {
+  const placas = (l: any[]) => l.map((v) => v.placa ?? v.frota ?? "sem placa").join(", ");
+  const fora = semMotorista.length + semIndicador.length;
+  return (
+    <div role="status" style={{
+      display: "flex", alignItems: "flex-start", gap: 10, background: TINT.amarelo,
+      border: `1px solid ${AMARELO}33`, borderRadius: 12, padding: "13px 16px", marginBottom: 20,
+    }}>
+      <i className="ti ti-truck-off" aria-hidden="true" style={{ fontSize: 18, color: AMARELO, marginTop: 1 }} />
+      <div style={{ fontSize: 13, color: "#5A5D65", lineHeight: 1.55 }}>
+        <b style={{ color: "#3A3D44" }}>{fora} de {total} veículos não aparecem nesta análise.</b>{" "}
+        {semMotorista.length > 0 && (
+          <>Sem motorista vinculado: <b>{placas(semMotorista)}</b>. A telemetria deles chega e aparece na
+            Performance, mas a nota e os indicadores daqui são calculados por motorista; vincule um motorista
+            em Cadastros para eles entrarem a partir do vínculo.{" "}</>
+        )}
+        {semIndicador.length > 0 && (
+          <>Com motorista, mas ainda sem indicador calculado: <b>{placas(semIndicador)}</b> (o cálculo roda de
+            hora em hora e precisa de leituras do motorista no mês).</>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ── Linha do acelerador ───────────────────────────────────────
 function LinhaAcel({ nome, valor, cor }: { nome: string; valor: number; cor: string }) {
   return (
@@ -318,6 +346,9 @@ export default function InfoAnalisePage() {
   const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null);
   const [tooltipAcel, setTooltipAcel] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
+  // Frota cadastrada: usada só para avisar quais veículos ficam de fora da
+  // Info Análise (sem motorista vinculado, ou sem indicador calculado ainda).
+  const [frota, setFrota] = useState<any[] | null>(null);
 
   // Fecha o menu de navegação ao pressionar Esc
   useEffect(() => {
@@ -358,19 +389,32 @@ export default function InfoAnalisePage() {
     }
   }, []);
 
+  // Separado de buscarIndicadores de propósito: um erro aqui não pode
+  // derrubar a sessão nem esconder os indicadores — o aviso só some.
+  const buscarFrota = useCallback(async (tk: string) => {
+    try {
+      const res = await apiFetch<{ dados: any[] }>("/veiculos?limite=100", tk);
+      setFrota(res.dados ?? []);
+    } catch {
+      setFrota(null);
+    }
+  }, []);
+
   useEffect(() => {
     const sessao = carregarSessao();
     if (sessao?.token) {
       setToken(sessao.token);
       setNomeUsuario(sessao.nome);
       buscarIndicadores(sessao.token);
+      buscarFrota(sessao.token);
     }
-  }, [buscarIndicadores]);
+  }, [buscarIndicadores, buscarFrota]);
 
   function handleLogin(tk: string, nome: string) {
     salvarSessao(tk, nome);
     setToken(tk); setNomeUsuario(nome);
     buscarIndicadores(tk);
+    buscarFrota(tk);
   }
 
   if (!token) return <LoginForm onLogin={handleLogin} />;
@@ -420,6 +464,16 @@ export default function InfoAnalisePage() {
   // sem telemetria). Se houve movimento mas o odômetro não veio, ainda mostramos
   // a nota e o comportamento — só os cards de km/consumo ficam zerados.
   const semDados = !!d && num(d.kmTotal) <= 0 && num(d.velocidadeMediaKmh) <= 0;
+
+  // Veículos que a Info Análise não mostra. O indicador é calculado por par
+  // motorista + veículo, e a telemetria só ganha motorista quando o veículo
+  // tem vínculo ativo — então veículo sem motorista nunca aparece aqui (na
+  // Performance ele aparece, porque ela lê a telemetria direto).
+  const veicComIndicador = new Set(indicadores.map((i) => i.veiculo?.id).filter(Boolean));
+  const semMotorista = (frota ?? []).filter((v) => !(v.vinculos ?? []).length);
+  const semIndicador = (frota ?? []).filter(
+    (v) => (v.vinculos ?? []).length > 0 && !veicComIndicador.has(v.id),
+  );
 
   return (
     <div className="ib-page" style={{ minHeight: "100vh", background: "transparent", fontFamily: SANS }}>
@@ -548,6 +602,10 @@ export default function InfoAnalisePage() {
                 Os dados aparecem após o worker de telemetria processar as viagens.
               </DadoBalao>
             </div>
+          )}
+
+          {!carregando && (semMotorista.length > 0 || semIndicador.length > 0) && (
+            <AvisoFrotaFora total={(frota ?? []).length} semMotorista={semMotorista} semIndicador={semIndicador} />
           )}
 
           {d && semDados && <AvisoSemDados />}
