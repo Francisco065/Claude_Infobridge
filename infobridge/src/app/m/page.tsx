@@ -14,7 +14,7 @@ import { FalaMascote, AvatarRedondo } from "@/components/motorista/Mascote";
 import {
   MODO_DEMO, CORTE, ROTULO_EVENTO, JUSTIFICATIVAS_PRONTAS,
   carregarResumo, enviarJustificativa, cpfValido, fmtCpf, soDigitos,
-  salvarSessaoMotorista, temSessaoMotorista, sairMotorista,
+  entrarMotorista, temSessaoMotorista, sairMotorista, marcarFeedbackLido, SessaoExpirada,
   type ResumoMotorista, type Evento,
 } from "@/lib/motoristaApp";
 import {
@@ -83,7 +83,8 @@ function Mascote({ fala }: { fala: Fala }) {
 
 // ── Entrada (CPF + PIN, ou criar PIN a partir do convite) ─────
 function Entrada({ onEntrar }: { onEntrar: () => void }) {
-  const [convite, setConvite] = useState(false);
+  const [convite, setConvite] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
   const [cpf, setCpf] = useState("");
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
@@ -91,17 +92,27 @@ function Entrada({ onEntrar }: { onEntrar: () => void }) {
   const [ajudaPin, setAjudaPin] = useState(false);
 
   useEffect(() => {
-    setConvite(new URLSearchParams(window.location.search).has("convite"));
+    setConvite(new URLSearchParams(window.location.search).get("convite"));
   }, []);
 
-  const entrar = (e: React.FormEvent) => {
+  const entrar = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (enviando) return;
     setErro(null);
     if (!cpfValido(cpf)) return setErro("Confira o CPF, parece que falta algum número.");
     if (!/^\d{4,6}$/.test(pin)) return setErro("O PIN tem de 4 a 6 números.");
     if (convite && pin !== pin2) return setErro("Os dois PINs não são iguais. Tente de novo.");
-    salvarSessaoMotorista(soDigitos(cpf));
-    onEntrar();
+    setEnviando(true);
+    try {
+      await entrarMotorista(soDigitos(cpf), pin, convite);
+      // Tira o convite do endereço: ele só serve uma vez e não deve ficar no histórico.
+      if (convite) window.history.replaceState(null, "", window.location.pathname);
+      onEntrar();
+    } catch (err) {
+      setErro((err as Error).message);
+    } finally {
+      setEnviando(false);
+    }
   };
 
   const campo: React.CSSProperties = {
@@ -137,11 +148,11 @@ function Entrada({ onEntrar }: { onEntrar: () => void }) {
           </label>
         )}
         {erro && <div role="alert" style={{ color: VERMELHO, fontSize: 13 }}>{erro}</div>}
-        <button type="submit" style={{
+        <button type="submit" disabled={enviando} style={{
           background: VINHO, color: "#FFFFFF", border: "none", borderRadius: 12, padding: "14px 16px",
-          fontSize: 16, fontWeight: 600, fontFamily: SANS, cursor: "pointer",
+          fontSize: 16, fontWeight: 600, fontFamily: SANS, cursor: enviando ? "wait" : "pointer", opacity: enviando ? 0.7 : 1,
         }}>
-          {convite ? "Criar PIN e entrar" : "Entrar"}
+          {enviando ? "Entrando..." : convite ? "Criar PIN e entrar" : "Entrar"}
         </button>
         {!convite && (
           <button type="button" onClick={() => setAjudaPin((v) => !v)}
@@ -256,9 +267,11 @@ function TelaMelhorar({ r }: { r: ResumoMotorista }) {
           <div key={d.tipo} style={{ ...cartao, borderLeft: `4px solid ${VINHO}` }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start" }}>
               <span style={{ fontWeight: 600, fontSize: 16, lineHeight: 1.3 }}>{i + 1}. {d.titulo}</span>
-              <span style={{ flex: "0 0 auto", background: TINT.verde, color: VERDE, borderRadius: 999, padding: "3px 9px", fontFamily: MONO, fontWeight: 700, fontSize: 13 }}>
-                +{n1(d.ganhoPontos)}
-              </span>
+              {d.ganhoPontos > 0 && (
+                <span style={{ flex: "0 0 auto", background: TINT.verde, color: VERDE, borderRadius: 999, padding: "3px 9px", fontFamily: MONO, fontWeight: 700, fontSize: 13 }}>
+                  +{n1(d.ganhoPontos)}
+                </span>
+              )}
             </div>
             <p style={{ fontSize: 14, color: "#4A4D55", margin: "8px 0 0", lineHeight: 1.5 }}>{d.explicacao}</p>
           </div>
@@ -314,7 +327,9 @@ function TelaEventos({ eventos, onJustificar }: { eventos: Evento[]; onJustifica
             ? { txt: "Sem explicação", cor: "#5A5D65", bg: TINT.neutro }
             : j.status === "aceita"
               ? { txt: "Explicação aceita", cor: VERDE, bg: TINT.verde }
-              : { txt: "Em análise", cor: AZUL, bg: TINT.azul };
+              : j.status === "respondida"
+                ? { txt: "Gestor respondeu", cor: "#5A5D65", bg: TINT.neutro }
+                : { txt: "Em análise", cor: AZUL, bg: TINT.azul };
           return (
             <div key={e.id} style={cartao}>
               <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
@@ -327,8 +342,9 @@ function TelaEventos({ eventos, onJustificar }: { eventos: Evento[]; onJustifica
                     <span style={{ fontSize: 11, fontWeight: 600, color: selo.cor, background: selo.bg, borderRadius: 999, padding: "2px 8px", whiteSpace: "nowrap", alignSelf: "flex-start" }}>{selo.txt}</span>
                   </div>
                   <div style={{ fontSize: 13, color: "#4A4D55", marginTop: 3 }}>{e.detalhe}</div>
-                  <div style={{ fontSize: 12, color: "#8A8D95", marginTop: 3 }}>{dataHora(e.quando)} · {e.local}</div>
+                  <div style={{ fontSize: 12, color: "#8A8D95", marginTop: 3 }}>{dataHora(e.quando)}{e.local ? ` · ${e.local}` : ""}</div>
                   {j && <div style={{ fontSize: 13, color: "#33363D", marginTop: 6, fontStyle: "italic" }}>“{j.texto}”</div>}
+                  {j?.resposta && <div style={{ fontSize: 13, color: "#4A4D55", marginTop: 4 }}>Gestor: {j.resposta}</div>}
                   <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
                     <a href={`https://www.google.com/maps?q=${e.lat},${e.lng}`} target="_blank" rel="noopener noreferrer"
                       style={{ fontSize: 13, color: AZUL, textDecoration: "none", padding: "7px 10px", border: "1px solid #DDE3EF", borderRadius: 9 }}>
@@ -353,13 +369,17 @@ function TelaEventos({ eventos, onJustificar }: { eventos: Evento[]; onJustifica
 function FolhaJustificar({ evento, onFechar, onEnviado }: { evento: Evento; onFechar: () => void; onEnviado: (texto: string, enviadaEm: string) => void }) {
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [falhou, setFalhou] = useState<string | null>(null);
   const prontas = JUSTIFICATIVAS_PRONTAS[evento.tipo];
   const enviar = async () => {
     if (!texto.trim()) return;
     setEnviando(true);
+    setFalhou(null);
     try {
       const { enviadaEm } = await enviarJustificativa(evento.id, texto.trim());
       onEnviado(texto.trim(), enviadaEm);
+    } catch (e) {
+      setFalhou((e as Error).message);
     } finally {
       setEnviando(false);
     }
@@ -383,6 +403,7 @@ function FolhaJustificar({ evento, onFechar, onEnviado }: { evento: Evento; onFe
         <textarea value={texto} onChange={(e) => setTexto(e.target.value.slice(0, 200))} rows={3} placeholder="Ou escreva aqui"
           style={{ width: "100%", boxSizing: "border-box", marginTop: 12, borderRadius: 12, border: "1px solid #D5D8DE", padding: 12, fontSize: 15, fontFamily: SANS, resize: "none" }} />
         <div style={{ fontSize: 11, color: "#8A8D95", textAlign: "right" }}>{texto.length}/200</div>
+        {falhou && <div role="alert" style={{ color: VERMELHO, fontSize: 13, marginTop: 8 }}>{falhou}</div>}
         <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
           <button onClick={onFechar} style={{ flex: 1, padding: 13, borderRadius: 12, border: "1px solid #D5D8DE", background: "#FFFFFF", fontSize: 15, fontFamily: SANS, cursor: "pointer" }}>Agora não</button>
           <button onClick={enviar} disabled={!texto.trim() || enviando} style={{ flex: 2, padding: 13, borderRadius: 12, border: "none", background: texto.trim() ? VINHO : "#C9B9B9", color: "#FFFFFF", fontSize: 15, fontWeight: 600, fontFamily: SANS, cursor: texto.trim() ? "pointer" : "default" }}>
@@ -502,8 +523,19 @@ export default function AppMotorista() {
 
   useEffect(() => {
     if (!logado) return;
-    carregarResumo().then(setResumo).catch((e: Error) => setErro(e.message));
+    carregarResumo().then(setResumo).catch((e: Error) => {
+      if (e instanceof SessaoExpirada) { setLogado(false); return; }
+      setErro(e.message);
+    });
   }, [logado]);
+
+  // Abriu as dicas: conta como feedback lido (o gestor vê quem leu).
+  useEffect(() => {
+    if (resumo && aba === "melhorar" && !resumo.feedbackLido) {
+      marcarFeedbackLido(resumo.mes);
+      setResumo((r) => r && { ...r, feedbackLido: true });
+    }
+  }, [aba, resumo]);
 
   // Aba no endereço (#eventos) para o botão voltar do celular funcionar.
   const irPara = (a: Aba) => {

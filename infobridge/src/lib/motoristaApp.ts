@@ -1,13 +1,15 @@
 // ============================================================
 // App do motorista (/m) — tipos, dados de demonstração e acesso
 //
-// O backend ainda não tem o módulo "motorista-app" (login por CPF + PIN,
-// token que só enxerga o próprio motorista). Enquanto ele não existir, o app
-// roda em MODO DEMONSTRAÇÃO com dados fictícios. Os tipos abaixo são o
-// contrato que o backend deve devolver — ver docs/APP_MOTORISTA.md.
+// O backend é o módulo "motorista-app" da API (api/src/modules/motorista-app):
+// convite do gestor, CPF + PIN e um token que só enxerga o próprio motorista.
+// Enquanto ele não estiver no ar, o app roda em MODO DEMONSTRAÇÃO com dados
+// fictícios. Para usar os dados reais, publique o front com
+// NEXT_PUBLIC_APP_MOTORISTA_DEMO=false. Ver docs/APP_MOTORISTA.md.
 // ============================================================
 
-export const MODO_DEMO = true;
+export const MODO_DEMO = process.env.NEXT_PUBLIC_APP_MOTORISTA_DEMO !== "false";
+const API = "/api/backend/motorista-app";
 
 // Mesmos cortes da nota no Info Análise e no Ranking (≥70 bom · ≥40 atenção).
 export const CORTE = { bom: 70, atencao: 40 };
@@ -40,7 +42,8 @@ export type Evento = {
   lat: number;
   lng: number;
   placa: string;
-  justificativa: { texto: string; enviadaEm: string; status: "enviada" | "aceita" } | null;
+  // "respondida": o gestor respondeu sem aceitar; a resposta vem junto.
+  justificativa: { texto: string; enviadaEm: string; status: "enviada" | "aceita" | "respondida"; resposta?: string | null } | null;
 };
 
 export type Meta = {
@@ -178,12 +181,22 @@ export function resumoDemo(): ResumoMotorista {
 
 // ── Sessão do motorista (separada da sessão do gestor) ────────
 const CHAVE_SESSAO = "infobridge_motorista";
+type SessaoMotorista = { token: string | null; primeiroNome: string; demo: boolean };
 
-export function salvarSessaoMotorista(cpf: string) {
-  try { window.localStorage.setItem(CHAVE_SESSAO, JSON.stringify({ cpf: cpf.slice(-4), demo: MODO_DEMO })); } catch { /* sem storage */ }
+function lerSessao(): SessaoMotorista | null {
+  try {
+    const raw = window.localStorage.getItem(CHAVE_SESSAO);
+    const s = raw ? (JSON.parse(raw) as SessaoMotorista) : null;
+    // Sessão de demonstração não vale no modo real, e vice-versa.
+    if (!s || s.demo !== MODO_DEMO || (!MODO_DEMO && !s.token)) return null;
+    return s;
+  } catch { return null; }
+}
+function gravarSessao(s: SessaoMotorista) {
+  try { window.localStorage.setItem(CHAVE_SESSAO, JSON.stringify(s)); } catch { /* sem storage */ }
 }
 export function temSessaoMotorista(): boolean {
-  try { return !!window.localStorage.getItem(CHAVE_SESSAO); } catch { return false; }
+  return typeof window !== "undefined" && !!lerSessao();
 }
 export function sairMotorista() {
   try { window.localStorage.removeItem(CHAVE_SESSAO); } catch { /* sem storage */ }
@@ -211,14 +224,57 @@ export const fmtCpf = (v: string) => {
     .replace(/\.(\d{3})(\d)/, ".$1-$2");
 };
 
-// Ponto único de leitura dos dados. Em demonstração, devolve o fictício;
-// quando o backend existir, troca por GET /motorista-app/resumo.
+// ── Chamadas ao backend ───────────────────────────────────────
+/** Erro de sessão: o app volta para a tela de entrada. */
+export class SessaoExpirada extends Error {}
+
+async function chamar<T>(caminho: string, init: RequestInit = {}, comToken = true): Promise<T> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (comToken) {
+    const s = lerSessao();
+    if (!s?.token) throw new SessaoExpirada("Entre de novo com seu CPF e PIN.");
+    headers.authorization = `Bearer ${s.token}`;
+  }
+  let res: Response;
+  try {
+    res = await fetch(`${API}${caminho}`, { ...init, headers });
+  } catch {
+    throw new Error("Sem conexão agora. Tente de novo daqui a pouco.");
+  }
+  const corpo = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) {
+    // O filtro de erros da API devolve { mensagem, erros[] } (erros = validação).
+    const texto: string | undefined = corpo?.erros?.[0] ?? corpo?.mensagem;
+    if (res.status === 401 && comToken) { sairMotorista(); throw new SessaoExpirada(texto ?? "Entre de novo com seu CPF e PIN."); }
+    throw new Error(texto ?? "Algo deu errado. Tente de novo.");
+  }
+  return corpo as T;
+}
+
+/** Entra com CPF + PIN. Com convite, cria o PIN e já entra. */
+export async function entrarMotorista(cpf: string, pin: string, convite?: string | null): Promise<void> {
+  if (MODO_DEMO) {
+    gravarSessao({ token: null, primeiroNome: "Carlos", demo: true });
+    return;
+  }
+  const corpo = JSON.stringify(convite ? { convite, cpf: soDigitos(cpf), pin } : { cpf: soDigitos(cpf), pin });
+  const r = await chamar<{ token: string; primeiroNome: string }>(convite ? "/ativar" : "/login", { method: "POST", body: corpo }, false);
+  gravarSessao({ token: r.token, primeiroNome: r.primeiroNome, demo: false });
+}
+
+// Ponto único de leitura dos dados. Em demonstração, devolve o fictício.
 export async function carregarResumo(): Promise<ResumoMotorista> {
   if (MODO_DEMO) return resumoDemo();
-  throw new Error("Backend do app do motorista ainda não disponível");
+  return chamar<ResumoMotorista>("/resumo");
 }
 
 export async function enviarJustificativa(eventoId: string, texto: string): Promise<{ enviadaEm: string }> {
   if (MODO_DEMO) return { enviadaEm: new Date().toISOString() };
-  throw new Error(`Backend indisponível (evento ${eventoId}, ${texto.length} caracteres)`);
+  return chamar(`/eventos/${encodeURIComponent(eventoId)}/justificativa`, { method: "POST", body: JSON.stringify({ texto }) });
+}
+
+/** Marca o feedback do mês como lido (o gestor vê quem leu). */
+export async function marcarFeedbackLido(mes: string): Promise<void> {
+  if (MODO_DEMO) return;
+  await chamar(`/feedback/lido?mes=${encodeURIComponent(mes)}`, { method: "PATCH" }).catch(() => undefined);
 }

@@ -22,6 +22,10 @@ export { AcumuladoDiario }         from './acumulado-diario.entity';
 export { IndicadorPeriodo }        from './indicador-periodo.entity';
 export { PontuacaoPeriodo }        from './pontuacao-periodo.entity';
 export { NotaGerada }              from './nota-gerada.entity';
+export { AcessoMotorista }         from './acesso-motorista.entity';
+export { JustificativaEvento }     from './justificativa-evento.entity';
+export { MetaMotorista }           from './meta-motorista.entity';
+export { ConfigAppMotorista }      from './config-app-motorista.entity';
 
 // ── Lista para TypeOrmModule.forFeature() ─────────────────────────
 import { Tenant }                  from './tenant.entity';
@@ -36,6 +40,10 @@ import { AcumuladoDiario }         from './acumulado-diario.entity';
 import { IndicadorPeriodo }        from './indicador-periodo.entity';
 import { PontuacaoPeriodo }        from './pontuacao-periodo.entity';
 import { NotaGerada }              from './nota-gerada.entity';
+import { AcessoMotorista }         from './acesso-motorista.entity';
+import { JustificativaEvento }     from './justificativa-evento.entity';
+import { MetaMotorista }           from './meta-motorista.entity';
+import { ConfigAppMotorista }      from './config-app-motorista.entity';
 
 export const ALL_ENTITIES = [
   Tenant,
@@ -50,4 +58,9 @@ export const ALL_ENTITIES = [
   IndicadorPeriodo,
   PontuacaoPeriodo,
   NotaGerada,
+  // App do motorista (/m)
+  AcessoMotorista,
+  JustificativaEvento,
+  MetaMotorista,
+  ConfigAppMotorista,
 ];

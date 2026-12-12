@@ -20,8 +20,9 @@ Telas: **Nota** (nota do mês, evolução de 6 meses, os 5 componentes em lingua
 **Metas** (meta do gestor e selos) e **Ranking** (só por nota, opção de esconder nomes,
 "você contra você").
 
-Hoje roda em **modo demonstração** (`MODO_DEMO = true` em `motoristaApp.ts`): qualquer CPF
-válido e PIN de 4 a 6 números entram, e os dados são fictícios. Nada chama o backend.
+O modo demonstração vem ligado por padrão: qualquer CPF válido e PIN de 4 a 6 números entram,
+com dados fictícios. Para usar o backend de verdade, faça o build do front com
+`NEXT_PUBLIC_APP_MOTORISTA_DEMO=false`. Aí as telas chamam `/api/backend/motorista-app/*`.
 
 ## Mascote: Dado
 
@@ -46,19 +47,61 @@ nunca menor que 48 px. O cabeçalho usa o avatar redondo; o ícone do app instal
 Tom das falas: curtas, de parceiro; reconhece antes de sugerir; nunca bronca, desconto
 ou punição; nada que peça ação com o veículo andando.
 
-## O que falta no backend (módulo `motorista-app`)
+## Backend (módulo `api/src/modules/motorista-app`)
 
-1. **Perfil motorista e PIN**: coluna `pin_hash` (bcrypt) e `convite_token`/`convite_expira_em` em `motoristas`
-   (ou tabela `acesso_motorista`). Token JWT com `perfil: "motorista"`, `sub = motorista_id`, só lê os próprios dados.
-2. `POST /motorista-app/convites` (gestor) → gera link único `/m?convite=...` para enviar no WhatsApp.
-3. `POST /motorista-app/ativar` (`convite`, `cpf`, `pin`) e `POST /motorista-app/login` (`cpf`, `pin`), com limite de tentativas.
-4. `GET /motorista-app/resumo?mes=AAAA-MM` → devolve `ResumoMotorista` (ver tipos em `motoristaApp.ts`):
-   nota e componentes de `indicador_periodo`, histórico, dicas de `nota_gerada.insights`, ranking por nota.
-5. `GET /motorista-app/eventos` e `POST /motorista-app/eventos/:id/justificativa` → nova tabela
-   `justificativa_evento` (evento, texto, status, resposta do gestor).
-6. `PATCH /motorista-app/notas/:id/visualizada` (já previsto no mapa de endpoints).
-7. Metas e selos: tabela `meta_motorista` (definida pelo gestor) e regras de selos.
-8. No painel do gestor: botão Convidar no cadastro, lista de quem entrou e caixa de justificativas.
+### Rotas do motorista (`/api/v1/motorista-app`)
 
-Antes de liberar para motoristas reais: aviso de nota parcial quando o veículo não manda
-RPM/pedal, ranking só por nota no backend, texto de privacidade revisado (LGPD).
+O token do motorista é assinado com segredo próprio (`MOTORISTA_JWT_SECRET`, ou um derivado do
+`JWT_SECRET`), tem `perfil: "motorista"` e não abre nenhuma rota do painel. O `MotoristaGuard`
+confere no banco, a cada chamada, se o acesso continua ativo e se o token não foi revogado.
+
+| Rota | O que faz |
+|---|---|
+| `POST /ativar` | `convite` + `cpf` + `pin`: cria o PIN no primeiro acesso (recusa 1111, 1234 e parecidos) |
+| `POST /login` | `cpf` + `pin`; mensagem igual para CPF ou PIN errado; 5 erros bloqueiam por 15 min |
+| `GET /resumo?mes=AAAA-MM` | Devolve `ResumoMotorista` (nota, componentes, histórico de 6 meses, dicas, eventos de 15 dias, meta, selos, ranking) |
+| `POST /eventos/:chave/justificativa` | Explicação do motorista (até 200 caracteres), uma por evento |
+| `PATCH /feedback/lido` | Marca a `nota_gerada` do mês como vista |
+
+### Rotas do gestor (`/api/v1/motorista-app/gestor`, perfis ADMIN e GESTOR, só a própria empresa)
+
+| Rota | O que faz |
+|---|---|
+| `GET /acessos` | Quem foi convidado, quem entrou, quem está bloqueado |
+| `POST /convites` | Gera o link `/m?convite=...` (vale 7 dias) e o texto pronto para o WhatsApp |
+| `DELETE /acessos/:motoristaId` | Revoga: derruba o token e apaga o PIN |
+| `GET /justificativas`, `PATCH /justificativas/:id` | Caixa de explicações; aceitar ou responder |
+| `GET /metas`, `PUT /metas` | Meta do mês por motorista |
+| `GET /config`, `PUT /config` | Mostrar ou esconder nomes no ranking (padrão: esconder) |
+
+### Tabelas novas
+
+`acesso_motorista` (PIN em bcrypt, convite só como hash, tentativas, versão do token),
+`justificativa_evento`, `meta_motorista` e `config_app_motorista`. Nada muda nas tabelas que já existem.
+**Atenção:** a API roda com `synchronize: true`, então essas 4 tabelas são criadas no banco
+quando a API nova subir. É só acréscimo, mas é mudança no banco de produção.
+
+### Regras de cálculo
+
+- Nota do mês: mesma regra do ranking mensal (`indicador_periodo`, último registro por motorista e veículo, média).
+- Dicas: vêm da `nota_gerada.insights`. Só prometem pontos as dicas ligadas a componentes da nota
+  (motor ocioso, acelerador); frenagem e consumo aparecem sem promessa de pontos.
+- Eventos: mesmas regras da tela de rota (frenagem por evento 13654 ou desaceleração forte;
+  excesso acima de 90 km/h agrupado em trechos), últimos 15 dias.
+
+### Variáveis de ambiente
+
+| Variável | Onde | Para quê |
+|---|---|---|
+| `MOTORISTA_JWT_SECRET` | API (opcional) | Segredo do token do motorista; sem ela, deriva do `JWT_SECRET` |
+| `MOTORISTA_JWT_EXPIRATION` | API (opcional) | Validade do login, padrão `30d` |
+| `APP_MOTORISTA_URL` | API | Endereço público do app (ex.: `https://.../m`) para montar o link do convite |
+| `NEXT_PUBLIC_APP_MOTORISTA_DEMO=false` | Front (build) | Desliga o modo demonstração |
+
+### Ainda falta
+
+1. Telas do gestor no painel: botão Convidar, lista de acessos, caixa de justificativas e metas (as rotas já existem).
+2. Aviso de nota parcial quando o veículo não manda RPM ou pedal.
+3. Limite de requisições global no login (hoje há bloqueio por CPF; `@nestjs/throttler` seria uma dependência nova).
+4. Texto de privacidade (LGPD) revisado antes de liberar para motoristas reais.
+5. Testes automatizados no projeto (`jest`) e build completo, que dependem de instalar as dependências.

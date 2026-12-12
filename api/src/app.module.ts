@@ -20,6 +20,7 @@ import { IndicadoresModule } from './modules/indicadores/indicadores.module';
 import { PontuacaoModule }  from './modules/pontuacao/pontuacao.module';
 import { PerformanceModule } from './modules/performance/performance.module';
 import { HealthModule }     from './modules/health/health.module';
+import { MotoristaAppModule } from './modules/motorista-app/motorista-app.module';
 
 @Module({
   imports: [
@@ -65,6 +66,7 @@ import { HealthModule }     from './modules/health/health.module';
     PontuacaoModule,
     PerformanceModule,
     HealthModule,
+    MotoristaAppModule,
   ],
   providers: [
     { provide: APP_GUARD,  useClass: JwtAuthGuard },
