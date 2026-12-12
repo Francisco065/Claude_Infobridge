@@ -3,22 +3,22 @@
 import { useState } from "react";
 import { podeAcessar, ehAdminTotal, ehGestorOuAdmin } from "@/lib/api";
 
-const VINHO = "#6E1414";
-const AZUL = "#27508F";
+const VINHO = "#D9646A";
+const AZUL = "#6F9BE0";
 const SANS = "'IBM Plex Sans', system-ui, sans-serif";
 
 type Chave = "cadastros" | "empresas" | "usuarios" | "mapa-ao-vivo" | "info-analise" | "performance" | "ranking" | "app-motorista";
 
 const pill = (ativo: boolean): React.CSSProperties => ({
   display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13,
-  color: ativo ? VINHO : "#5A5D65", background: ativo ? "#F6F2F2" : "transparent",
+  color: ativo ? VINHO : "#BDB2B4", background: ativo ? "rgba(217,100,106,.14)" : "transparent",
   fontWeight: ativo ? 600 : 500, padding: "8px 12px", borderRadius: 9,
   textDecoration: "none", border: "none", cursor: "pointer", fontFamily: SANS, whiteSpace: "nowrap",
 });
 
 const itemDrop: React.CSSProperties = {
   display: "flex", alignItems: "center", gap: 9, padding: "9px 10px", borderRadius: 8,
-  textDecoration: "none", color: "#33363D", fontSize: 13, fontWeight: 500,
+  textDecoration: "none", color: "#F5F1F1", fontSize: 13, fontWeight: 500,
 };
 
 /**
@@ -44,7 +44,7 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
           <button
             onClick={() => setCadAberto((v) => !v)}
             aria-haspopup="menu" aria-expanded={cadAberto}
-            style={{ ...pill(atual === "cadastros"), background: cadAberto ? "#EFF0F3" : (atual === "cadastros" ? "#F6F2F2" : "transparent") }}
+            style={{ ...pill(atual === "cadastros"), background: cadAberto ? "#241B1E" : (atual === "cadastros" ? "rgba(217,100,106,.14)" : "transparent") }}
           >
             <i className="ti ti-folder" aria-hidden="true" style={{ fontSize: 16 }} />Cadastros
             <i className={`ti ${cadAberto ? "ti-chevron-up" : "ti-chevron-down"}`} aria-hidden="true" style={{ fontSize: 14, opacity: 0.7 }} />
@@ -52,7 +52,7 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
           {cadAberto && (
             <>
               <div onClick={() => setCadAberto(false)} style={{ position: "fixed", inset: 0, zIndex: 25, background: "transparent" }} />
-              <div role="menu" style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, zIndex: 40, width: 200, background: "#FFFFFF", border: "1px solid #E7E9ED", borderRadius: 12, boxShadow: "0 14px 38px rgba(30,32,40,.16)", padding: 6 }}>
+              <div role="menu" style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, zIndex: 40, width: 200, background: "#1E1719", border: "1px solid rgba(255,255,255,.07)", borderRadius: 12, boxShadow: "0 14px 38px rgba(0,0,0,0.55)", padding: 6 }}>
                 <a href="/cadastros" role="menuitem" style={itemDrop}>
                   <i className="ti ti-id-badge-2" aria-hidden="true" style={{ fontSize: 16, color: VINHO }} />Motoristas
                 </a>

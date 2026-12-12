@@ -25,11 +25,11 @@ import MenuNavegacao from "@/components/MenuNavegacao";
 import { AbaGrupos, AbaFechamento } from "./GruposMeta";
 
 // ── Paleta / tipografia ───────────────────────────────────────
-const VINHO = "#6E1414";
-const VERDE = "#16A34A";
-const AZUL = "#27508F";
-const AMBAR = "#B7791F";
-const VERMELHO = "#C0322B";
+const VINHO = "#D9646A";
+const VERDE = "#3FCB7E";
+const AZUL = "#6F9BE0";
+const AMBAR = "#F2A93B";
+const VERMELHO = "#F06262";
 const SANS = "'IBM Plex Sans', system-ui, sans-serif";
 const MONO = "'IBM Plex Mono', ui-monospace, monospace";
 const BASE = "/motorista-app/gestor";
@@ -76,11 +76,11 @@ type Aba = "acessos" | "justificativas" | "grupos" | "fechamento" | "metas";
 
 // ── Helpers ───────────────────────────────────────────────────
 const SITUACAO: Record<Situacao, { label: string; cor: string; fundo: string }> = {
-  sem_convite: { label: "Sem convite", cor: "#6B6E76", fundo: "#F0F1F4" },
-  convite_enviado: { label: "Convite enviado", cor: AZUL, fundo: "#EEF2F9" },
-  convite_vencido: { label: "Convite vencido", cor: AMBAR, fundo: "#FBF4E6" },
-  ativo: { label: "Usando o app", cor: VERDE, fundo: "#F0FAF3" },
-  bloqueado: { label: "Bloqueado por erros de PIN", cor: VERMELHO, fundo: "#FDF1F1" },
+  sem_convite: { label: "Sem convite", cor: "#9C9193", fundo: "#241B1E" },
+  convite_enviado: { label: "Convite enviado", cor: AZUL, fundo: "rgba(111,155,224,.14)" },
+  convite_vencido: { label: "Convite vencido", cor: AMBAR, fundo: "rgba(242,169,59,.14)" },
+  ativo: { label: "Usando o app", cor: VERDE, fundo: "rgba(63,203,126,.14)" },
+  bloqueado: { label: "Bloqueado por erros de PIN", cor: VERMELHO, fundo: "rgba(217,100,106,.14)" },
 };
 
 const TIPO_EVENTO: Record<string, { label: string; icone: string }> = {
@@ -90,9 +90,9 @@ const TIPO_EVENTO: Record<string, { label: string; icone: string }> = {
 };
 
 const STATUS_JUST: Record<StatusJust, { label: string; cor: string; fundo: string }> = {
-  pendente: { label: "Aguardando você", cor: AMBAR, fundo: "#FBF4E6" },
-  aceita: { label: "Aceita", cor: VERDE, fundo: "#F0FAF3" },
-  recusada: { label: "Respondida", cor: AZUL, fundo: "#EEF2F9" },
+  pendente: { label: "Aguardando você", cor: AMBAR, fundo: "rgba(242,169,59,.14)" },
+  aceita: { label: "Aceita", cor: VERDE, fundo: "rgba(63,203,126,.14)" },
+  recusada: { label: "Respondida", cor: AZUL, fundo: "rgba(111,155,224,.14)" },
 };
 
 const fmtData = (iso?: string | null) =>
@@ -128,17 +128,17 @@ function completarConvite(c: Convite): Convite & { linkFinal: string } {
 }
 
 const inputBase: React.CSSProperties = {
-  width: "100%", boxSizing: "border-box", background: "#FFFFFF", border: "1px solid #E2E4E9",
-  borderRadius: 10, padding: "9px 11px", fontSize: 13, color: "#1F2024", fontFamily: SANS, outline: "none",
+  width: "100%", boxSizing: "border-box", background: "#1E1719", border: "1px solid rgba(255,255,255,.11)",
+  borderRadius: 10, padding: "9px 11px", fontSize: 13, color: "#F5F1F1", fontFamily: SANS, outline: "none",
 };
-const cartao: React.CSSProperties = { background: "#FFFFFF", border: "1px solid #E7E9ED", borderRadius: 14, padding: 18 };
-const titulo: React.CSSProperties = { fontSize: 11, fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: "#6B6E76", margin: 0 };
+const cartao: React.CSSProperties = { background: "#1E1719", border: "1px solid rgba(255,255,255,.07)", borderRadius: 14, padding: 18 };
+const titulo: React.CSSProperties = { fontSize: 11, fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: "#9C9193", margin: 0 };
 const botao = (tipo: "primario" | "secundario" | "perigo" = "secundario"): React.CSSProperties => ({
   display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 600, fontFamily: SANS,
   borderRadius: 9, padding: "7px 12px", cursor: "pointer", whiteSpace: "nowrap",
-  background: tipo === "primario" ? VINHO : "#FFFFFF",
-  color: tipo === "primario" ? "#FFFFFF" : tipo === "perigo" ? VERMELHO : "#33363D",
-  border: tipo === "primario" ? `1px solid ${VINHO}` : "1px solid #DDE0E6",
+  background: tipo === "primario" ? VINHO : "#1E1719",
+  color: tipo === "primario" ? "#FFFFFF" : tipo === "perigo" ? VERMELHO : "#F5F1F1",
+  border: tipo === "primario" ? `1px solid ${VINHO}` : "1px solid rgba(255,255,255,.11)",
 });
 const selo = (cor: string, fundo: string): React.CSSProperties => ({
   flexShrink: 0, fontSize: 11, fontWeight: 600, color: cor, background: fundo, borderRadius: 999, padding: "3px 9px", whiteSpace: "nowrap",
@@ -152,28 +152,28 @@ function PainelConvite({ convite, nome, onFechar }: { convite: Convite & { linkF
     catch { /* navegador sem permissão de copiar: a mensagem continua visível para copiar à mão */ }
   }
   return (
-    <div style={{ ...cartao, borderColor: "#B7E4C7", background: "#FBFEFC", marginBottom: 14 }}>
+    <div style={{ ...cartao, borderColor: "rgba(63,203,126,.35)", background: "rgba(9,6,7,.5)", marginBottom: 14 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 10 }}>
         <h2 style={{ ...titulo, color: VERDE, display: "flex", alignItems: "center", gap: 7 }}>
           <i className="ti ti-send" aria-hidden="true" style={{ fontSize: 15 }} />Convite para {nome}
         </h2>
-        <button onClick={onFechar} aria-label="Fechar" style={{ background: "none", border: "none", cursor: "pointer", color: "#8A8D96" }}>
+        <button onClick={onFechar} aria-label="Fechar" style={{ background: "none", border: "none", cursor: "pointer", color: "#857A7C" }}>
           <i className="ti ti-x" aria-hidden="true" style={{ fontSize: 16 }} />
         </button>
       </div>
-      <p style={{ fontSize: 13, color: "#33363D", background: "#FFFFFF", border: "1px solid #E7E9ED", borderRadius: 10, padding: 12, margin: "0 0 10px", lineHeight: 1.5, wordBreak: "break-word" }}>
+      <p style={{ fontSize: 13, color: "#F5F1F1", background: "#1E1719", border: "1px solid rgba(255,255,255,.07)", borderRadius: 10, padding: 12, margin: "0 0 10px", lineHeight: 1.5, wordBreak: "break-word" }}>
         {convite.mensagem}
       </p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         {convite.whatsapp && (
-          <a href={convite.whatsapp} target="_blank" rel="noopener noreferrer" style={{ ...botao("primario"), textDecoration: "none", background: "#1F9D55", borderColor: "#1F9D55" }}>
+          <a href={convite.whatsapp} target="_blank" rel="noopener noreferrer" style={{ ...botao("primario"), textDecoration: "none", background: "#3FCB7E", borderColor: "#3FCB7E" }}>
             <i className="ti ti-brand-whatsapp" aria-hidden="true" style={{ fontSize: 15 }} />Abrir no WhatsApp
           </a>
         )}
         <button onClick={copiar} style={botao()}>
           <i className={`ti ${copiado ? "ti-check" : "ti-copy"}`} aria-hidden="true" style={{ fontSize: 15 }} />{copiado ? "Copiado" : "Copiar mensagem"}
         </button>
-        <span style={{ fontSize: 12, color: "#6B6E76" }}>O link vale até {fmtDia(convite.expiraEm)} e só funciona uma vez.</span>
+        <span style={{ fontSize: 12, color: "#9C9193" }}>O link vale até {fmtDia(convite.expiraEm)} e só funciona uma vez.</span>
       </div>
     </div>
   );
@@ -234,18 +234,18 @@ function AbaAcessos({ token, acessos, recarregar, avisar }: {
 
       <div style={{ ...cartao, marginBottom: 14, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
         <div style={{ flex: 1, minWidth: 240 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: "#1F2024" }}>Nomes no ranking do app</div>
-          <div style={{ fontSize: 12.5, color: "#6B6E76", marginTop: 2 }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: "#F5F1F1" }}>Nomes no ranking do app</div>
+          <div style={{ fontSize: 12.5, color: "#9C9193", marginTop: 2 }}>
             Escondido, cada motorista vê o próprio nome e só a posição dos outros. Mostrando, aparece o primeiro nome e a inicial (ex.: Ana L.).
           </div>
         </div>
-        <div role="radiogroup" aria-label="Nomes no ranking" style={{ display: "flex", background: "#F0F1F4", borderRadius: 10, padding: 3 }}>
+        <div role="radiogroup" aria-label="Nomes no ranking" style={{ display: "flex", background: "#241B1E", borderRadius: 10, padding: 3 }}>
           {[{ v: true, l: "Esconder" }, { v: false, l: "Mostrar" }].map((o) => (
             <button key={o.l} role="radio" aria-checked={esconderNomes === o.v} disabled={esconderNomes === null}
               onClick={() => esconderNomes !== o.v && trocarNomes(o.v)}
               style={{ border: "none", borderRadius: 8, padding: "6px 14px", fontSize: 12.5, fontWeight: 600, fontFamily: SANS, cursor: "pointer",
-                background: esconderNomes === o.v ? "#FFFFFF" : "transparent", color: esconderNomes === o.v ? VINHO : "#5A5D65",
-                boxShadow: esconderNomes === o.v ? "0 1px 3px rgba(30,32,40,.12)" : "none" }}>
+                background: esconderNomes === o.v ? "#1E1719" : "transparent", color: esconderNomes === o.v ? VINHO : "#BDB2B4",
+                boxShadow: esconderNomes === o.v ? "0 1px 3px rgba(0,0,0,0.55)" : "none" }}>
               {o.l}
             </button>
           ))}
@@ -256,21 +256,21 @@ function AbaAcessos({ token, acessos, recarregar, avisar }: {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
           <h2 style={titulo}>Motoristas ({usando} de {acessos.length} usando o app)</h2>
           <div style={{ position: "relative" }}>
-            <i className="ti ti-search" aria-hidden="true" style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#9A9DA4" }} />
+            <i className="ti ti-search" aria-hidden="true" style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#857A7C" }} />
             <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar motorista…" style={{ ...inputBase, padding: "7px 10px 7px 28px", width: 200, fontSize: 12 }} />
           </div>
         </div>
         {lista.length === 0 ? (
-          <p style={{ fontSize: 13, color: "#6B6E76" }}>{acessos.length === 0 ? "Nenhum motorista ativo no cadastro." : "Nenhum motorista com esse nome."}</p>
+          <p style={{ fontSize: 13, color: "#9C9193" }}>{acessos.length === 0 ? "Nenhum motorista ativo no cadastro." : "Nenhum motorista com esse nome."}</p>
         ) : lista.map((a) => {
           const s = SITUACAO[a.situacao];
           const temAcesso = a.situacao === "ativo" || a.situacao === "bloqueado" || a.situacao === "convite_enviado";
           return (
-            <div key={a.motoristaId} style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 4px", borderBottom: "1px solid #EEF0F3", flexWrap: "wrap" }}>
-              <span style={{ flexShrink: 0, width: 34, height: 34, borderRadius: "50%", background: "#F4EDED", color: VINHO, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 12.5, fontFamily: MONO }}>{iniciais(a.nome)}</span>
+            <div key={a.motoristaId} style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 4px", borderBottom: "1px solid rgba(255,255,255,.07)", flexWrap: "wrap" }}>
+              <span style={{ flexShrink: 0, width: 34, height: 34, borderRadius: "50%", background: "rgba(217,100,106,.14)", color: VINHO, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 12.5, fontFamily: MONO }}>{iniciais(a.nome)}</span>
               <div style={{ flex: 1, minWidth: 160 }}>
-                <div style={{ fontSize: 14, fontWeight: 600, color: "#1F2024" }}>{a.nome}</div>
-                <div style={{ fontSize: 11.5, color: "#8A8D96", marginTop: 1 }}>
+                <div style={{ fontSize: 14, fontWeight: 600, color: "#F5F1F1" }}>{a.nome}</div>
+                <div style={{ fontSize: 11.5, color: "#857A7C", marginTop: 1 }}>
                   {a.situacao === "ativo" || a.situacao === "bloqueado"
                     ? `Último acesso: ${fmtData(a.ultimoAcesso ?? a.ativadoEm)}`
                     : a.situacao === "convite_enviado" ? `Convite vale até ${fmtDia(a.conviteExpiraEm)}`
@@ -303,7 +303,7 @@ function AbaAcessos({ token, acessos, recarregar, avisar }: {
             </div>
           );
         })}
-        <p style={{ fontSize: 11.5, color: "#8A8D96", margin: "12px 0 0" }}>
+        <p style={{ fontSize: 11.5, color: "#857A7C", margin: "12px 0 0" }}>
           Um convite novo desconecta o celular onde o motorista estava e pede um PIN novo. Use quando ele trocar de aparelho ou esquecer o PIN.
         </p>
       </div>
@@ -338,14 +338,14 @@ function CartaoJustificativa({ j, token, aoResponder, avisar }: {
   }
 
   return (
-    <div style={{ padding: "14px 4px", borderBottom: "1px solid #EEF0F3" }}>
+    <div style={{ padding: "14px 4px", borderBottom: "1px solid rgba(255,255,255,.07)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <span style={{ flexShrink: 0, width: 32, height: 32, borderRadius: 9, background: "#F4EDED", color: VINHO, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <span style={{ flexShrink: 0, width: 32, height: 32, borderRadius: 9, background: "rgba(217,100,106,.14)", color: VINHO, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <i className={`ti ${t.icone}`} aria-hidden="true" style={{ fontSize: 17 }} />
         </span>
         <div style={{ flex: 1, minWidth: 180 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: "#1F2024" }}>{j.motorista}</div>
-          <div style={{ fontSize: 12, color: "#6B6E76" }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: "#F5F1F1" }}>{j.motorista}</div>
+          <div style={{ fontSize: 12, color: "#9C9193" }}>
             {t.label} · {fmtData(j.quando)}{j.placa ? ` · ${j.placa}` : ""}
             {j.lat != null && j.lng != null && (
               <> · <a href={`https://www.google.com/maps?q=${j.lat},${j.lng}`} target="_blank" rel="noopener noreferrer" style={{ color: AZUL, textDecoration: "none" }}>ver no mapa</a></>
@@ -354,13 +354,13 @@ function CartaoJustificativa({ j, token, aoResponder, avisar }: {
         </div>
         <span style={selo(st.cor, st.fundo)}>{st.label}</span>
       </div>
-      <blockquote style={{ margin: "10px 0 0 42px", padding: "9px 12px", background: "#F6F7F9", borderLeft: `3px solid ${VINHO}`, borderRadius: "0 9px 9px 0", fontSize: 13, color: "#33363D", lineHeight: 1.5, wordBreak: "break-word" }}>
+      <blockquote style={{ margin: "10px 0 0 42px", padding: "9px 12px", background: "rgba(9,6,7,.5)", borderLeft: `3px solid ${VINHO}`, borderRadius: "0 9px 9px 0", fontSize: 13, color: "#F5F1F1", lineHeight: 1.5, wordBreak: "break-word" }}>
         “{j.texto}”
-        <div style={{ fontSize: 11, color: "#8A8D96", marginTop: 4 }}>Enviada em {fmtData(j.enviadaEm)}</div>
+        <div style={{ fontSize: 11, color: "#857A7C", marginTop: 4 }}>Enviada em {fmtData(j.enviadaEm)}</div>
       </blockquote>
       {j.status !== "pendente" && j.resposta && (
-        <div style={{ margin: "8px 0 0 42px", fontSize: 12.5, color: "#5A5D65" }}>
-          <strong style={{ color: "#33363D" }}>Sua resposta:</strong> {j.resposta}
+        <div style={{ margin: "8px 0 0 42px", fontSize: 12.5, color: "#BDB2B4" }}>
+          <strong style={{ color: "#F5F1F1" }}>Sua resposta:</strong> {j.resposta}
         </div>
       )}
       {j.status === "pendente" && (
@@ -375,7 +375,7 @@ function CartaoJustificativa({ j, token, aoResponder, avisar }: {
                   {enviando ? "Enviando…" : modo === "aceitar" ? "Aceitar" : "Enviar resposta"}
                 </button>
                 <button onClick={() => { setModo(null); setTexto(""); }} style={botao()}>Cancelar</button>
-                <span style={{ fontSize: 11.5, color: "#8A8D96" }}>{texto.length}/300 · o motorista lê isto no app</span>
+                <span style={{ fontSize: 11.5, color: "#857A7C" }}>{texto.length}/300 · o motorista lê isto no app</span>
               </div>
             </div>
           ) : (
@@ -412,13 +412,13 @@ function AbaJustificativas({ token, avisar, aoMudar }: { token: string; avisar: 
           <option value="todas">Todas</option>
         </select>
       </div>
-      <p style={{ fontSize: 12, color: "#8A8D96", margin: "0 0 4px" }}>
+      <p style={{ fontSize: 12, color: "#857A7C", margin: "0 0 4px" }}>
         Responda como parceiro: reconheça a explicação e, se for o caso, sugira o que fazer da próxima vez. A resposta não muda a nota.
       </p>
       {lista === null ? (
-        <p style={{ fontSize: 13, color: "#6B6E76" }}>Carregando…</p>
+        <p style={{ fontSize: 13, color: "#9C9193" }}>Carregando…</p>
       ) : lista.length === 0 ? (
-        <p style={{ fontSize: 13, color: "#6B6E76", padding: "14px 0" }}>{filtro === "pendente" ? "Nenhuma explicação esperando resposta." : "Nada por aqui."}</p>
+        <p style={{ fontSize: 13, color: "#9C9193", padding: "14px 0" }}>{filtro === "pendente" ? "Nenhuma explicação esperando resposta." : "Nada por aqui."}</p>
       ) : lista.map((j) => (
         <CartaoJustificativa key={j.id} j={j} token={token} avisar={avisar} aoResponder={async () => { await carregar(); aoMudar(); }} />
       ))}
@@ -470,7 +470,7 @@ function AbaMetas({ token, acessos, avisar }: { token: string; acessos: Acesso[]
         <h2 style={titulo}>Ajuste individual de {nomeMes(mes)} ({comMeta} definidos)</h2>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <div style={{ position: "relative" }}>
-            <i className="ti ti-search" aria-hidden="true" style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#9A9DA4" }} />
+            <i className="ti ti-search" aria-hidden="true" style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#857A7C" }} />
             <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar motorista…" style={{ ...inputBase, padding: "7px 10px 7px 28px", width: 180, fontSize: 12 }} />
           </div>
           <select value={mes} onChange={(e) => setMes(e.target.value)} style={{ ...inputBase, width: "auto", fontSize: 12, padding: "7px 10px" }}>
@@ -478,11 +478,11 @@ function AbaMetas({ token, acessos, avisar }: { token: string; acessos: Acesso[]
           </select>
         </div>
       </div>
-      <p style={{ fontSize: 12, color: "#8A8D96", margin: "0 0 8px" }}>
+      <p style={{ fontSize: 12, color: "#857A7C", margin: "0 0 8px" }}>
         Use só quando um motorista precisa de uma nota alvo diferente da do grupo dele (por exemplo, quem está começando). O ajuste troca a nota para o bônus cheio só daquele motorista, naquele mês. Uma meta alcançável motiva mais: a sugestão é a nota de {notas.mes ? nomeMes(notas.mes) : "mês passado"} mais 3 pontos.
       </p>
       {lista.length === 0 ? (
-        <p style={{ fontSize: 13, color: "#6B6E76" }}>Nenhum motorista ativo no cadastro.</p>
+        <p style={{ fontSize: 13, color: "#9C9193" }}>Nenhum motorista ativo no cadastro.</p>
       ) : lista.map((a) => {
         const nota = notas.porMotorista[a.motoristaId];
         const sugestao = nota != null ? Math.min(100, Math.round(nota + 3)) : null;
@@ -490,15 +490,15 @@ function AbaMetas({ token, acessos, avisar }: { token: string; acessos: Acesso[]
         const valor = rascunho[a.motoristaId] ?? (meta ? String(meta.alvo).replace(".", ",") : "");
         const mudou = rascunho[a.motoristaId] !== undefined;
         return (
-          <div key={a.motoristaId} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 4px", borderBottom: "1px solid #EEF0F3", flexWrap: "wrap" }}>
+          <div key={a.motoristaId} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 4px", borderBottom: "1px solid rgba(255,255,255,.07)", flexWrap: "wrap" }}>
             <div style={{ flex: 1, minWidth: 160 }}>
-              <div style={{ fontSize: 14, fontWeight: 600, color: "#1F2024" }}>{a.nome}</div>
-              <div style={{ fontSize: 11.5, color: "#8A8D96" }}>
+              <div style={{ fontSize: 14, fontWeight: 600, color: "#F5F1F1" }}>{a.nome}</div>
+              <div style={{ fontSize: 11.5, color: "#857A7C" }}>
                 {nota != null ? `Nota em ${notas.mes ? MESES[Number(notas.mes.slice(5)) - 1] : "mês passado"}: ${fmtNota(nota)}` : "Sem nota no mês passado"}
                 {meta?.definidaPor ? ` · meta definida por ${meta.definidaPor}` : ""}
               </div>
             </div>
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#5A5D65" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#BDB2B4" }}>
               Meta
               <input inputMode="decimal" value={valor} placeholder={sugestao != null ? String(sugestao) : "—"} aria-label={`Meta de ${a.nome}`}
                 onChange={(e) => setRascunho((d) => ({ ...d, [a.motoristaId]: e.target.value.replace(/[^\d,.]/g, "").slice(0, 5) }))}
@@ -573,11 +573,11 @@ export default function AppMotoristaGestorPage() {
 
   if (!ehGestorOuAdmin()) {
     return (
-      <div style={{ minHeight: "100vh", background: "#E9EBEF", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: SANS, padding: 24 }}>
-        <div style={{ background: "#FFFFFF", border: "1px solid #E2E4E9", borderRadius: 16, padding: 32, maxWidth: 420, textAlign: "center", boxShadow: "0 12px 40px rgba(30,32,40,.10)" }}>
+      <div style={{ minHeight: "100vh", background: "transparent", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: SANS, padding: 24 }}>
+        <div style={{ background: "#1E1719", border: "1px solid rgba(255,255,255,.11)", borderRadius: 16, padding: 32, maxWidth: 420, textAlign: "center", boxShadow: "0 12px 40px rgba(0,0,0,0.55)" }}>
           <i className="ti ti-lock" aria-hidden="true" style={{ fontSize: 32, color: VINHO }} />
-          <h1 style={{ fontSize: 18, fontWeight: 700, color: "#1F2024", margin: "12px 0 6px" }}>Sem acesso</h1>
-          <p style={{ fontSize: 14, color: "#5A5D65", margin: "0 0 16px" }}>O app do motorista é gerenciado por gestores e administradores.</p>
+          <h1 style={{ fontSize: 18, fontWeight: 700, color: "#F5F1F1", margin: "12px 0 6px" }}>Sem acesso</h1>
+          <p style={{ fontSize: 14, color: "#BDB2B4", margin: "0 0 16px" }}>O app do motorista é gerenciado por gestores e administradores.</p>
           <a href="/info-analise" style={{ color: VINHO, fontWeight: 600, fontSize: 14, textDecoration: "none" }}>Voltar ao painel</a>
         </div>
       </div>
@@ -593,34 +593,34 @@ export default function AppMotoristaGestorPage() {
   ];
 
   return (
-    <div style={{ minHeight: "100vh", background: "#E9EBEF", fontFamily: SANS }}>
+    <div style={{ minHeight: "100vh", background: "transparent", fontFamily: SANS }}>
       <style>{`.ti{font-family:'tabler-icons'!important;font-style:normal}`}</style>
-      <div style={{ width: "100%", background: "#FFFFFF", overflow: "hidden" }}>
+      <div style={{ width: "100%", background: "#1E1719", overflow: "hidden" }}>
         {/* Cabeçalho */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 24px", borderBottom: "1px solid #EDEFF2", flexWrap: "wrap", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 24px", borderBottom: "1px solid rgba(255,255,255,.07)", flexWrap: "wrap", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <LogoInfobridge height={34} />
-              <div style={{ borderLeft: "1px solid #E2E4E9", paddingLeft: 12 }}>
+              <div style={{ borderLeft: "1px solid rgba(255,255,255,.11)", paddingLeft: 12 }}>
                 <div style={{ fontSize: 8, letterSpacing: 2.4, color: VINHO, textTransform: "uppercase", fontWeight: 700 }}>Infobridge</div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: "#1F2024" }}>App do motorista</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: "#F5F1F1" }}>App do motorista</div>
               </div>
             </div>
             <MenuNavegacao atual="app-motorista" />
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ width: 32, height: 32, borderRadius: "50%", background: "#F4EDED", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <span style={{ width: 32, height: 32, borderRadius: "50%", background: "rgba(217,100,106,.14)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <i className="ti ti-user" aria-hidden="true" style={{ fontSize: 17, color: VINHO }} />
             </span>
-            <span style={{ fontSize: 13, color: "#33363D", fontWeight: 500 }}>{nomeUsuario || "Gestor"}</span>
+            <span style={{ fontSize: 13, color: "#F5F1F1", fontWeight: 500 }}>{nomeUsuario || "Gestor"}</span>
             <BotaoTrocarSenha token={token} />
-            <button onClick={() => { limparSessao(); setToken(null); }} style={{ display: "flex", alignItems: "center", gap: 6, background: "#FFFFFF", border: "1px solid #DDE0E6", borderRadius: 9, padding: "7px 12px", fontSize: 13, color: "#5A5D65", cursor: "pointer", fontFamily: SANS }}>
+            <button onClick={() => { limparSessao(); setToken(null); }} style={{ display: "flex", alignItems: "center", gap: 6, background: "#1E1719", border: "1px solid rgba(255,255,255,.11)", borderRadius: 9, padding: "7px 12px", fontSize: 13, color: "#BDB2B4", cursor: "pointer", fontFamily: SANS }}>
               <i className="ti ti-logout" aria-hidden="true" style={{ fontSize: 15 }} /> Sair
             </button>
           </div>
         </div>
 
-        <div style={{ background: "#F6F7F9", padding: 24, minHeight: "calc(100vh - 67px)", boxSizing: "border-box" }}>
+        <div style={{ background: "rgba(9,6,7,.5)", padding: 24, minHeight: "calc(100vh - 67px)", boxSizing: "border-box" }}>
           <div style={{ maxWidth: 960, margin: "0 auto" }}>
             {/* Abas */}
             <div role="tablist" style={{ display: "flex", gap: 6, marginBottom: 16, flexWrap: "wrap" }}>
@@ -628,19 +628,19 @@ export default function AppMotoristaGestorPage() {
                 <button key={t.k} role="tab" aria-selected={aba === t.k}
                   onClick={() => { setAba(t.k); avisar(""); window.history.replaceState(null, "", t.k === "acessos" ? "/app-motorista" : `/app-motorista?aba=${t.k}`); }}
                   style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "9px 14px", borderRadius: 10, fontSize: 13, fontFamily: SANS, cursor: "pointer",
-                    fontWeight: aba === t.k ? 600 : 500, color: aba === t.k ? VINHO : "#5A5D65",
-                    background: aba === t.k ? "#FFFFFF" : "transparent", border: aba === t.k ? "1px solid #E7E9ED" : "1px solid transparent" }}>
+                    fontWeight: aba === t.k ? 600 : 500, color: aba === t.k ? VINHO : "#BDB2B4",
+                    background: aba === t.k ? "#1E1719" : "transparent", border: aba === t.k ? "1px solid rgba(255,255,255,.07)" : "1px solid transparent" }}>
                   <i className={`ti ${t.icone}`} aria-hidden="true" style={{ fontSize: 16 }} />{t.label}
                   {!!t.contador && <span style={{ fontSize: 11, fontWeight: 700, color: "#FFFFFF", background: AMBAR, borderRadius: 999, padding: "1px 7px" }}>{t.contador}</span>}
                 </button>
               ))}
             </div>
 
-            {erro && <div role="alert" style={{ background: "#FDF1F1", border: "1px solid #E7B0AC", borderRadius: 12, padding: 12, color: VERMELHO, fontSize: 13, marginBottom: 14 }}>{erro}</div>}
-            {aviso && <div role="status" style={{ background: "#F0FAF3", border: "1px solid #B7E4C7", borderRadius: 12, padding: 12, color: VERDE, fontSize: 13, marginBottom: 14 }}>{aviso}</div>}
+            {erro && <div role="alert" style={{ background: "rgba(217,100,106,.14)", border: "1px solid rgba(217,100,106,.35)", borderRadius: 12, padding: 12, color: VERMELHO, fontSize: 13, marginBottom: 14 }}>{erro}</div>}
+            {aviso && <div role="status" style={{ background: "rgba(63,203,126,.14)", border: "1px solid rgba(63,203,126,.35)", borderRadius: 12, padding: 12, color: VERDE, fontSize: 13, marginBottom: 14 }}>{aviso}</div>}
 
             {carregando ? (
-              <p style={{ fontSize: 13, color: "#6B6E76" }}>Carregando…</p>
+              <p style={{ fontSize: 13, color: "#9C9193" }}>Carregando…</p>
             ) : aba === "acessos" ? (
               <AbaAcessos token={token} acessos={acessos} recarregar={() => carregarAcessos(token)} avisar={avisar} />
             ) : aba === "justificativas" ? (

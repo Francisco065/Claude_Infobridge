@@ -9,15 +9,16 @@ import SemAcesso from "@/components/SemAcesso";
 import BotaoTrocarSenha from "@/components/BotaoTrocarSenha";
 import LogoInfobridge from "@/components/LogoInfobridge";
 import MenuNavegacao from "@/components/MenuNavegacao";
+import DadoBalao from "@/components/DadoBalao";
 
 // ── Paleta / tipografia (mesma do Info Análise) ───────────────
-const VINHO = "#6E1414";
-const AZUL = "#3A5BA0";
-const VERDE = "#16A34A";
-const AMARELO = "#D97706";
-const VERMELHO = "#DC2626";
-const CINZA = "#9A9DA5";
-const TINT = { verde: "#F0FAF3", amarelo: "#FEF7EC", vermelho: "#FDF1F1", neutro: "#F2F3F5", azul: "#EEF2FA" };
+const VINHO = "#D9646A";
+const AZUL = "#6F9BE0";
+const VERDE = "#3FCB7E";
+const AMARELO = "#F2A93B";
+const VERMELHO = "#F06262";
+const CINZA = "#857A7C";
+const TINT = { verde: "rgba(63,203,126,.14)", amarelo: "rgba(242,169,59,.14)", vermelho: "rgba(217,100,106,.14)", neutro: "#241B1E", azul: "rgba(111,155,224,.14)" };
 const MONO = "'IBM Plex Mono', ui-monospace, monospace";
 const SANS = "'IBM Plex Sans', system-ui, sans-serif";
 
@@ -94,7 +95,7 @@ function TituloSecao({ children, icone }: { children: React.ReactNode; icone?: s
   return (
     <h2 style={{
       fontSize: 11, fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase",
-      color: "#6B6E76", margin: "0 0 12px", display: "flex", alignItems: "center", gap: 7,
+      color: "#9C9193", margin: "0 0 12px", display: "flex", alignItems: "center", gap: 7,
     }}>
       {icone && <i className={`ti ${icone}`} aria-hidden style={{ fontSize: 15, color: VINHO }} />}
       {children}
@@ -104,11 +105,11 @@ function TituloSecao({ children, icone }: { children: React.ReactNode; icone?: s
 
 function SeloPosicao({ pos, grande }: { pos: number; grande?: boolean }) {
   const cores: Record<number, { bg: string; fg: string }> = {
-    1: { bg: "#FBF3DC", fg: "#9A6B00" },
-    2: { bg: "#EFF0F3", fg: "#5A5D65" },
-    3: { bg: "#F7ECE4", fg: "#8A4B22" },
+    1: { bg: "rgba(242,169,59,.14)", fg: "#F2A93B" },
+    2: { bg: "#241B1E", fg: "#BDB2B4" },
+    3: { bg: "rgba(242,169,59,.14)", fg: "#F2A93B" },
   };
-  const c = cores[pos] ?? { bg: "#F6F7F9", fg: "#5A5D65" };
+  const c = cores[pos] ?? { bg: "rgba(9,6,7,.5)", fg: "#BDB2B4" };
   const tam = grande ? 44 : 34;
   return (
     <span aria-label={`${pos}º lugar`} style={{
@@ -138,8 +139,8 @@ function PilulaNota({ nota }: { nota: number }) {
 function BarraPontuacao({ perf, km, max }: { perf: number; km: number; max: number }) {
   return (
     <div title={`${n0(perf)} pts de desempenho + ${n0(km)} pts de km`}
-      style={{ display: "flex", height: 8, borderRadius: 5, background: "#EDEFF2", overflow: "hidden" }}>
-      <div style={{ width: `${(perf / max) * 100}%`, background: VINHO }} />
+      style={{ display: "flex", height: 8, borderRadius: 5, background: "#241B1E", overflow: "hidden" }}>
+      <div style={{ width: `${(perf / max) * 100}%`, background: "linear-gradient(135deg, #8E2429, #6E1414)" }} />
       <div style={{ width: `${(km / max) * 100}%`, background: AZUL }} />
     </div>
   );
@@ -162,7 +163,7 @@ function Feedback({ linha }: { linha: LinhaRanking }) {
   const itens = insightsVisiveis(linha.feedback);
   if (!linha.feedback) {
     return (
-      <p style={{ fontSize: 13, color: "#6B6E76", margin: 0 }}>
+      <p style={{ fontSize: 13, color: "#9C9193", margin: 0 }}>
         Ainda não há feedback gerado para este motorista no mês.
       </p>
     );
@@ -180,14 +181,14 @@ function Feedback({ linha }: { linha: LinhaRanking }) {
   return (
     <div>
       {itens.length === 0 ? (
-        <p style={{ fontSize: 13, color: "#33363D", margin: 0, display: "flex", gap: 8, alignItems: "center" }}>
+        <p style={{ fontSize: 13, color: "#F5F1F1", margin: 0, display: "flex", gap: 8, alignItems: "center" }}>
           <i className="ti ti-circle-check-filled" aria-hidden style={{ color: VERDE, fontSize: 16 }} />
           Nenhum ponto de atenção no mês. Ótimo desempenho.
         </p>
       ) : (
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
           {itens.map((i, k) => (
-            <li key={k} style={{ display: "flex", gap: 9, alignItems: "flex-start", fontSize: 13, color: "#33363D", lineHeight: 1.5 }}>
+            <li key={k} style={{ display: "flex", gap: 9, alignItems: "flex-start", fontSize: 13, color: "#F5F1F1", lineHeight: 1.5 }}>
               <i className={`ti ${ICONE_INSIGHT[i.tipo] ?? "ti-point"}`} aria-hidden style={{ fontSize: 16, color: VINHO, marginTop: 2, flexShrink: 0 }} />
               <span>{i.mensagem}</span>
             </li>
@@ -195,8 +196,8 @@ function Feedback({ linha }: { linha: LinhaRanking }) {
         </ul>
       )}
       <button type="button" onClick={copiar} style={{
-        marginTop: 12, display: "inline-flex", alignItems: "center", gap: 6, background: "#FFFFFF",
-        border: "1px solid #DDE0E6", borderRadius: 9, padding: "6px 11px", fontSize: 12, color: "#5A5D65",
+        marginTop: 12, display: "inline-flex", alignItems: "center", gap: 6, background: "#1E1719",
+        border: "1px solid rgba(255,255,255,.11)", borderRadius: 9, padding: "6px 11px", fontSize: 12, color: "#BDB2B4",
         cursor: "pointer", fontFamily: SANS,
       }}>
         <i className={`ti ${copiado ? "ti-check" : "ti-copy"}`} aria-hidden style={{ fontSize: 14 }} />
@@ -209,20 +210,20 @@ function Feedback({ linha }: { linha: LinhaRanking }) {
 function CartaoPodio({ linha, pos, ordem }: { linha: LinhaRanking; pos: number; ordem: Ordem }) {
   return (
     <div className="rk-podio-card" style={{
-      background: "#FFFFFF", border: "1px solid #E7E9ED", borderRadius: 14, padding: 16,
-      boxShadow: pos === 1 ? "inset 0 3px 0 0 #C9A227, 0 1px 3px rgba(30,32,40,.04)" : "0 1px 3px rgba(30,32,40,.04)",
+      background: "#1E1719", border: "1px solid rgba(255,255,255,.07)", borderRadius: 14, padding: 16,
+      boxShadow: pos === 1 ? "inset 0 3px 0 0 #F2A93B, 0 1px 3px rgba(0,0,0,0.31)" : "0 1px 3px rgba(0,0,0,0.31)",
       display: "flex", gap: 12, alignItems: "center", minWidth: 0,
     }}>
       <SeloPosicao pos={pos} grande />
       <div style={{ minWidth: 0, flex: 1 }}>
-        <p style={{ fontSize: 11, color: "#6B6E76", margin: 0, textTransform: "uppercase", letterSpacing: 1.1 }}>{pos}º lugar</p>
-        <p style={{ fontSize: 15, fontWeight: 700, color: "#1F2024", margin: "2px 0 6px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{linha.nome}</p>
+        <p style={{ fontSize: 11, color: "#9C9193", margin: 0, textTransform: "uppercase", letterSpacing: 1.1 }}>{pos}º lugar</p>
+        <p style={{ fontSize: 15, fontWeight: 700, color: "#F5F1F1", margin: "2px 0 6px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{linha.nome}</p>
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
           <PilulaNota nota={linha.nota} />
           {ordem === "pontuacao" && (
-            <span style={{ fontFamily: MONO, fontSize: 13, color: "#33363D", fontWeight: 600 }}>{n0(linha.pontuacao)} pts</span>
+            <span style={{ fontFamily: MONO, fontSize: 13, color: "#F5F1F1", fontWeight: 600 }}>{n0(linha.pontuacao)} pts</span>
           )}
-          <span style={{ fontSize: 12, color: "#6B6E76" }}>{n0(linha.km)} km</span>
+          <span style={{ fontSize: 12, color: "#9C9193" }}>{n0(linha.km)} km</span>
         </div>
       </div>
     </div>
@@ -316,29 +317,29 @@ export default function RankingPage() {
     : "—";
 
   const selectStyle: React.CSSProperties = {
-    background: "#FFFFFF", border: "1px solid #E2E4E9", borderRadius: 10, padding: "9px 12px", fontSize: 13,
-    color: "#1F2024", fontFamily: SANS, minWidth: 190, maxWidth: 260,
+    background: "#1E1719", border: "1px solid rgba(255,255,255,.11)", borderRadius: 10, padding: "9px 12px", fontSize: 13,
+    color: "#F5F1F1", fontFamily: SANS, minWidth: 190, maxWidth: 260,
   };
   const rotulo: React.CSSProperties = {
-    fontSize: 11, color: "#6B6E76", textTransform: "uppercase", letterSpacing: 1.2, display: "block", marginBottom: 6,
+    fontSize: 11, color: "#9C9193", textTransform: "uppercase", letterSpacing: 1.2, display: "block", marginBottom: 6,
   };
   const segBtn = (ativo: boolean): React.CSSProperties => ({
     border: "none", borderRadius: 8, padding: "7px 12px", fontSize: 13, cursor: "pointer", fontFamily: SANS,
-    background: ativo ? "#FFFFFF" : "transparent", color: ativo ? VINHO : "#5A5D65", fontWeight: ativo ? 600 : 500,
-    boxShadow: ativo ? "0 1px 3px rgba(30,32,40,.12)" : "none", whiteSpace: "nowrap",
+    background: ativo ? "#1E1719" : "transparent", color: ativo ? VINHO : "#BDB2B4", fontWeight: ativo ? 600 : 500,
+    boxShadow: ativo ? "0 1px 3px rgba(0,0,0,0.55)" : "none", whiteSpace: "nowrap",
   });
 
   return (
-    <div className="ib-page" style={{ minHeight: "100vh", background: "#E9EBEF", fontFamily: SANS }}>
+    <div className="ib-page" style={{ minHeight: "100vh", background: "transparent", fontFamily: SANS }}>
       <style>{`
         .ti { font-family: 'tabler-icons' !important; font-style: normal; }
         .rk-podio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
         .rk-resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
         .rk-linha { display: grid; grid-template-columns: 44px minmax(170px, 1.6fr) 92px minmax(150px, 1.3fr) 84px 70px 74px 74px 120px; gap: 12px; align-items: center; }
-        .rk-cab { font-size: 10px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: #8A8D96; }
-        .rk-num { font-family: ${MONO}; font-size: 13px; color: #33363D; font-feature-settings: 'tnum'; }
+        .rk-cab { font-size: 10px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: #857A7C; }
+        .rk-num { font-family: ${MONO}; font-size: 13px; color: #F5F1F1; font-feature-settings: 'tnum'; }
         .rk-rot { display: none; }
-        .rk-row:hover { background: #FAFAFB; }
+        .rk-row:hover { background: rgba(9,6,7,.5); }
         @media (max-width: 1100px) {
           .rk-linha { grid-template-columns: 40px 1fr 92px 1fr; }
           .rk-col-extra { display: none; }
@@ -352,34 +353,34 @@ export default function RankingPage() {
         }
       `}</style>
 
-      <div style={{ width: "100%", background: "#FFFFFF", overflow: "hidden" }}>
+      <div style={{ width: "100%", background: "#1E1719", overflow: "hidden" }}>
         {/* Cabeçalho */}
-        <div className="ib-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 24px", borderBottom: "1px solid #EDEFF2", position: "relative", zIndex: 30 }}>
+        <div className="ib-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 24px", borderBottom: "1px solid rgba(255,255,255,.07)", position: "relative", zIndex: 30 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <LogoInfobridge height={38} />
-              <div style={{ borderLeft: "1px solid #E2E4E9", paddingLeft: 14 }}>
+              <div style={{ borderLeft: "1px solid rgba(255,255,255,.11)", paddingLeft: 14 }}>
                 <p style={{ fontSize: 8, letterSpacing: 2.4, color: VINHO, textTransform: "uppercase", margin: 0 }}>Infobridge</p>
-                <h1 style={{ fontSize: 16, fontWeight: 700, color: "#1F2024", margin: "2px 0 0" }}>Ranking</h1>
+                <h1 style={{ fontSize: 16, fontWeight: 700, color: "#F5F1F1", margin: "2px 0 0" }}>Ranking</h1>
               </div>
             </div>
             <MenuNavegacao atual="ranking" />
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ width: 32, height: 32, borderRadius: "50%", background: "#F4EDED", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <span style={{ width: 32, height: 32, borderRadius: "50%", background: "rgba(217,100,106,.14)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <i className="ti ti-user" aria-hidden style={{ fontSize: 17, color: VINHO }} />
             </span>
-            <span style={{ fontSize: 13, color: "#33363D", fontWeight: 500 }}>{nomeUsuario || "Administrador"}</span>
+            <span style={{ fontSize: 13, color: "#F5F1F1", fontWeight: 500 }}>{nomeUsuario || "Administrador"}</span>
             {token && <BotaoTrocarSenha token={token} />}
             <button onClick={() => { limparSessao(); setToken(null); }}
-              style={{ display: "flex", alignItems: "center", gap: 6, background: "#FFFFFF", border: "1px solid #DDE0E6", borderRadius: 9, padding: "7px 12px", fontSize: 13, color: "#5A5D65", cursor: "pointer", fontFamily: SANS }}>
+              style={{ display: "flex", alignItems: "center", gap: 6, background: "#1E1719", border: "1px solid rgba(255,255,255,.11)", borderRadius: 9, padding: "7px 12px", fontSize: 13, color: "#BDB2B4", cursor: "pointer", fontFamily: SANS }}>
               <i className="ti ti-logout" aria-hidden style={{ fontSize: 15 }} /> Sair
             </button>
           </div>
         </div>
 
         {/* Filtros */}
-        <div style={{ background: "#F6F7F9", padding: "14px 24px", borderBottom: "1px solid #EDEFF2", display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+        <div style={{ background: "rgba(9,6,7,.5)", padding: "14px 24px", borderBottom: "1px solid rgba(255,255,255,.07)", display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "flex-end" }}>
             <div>
               <label htmlFor="rk-mes" style={rotulo}>Mês</label>
@@ -399,7 +400,7 @@ export default function RankingPage() {
             )}
             <div>
               <span style={rotulo}>Ordenar por</span>
-              <div role="group" aria-label="Ordenar ranking" style={{ display: "inline-flex", background: "#ECEEF2", borderRadius: 10, padding: 3, gap: 2 }}>
+              <div role="group" aria-label="Ordenar ranking" style={{ display: "inline-flex", background: "#241B1E", borderRadius: 10, padding: 3, gap: 2 }}>
                 <button type="button" aria-pressed={ordem === "pontuacao"} onClick={() => setOrdem("pontuacao")} style={segBtn(ordem === "pontuacao")}>Pontuação</button>
                 <button type="button" aria-pressed={ordem === "nota"} onClick={() => setOrdem("nota")} style={segBtn(ordem === "nota")}>Só a nota</button>
               </div>
@@ -417,13 +418,13 @@ export default function RankingPage() {
         </div>
 
         {/* Conteúdo */}
-        <div style={{ background: "#F6F7F9", padding: 16, display: "flex", flexDirection: "column", gap: 16 }}>
-          {carregando && <div style={{ textAlign: "center", padding: 60, color: "#6B6E76" }}>Carregando ranking...</div>}
+        <div style={{ background: "rgba(9,6,7,.5)", padding: 16, display: "flex", flexDirection: "column", gap: 16 }}>
+          {carregando && <div style={{ textAlign: "center", padding: 60, color: "#9C9193" }}>Carregando ranking...</div>}
           {erro && <div role="alert" style={{ background: TINT.vermelho, border: `1px solid ${VERMELHO}33`, borderRadius: 12, padding: 16, color: VERMELHO, fontSize: 14 }}>{erro}</div>}
 
           {!carregando && !erro && dados && linhasBase.length === 0 && (
-            <div style={{ textAlign: "center", padding: 80, color: "#6B6E76" }}>
-              <p style={{ fontSize: 18, margin: "0 0 8px", color: "#5A5D65" }}>Nenhum motorista com nota neste mês</p>
+            <div style={{ textAlign: "center", padding: 80, color: "#9C9193" }}>
+              <p style={{ fontSize: 18, margin: "0 0 8px", color: "#BDB2B4" }}>Nenhum motorista com nota neste mês</p>
               <p style={{ fontSize: 14, margin: 0 }}>O ranking aparece depois que o sistema calcula a nota dos motoristas.</p>
             </div>
           )}
@@ -431,15 +432,15 @@ export default function RankingPage() {
           {!carregando && linhasBase.length > 0 && (
             <>
               {/* Como a pontuação funciona + efeito do km */}
-              <div role="note" style={{ display: "flex", gap: 10, alignItems: "flex-start", background: "#FFFFFF", border: "1px solid #E7E9ED", borderRadius: 12, padding: "13px 16px" }}>
+              <div role="note" style={{ display: "flex", gap: 10, alignItems: "flex-start", background: "#1E1719", border: "1px solid rgba(255,255,255,.07)", borderRadius: 12, padding: "13px 16px" }}>
                 <i className="ti ti-info-circle" aria-hidden style={{ fontSize: 18, color: AZUL, marginTop: 1 }} />
-                <div style={{ fontSize: 13, color: "#5A5D65", lineHeight: 1.55 }}>
-                  <b style={{ color: "#33363D" }}>Como a pontuação é calculada:</b> até{" "}
+                <div style={{ fontSize: 13, color: "#BDB2B4", lineHeight: 1.55 }}>
+                  <b style={{ color: "#F5F1F1" }}>Como a pontuação é calculada:</b> até{" "}
                   <span style={{ color: VINHO, fontWeight: 600 }}>{dados?.regra.pontosNota} pts pela nota</span> (comparada à maior nota do grupo)
                   e até <span style={{ color: AZUL, fontWeight: 600 }}>{dados?.regra.pontosKm} pts pelos km</span> (comparados a quem mais rodou).
                   Por isso quem faz rota curta perde posição mesmo dirigindo bem.
                   {melhorNota && melhorNota.posicao > 1 && (
-                    <> Neste mês, <b style={{ color: "#33363D" }}>{melhorNota.nome}</b> tem a melhor nota ({n1(melhorNota.nota)}) e está em {melhorNota.posicao}º na pontuação.</>
+                    <> Neste mês, <b style={{ color: "#F5F1F1" }}>{melhorNota.nome}</b> tem a melhor nota ({n1(melhorNota.nota)}) e está em {melhorNota.posicao}º na pontuação.</>
                   )}
                   {mudam > 0 && <> Use “Só a nota” para ver o ranking sem os km ({mudam} {mudam === 1 ? "motorista muda" : "motoristas mudam"} 2 posições ou mais).</>}
                 </div>
@@ -452,13 +453,13 @@ export default function RankingPage() {
                   { icone: "ti-gauge", valor: mediaNota == null ? "—" : n1(mediaNota), rotulo: "Nota média do grupo" },
                   { icone: "ti-map-pin", valor: `${n0(kmTotal)} km`, rotulo: `Rodados em ${mesLabel(mesAtivo)}` },
                 ].map((c) => (
-                  <div key={c.rotulo} style={{ background: "#FFFFFF", border: "1px solid #E7E9ED", borderRadius: 13, padding: 14, display: "flex", alignItems: "center", gap: 12, boxShadow: "0 1px 3px rgba(30,32,40,.04)" }}>
-                    <span style={{ flex: "0 0 36px", width: 36, height: 36, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", background: "#F4EDED" }}>
+                  <div key={c.rotulo} style={{ background: "#1E1719", border: "1px solid rgba(255,255,255,.07)", borderRadius: 13, padding: 14, display: "flex", alignItems: "center", gap: 12, boxShadow: "0 1px 3px rgba(0,0,0,0.31)" }}>
+                    <span style={{ flex: "0 0 36px", width: 36, height: 36, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(217,100,106,.14)" }}>
                       <i className={`ti ${c.icone}`} aria-hidden style={{ fontSize: 18, color: VINHO }} />
                     </span>
                     <div>
-                      <p style={{ fontFamily: MONO, fontSize: 16, fontWeight: 600, color: "#1F2024", margin: 0, fontFeatureSettings: "'tnum'" }}>{c.valor}</p>
-                      <p style={{ fontSize: 12, color: "#5A5D65", margin: "2px 0 0" }}>{c.rotulo}</p>
+                      <p style={{ fontFamily: MONO, fontSize: 16, fontWeight: 600, color: "#F5F1F1", margin: 0, fontFeatureSettings: "'tnum'" }}>{c.valor}</p>
+                      <p style={{ fontSize: 12, color: "#BDB2B4", margin: "2px 0 0" }}>{c.rotulo}</p>
                     </div>
                   </div>
                 ))}
@@ -467,6 +468,11 @@ export default function RankingPage() {
               {/* Pódio */}
               <div>
                 <TituloSecao icone="ti-trophy">Destaques de {mesLabel(mesAtivo)}</TituloSecao>
+                {linhas.length > 0 && (
+                  <div style={{ marginBottom: 12 }}>
+                    <DadoBalao humor="comemorando">Parabéns aos <b>destaques de {mesLabel(mesAtivo)}</b>!</DadoBalao>
+                  </div>
+                )}
                 <div className="rk-podio">
                   {linhas.slice(0, 3).map((l) => <CartaoPodio key={l.motoristaId} linha={l} pos={posDe(l)} ordem={ordem} />)}
                 </div>
@@ -475,8 +481,8 @@ export default function RankingPage() {
               {/* Lista completa */}
               <div>
                 <TituloSecao icone="ti-list-numbers">Todos os motoristas</TituloSecao>
-                <div style={{ background: "#FFFFFF", border: "1px solid #E7E9ED", borderRadius: 14, boxShadow: "0 1px 3px rgba(30,32,40,.04)", overflow: "hidden" }}>
-                  <div className="rk-linha rk-cabecalho" style={{ padding: "11px 16px", borderBottom: "1px solid #EDEFF2", background: "#FAFAFB" }}>
+                <div style={{ background: "#1E1719", border: "1px solid rgba(255,255,255,.07)", borderRadius: 14, boxShadow: "0 1px 3px rgba(0,0,0,0.31)", overflow: "hidden" }}>
+                  <div className="rk-linha rk-cabecalho" style={{ padding: "11px 16px", borderBottom: "1px solid rgba(255,255,255,.07)", background: "rgba(9,6,7,.5)" }}>
                     <span className="rk-cab">#</span>
                     <span className="rk-cab">Motorista</span>
                     <span className="rk-cab">Nota</span>
@@ -494,14 +500,14 @@ export default function RankingPage() {
                     const outraPos = ordem === "pontuacao" ? l.posicaoPorNota : l.posicao;
                     const nFb = insightsVisiveis(l.feedback).length;
                     return (
-                      <div key={l.motoristaId} style={{ borderBottom: "1px solid #F0F1F4" }}>
+                      <div key={l.motoristaId} style={{ borderBottom: "1px solid rgba(255,255,255,.07)" }}>
                         <button type="button" className="rk-row rk-linha" onClick={() => setAberto(exp ? null : l.motoristaId)}
                           aria-expanded={exp} aria-controls={`fb-${l.motoristaId}`}
-                          style={{ width: "100%", textAlign: "left", background: exp ? "#FAFAFB" : "transparent", border: "none", padding: "12px 16px", cursor: "pointer", fontFamily: SANS }}>
+                          style={{ width: "100%", textAlign: "left", background: exp ? "rgba(9,6,7,.5)" : "transparent", border: "none", padding: "12px 16px", cursor: "pointer", fontFamily: SANS }}>
                           <SeloPosicao pos={posDe(l)} />
                           <span style={{ minWidth: 0 }}>
-                            <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "#1F2024", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.nome}</span>
-                            <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#6B6E76", marginTop: 2 }}>
+                            <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "#F5F1F1", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.nome}</span>
+                            <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#9C9193", marginTop: 2 }}>
                               <i className="ti ti-truck" aria-hidden style={{ fontSize: 13 }} />
                               {l.placas.length ? l.placas.join(" · ") : "—"}
                               <span style={{ marginLeft: 6, color: nFb ? VINHO : CINZA, display: "inline-flex", alignItems: "center", gap: 3 }}>
@@ -514,7 +520,7 @@ export default function RankingPage() {
                           <span className="rk-col-pts" style={{ minWidth: 0 }}>
                             <span style={{ display: "flex", justifyContent: "space-between", gap: 8, marginBottom: 5 }}>
                               <span className="rk-num" style={{ fontWeight: 700 }}>{n0(l.pontuacao)} pts</span>
-                              <span style={{ fontSize: 11, color: "#8A8D96", whiteSpace: "nowrap" }}>
+                              <span style={{ fontSize: 11, color: "#857A7C", whiteSpace: "nowrap" }}>
                                 <span style={{ color: VINHO }}>{n0(l.pontosPerformance)}</span> + <span style={{ color: AZUL }}>{n0(l.pontosKm)}</span>
                               </span>
                             </span>
@@ -530,8 +536,8 @@ export default function RankingPage() {
                           </span>
                         </button>
                         {exp && (
-                          <div id={`fb-${l.motoristaId}`} style={{ padding: "4px 16px 16px 72px", background: "#FAFAFB" }}>
-                            <div style={{ display: "flex", gap: 18, flexWrap: "wrap", fontSize: 12, color: "#6B6E76", marginBottom: 12 }}>
+                          <div id={`fb-${l.motoristaId}`} style={{ padding: "4px 16px 16px 72px", background: "rgba(9,6,7,.5)" }}>
+                            <div style={{ display: "flex", gap: 18, flexWrap: "wrap", fontSize: 12, color: "#9C9193", marginBottom: 12 }}>
                               <span>Km: <b className="rk-num">{n0(l.km)}</b></span>
                               <span>Km/L: <b className="rk-num">{n2(l.kmL)}</b></span>
                               <span>Freadas bruscas: <b className="rk-num">{l.frenagensBruscas}</b> ({l.frenagensAltaVelocidade} acima de 70 km/h)</span>
@@ -539,7 +545,7 @@ export default function RankingPage() {
                               <span>Excesso de velocidade: <b className="rk-num">{l.percExcessoVelocidade == null ? "—" : `${n1(l.percExcessoVelocidade)}%`}</b></span>
                               {l.posicaoOficial != null && dados?.oficial && <span>Posição oficial no grupo: <b className="rk-num">{l.posicaoOficial}º</b></span>}
                             </div>
-                            <p style={{ fontSize: 11, fontWeight: 600, letterSpacing: 1.2, textTransform: "uppercase", color: "#8A8D96", margin: "0 0 8px" }}>Feedback ao motorista</p>
+                            <p style={{ fontSize: 11, fontWeight: 600, letterSpacing: 1.2, textTransform: "uppercase", color: "#857A7C", margin: "0 0 8px" }}>Feedback ao motorista</p>
                             <Feedback linha={l} />
                           </div>
                         )}
@@ -553,9 +559,9 @@ export default function RankingPage() {
         </div>
 
         {/* Rodapé */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 24px", borderTop: "1px solid #EDEFF2", background: "#FFFFFF" }}>
-          <span style={{ fontSize: 12, color: "#6B6E76" }}>Atualizado em {atualizadoLabel}</span>
-          <span style={{ fontSize: 12, color: "#6B6E76" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 24px", borderTop: "1px solid rgba(255,255,255,.07)", background: "#1E1719" }}>
+          <span style={{ fontSize: 12, color: "#9C9193" }}>Atualizado em {atualizadoLabel}</span>
+          <span style={{ fontSize: 12, color: "#9C9193" }}>
             <span style={{ color: VINHO, fontWeight: 600 }}>INFOBRIDGE</span> · Transformando dados em economia · © 2026
           </span>
         </div>

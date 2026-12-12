@@ -16,11 +16,11 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { apiFetch, apiPost, apiPut, apiDelete } from "@/lib/api";
 
-const VINHO = "#6E1414";
-const VERDE = "#16A34A";
-const AZUL = "#27508F";
-const AMBAR = "#B7791F";
-const VERMELHO = "#C0322B";
+const VINHO = "#D9646A";
+const VERDE = "#3FCB7E";
+const AZUL = "#6F9BE0";
+const AMBAR = "#F2A93B";
+const VERMELHO = "#F06262";
 const SANS = "'IBM Plex Sans', system-ui, sans-serif";
 const MONO = "'IBM Plex Mono', ui-monospace, monospace";
 const BASE = "/motorista-app/gestor";
@@ -75,27 +75,27 @@ function percentual(r: { kmMinimo: number; notaAlvo: number; notaMinima: number 
 }
 
 const SITUACAO: Record<Situacao, { label: string; cor: string; fundo: string }> = {
-  cheio: { label: "Bônus cheio", cor: VERDE, fundo: "#F0FAF3" },
-  parcial: { label: "Parcial", cor: AZUL, fundo: "#EEF2F9" },
-  abaixo_nota: { label: "Abaixo da nota mínima", cor: AMBAR, fundo: "#FBF4E6" },
-  abaixo_km: { label: "Abaixo do km mínimo", cor: AMBAR, fundo: "#FBF4E6" },
-  sem_dados: { label: "Sem dados no mês", cor: "#6B6E76", fundo: "#F0F1F4" },
+  cheio: { label: "Bônus cheio", cor: VERDE, fundo: "rgba(63,203,126,.14)" },
+  parcial: { label: "Parcial", cor: AZUL, fundo: "rgba(111,155,224,.14)" },
+  abaixo_nota: { label: "Abaixo da nota mínima", cor: AMBAR, fundo: "rgba(242,169,59,.14)" },
+  abaixo_km: { label: "Abaixo do km mínimo", cor: AMBAR, fundo: "rgba(242,169,59,.14)" },
+  sem_dados: { label: "Sem dados no mês", cor: "#9C9193", fundo: "#241B1E" },
 };
 
 const inputBase: React.CSSProperties = {
-  width: "100%", boxSizing: "border-box", background: "#FFFFFF", border: "1px solid #E2E4E9",
-  borderRadius: 10, padding: "9px 11px", fontSize: 13, color: "#1F2024", fontFamily: SANS, outline: "none",
+  width: "100%", boxSizing: "border-box", background: "#1E1719", border: "1px solid rgba(255,255,255,.11)",
+  borderRadius: 10, padding: "9px 11px", fontSize: 13, color: "#F5F1F1", fontFamily: SANS, outline: "none",
 };
-const cartao: React.CSSProperties = { background: "#FFFFFF", border: "1px solid #E7E9ED", borderRadius: 14, padding: 18 };
-const titulo: React.CSSProperties = { fontSize: 11, fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: "#6B6E76", margin: 0 };
-const rotulo: React.CSSProperties = { display: "block", fontSize: 12, fontWeight: 600, color: "#4A4D55", marginBottom: 5 };
-const ajuda: React.CSSProperties = { fontSize: 11.5, color: "#8A8D96", margin: "4px 0 0" };
+const cartao: React.CSSProperties = { background: "#1E1719", border: "1px solid rgba(255,255,255,.07)", borderRadius: 14, padding: 18 };
+const titulo: React.CSSProperties = { fontSize: 11, fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: "#9C9193", margin: 0 };
+const rotulo: React.CSSProperties = { display: "block", fontSize: 12, fontWeight: 600, color: "#E4DCDD", marginBottom: 5 };
+const ajuda: React.CSSProperties = { fontSize: 11.5, color: "#857A7C", margin: "4px 0 0" };
 const botao = (tipo: "primario" | "secundario" | "perigo" = "secundario"): React.CSSProperties => ({
   display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 600, fontFamily: SANS,
   borderRadius: 9, padding: "7px 12px", cursor: "pointer", whiteSpace: "nowrap",
-  background: tipo === "primario" ? VINHO : "#FFFFFF",
-  color: tipo === "primario" ? "#FFFFFF" : tipo === "perigo" ? VERMELHO : "#33363D",
-  border: tipo === "primario" ? `1px solid ${VINHO}` : "1px solid #DDE0E6",
+  background: tipo === "primario" ? VINHO : "#1E1719",
+  color: tipo === "primario" ? "#FFFFFF" : tipo === "perigo" ? VERMELHO : "#F5F1F1",
+  border: tipo === "primario" ? `1px solid ${VINHO}` : "1px solid rgba(255,255,255,.11)",
 });
 const selo = (cor: string, fundo: string): React.CSSProperties => ({
   display: "inline-block", fontSize: 11, fontWeight: 600, color: cor, background: fundo, borderRadius: 999, padding: "2px 9px", whiteSpace: "nowrap",
@@ -135,7 +135,7 @@ function FormGrupo({ inicial, editando, proximoMes, salvando, onSalvar, onCancel
   }
 
   return (
-    <div style={{ ...cartao, borderColor: "#D9C7C7", marginBottom: 14 }}>
+    <div style={{ ...cartao, borderColor: "rgba(255,255,255,.11)", marginBottom: 14 }}>
       <h3 style={{ ...titulo, color: VINHO, marginBottom: 12 }}>{editando ? "Editar grupo" : "Novo grupo de meta"}</h3>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 }}>
         <div style={{ gridColumn: "1 / -1" }}>
@@ -167,7 +167,7 @@ function FormGrupo({ inicial, editando, proximoMes, salvando, onSalvar, onCancel
         </div>
       </div>
       {r.valorBonus > 0 && r.notaAlvo > 0 && (
-        <p style={{ fontSize: 12.5, color: "#4A4D55", margin: "12px 0 0", background: "#F6F7F9", borderRadius: 10, padding: "9px 12px" }}>
+        <p style={{ fontSize: 12.5, color: "#E4DCDD", margin: "12px 0 0", background: "rgba(9,6,7,.5)", borderRadius: 10, padding: "9px 12px" }}>
           <i className="ti ti-calculator" aria-hidden="true" style={{ marginRight: 6, color: AZUL }} />
           Nota {dec(r.notaAlvo)} ou mais: {reais(r.valorBonus)}.
           {exemploNota !== null && r.notaMinima !== null
@@ -188,10 +188,10 @@ function FormGrupo({ inicial, editando, proximoMes, salvando, onSalvar, onCancel
 
 function LinhaRegra({ r }: { r: Regra }) {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 12px", fontSize: 12.5, color: "#4A4D55" }}>
-      <span>Km mínimo<br /><b style={{ fontFamily: MONO, color: "#1F2024" }}>{km(r.kmMinimo)}</b></span>
-      <span>100% com nota<br /><b style={{ fontFamily: MONO, color: "#1F2024" }}>{dec(r.notaAlvo)}</b></span>
-      <span>Nota mínima<br /><b style={{ fontFamily: MONO, color: "#1F2024" }}>{r.notaMinima === null ? "tudo ou nada" : `${dec(r.notaMinima)} (${dec(r.percentualMinimo, 0)}%)`}</b></span>
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 12px", fontSize: 12.5, color: "#E4DCDD" }}>
+      <span>Km mínimo<br /><b style={{ fontFamily: MONO, color: "#F5F1F1" }}>{km(r.kmMinimo)}</b></span>
+      <span>100% com nota<br /><b style={{ fontFamily: MONO, color: "#F5F1F1" }}>{dec(r.notaAlvo)}</b></span>
+      <span>Nota mínima<br /><b style={{ fontFamily: MONO, color: "#F5F1F1" }}>{r.notaMinima === null ? "tudo ou nada" : `${dec(r.notaMinima)} (${dec(r.percentualMinimo, 0)}%)`}</b></span>
       <span>Bônus<br /><b style={{ fontFamily: MONO, color: VERDE }}>{reais(r.valorBonus)}</b></span>
     </div>
   );
@@ -271,7 +271,7 @@ export function AbaGrupos({ token, avisar }: { token: string; avisar: Avisar }) 
   const grupos = dados?.grupos ?? [];
   const gruposEmUso = grupos.filter((g) => !g.ultimoMes);
 
-  if (!dados) return <p style={{ fontSize: 13, color: "#6B6E76" }}>Carregando…</p>;
+  if (!dados) return <p style={{ fontSize: 13, color: "#9C9193" }}>Carregando…</p>;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -280,7 +280,7 @@ export function AbaGrupos({ token, avisar }: { token: string; avisar: Avisar }) 
           <h2 style={titulo}>Grupos de meta ({gruposEmUso.length})</h2>
           {!form && <button onClick={() => setForm({ grupo: null })} style={botao("primario")}><i className="ti ti-plus" aria-hidden="true" /> Novo grupo</button>}
         </div>
-        <p style={{ fontSize: 12, color: "#8A8D96", margin: "6px 0 0" }}>
+        <p style={{ fontSize: 12, color: "#857A7C", margin: "6px 0 0" }}>
           Cada grupo tem sua meta e seu bônus. O motorista vê no app quanto falta para o bônus cheio. O valor nunca aparece no ranking.
         </p>
       </div>
@@ -292,7 +292,7 @@ export function AbaGrupos({ token, avisar }: { token: string; avisar: Avisar }) 
       )}
 
       {grupos.length === 0 && !form ? (
-        <div style={{ ...cartao, textAlign: "center", color: "#6B6E76", fontSize: 13 }}>
+        <div style={{ ...cartao, textAlign: "center", color: "#9C9193", fontSize: 13 }}>
           Nenhum grupo ainda. Crie um para cada tipo de operação, por exemplo LS e rodotrem, e urbanos.
         </div>
       ) : (
@@ -301,21 +301,21 @@ export function AbaGrupos({ token, avisar }: { token: string; avisar: Avisar }) 
             <div key={g.id} style={{ ...cartao, opacity: g.ultimoMes ? 0.7 : 1 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, marginBottom: 12 }}>
                 <div>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: "#1F2024" }}>{g.nome}</div>
-                  <div style={{ fontSize: 12, color: "#8A8D96" }}>{g.motoristas} {g.motoristas === 1 ? "motorista" : "motoristas"} em {MESES[Number(dados.mesAtual.slice(5)) - 1]}</div>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: "#F5F1F1" }}>{g.nome}</div>
+                  <div style={{ fontSize: 12, color: "#857A7C" }}>{g.motoristas} {g.motoristas === 1 ? "motorista" : "motoristas"} em {MESES[Number(dados.mesAtual.slice(5)) - 1]}</div>
                 </div>
-                {g.ultimoMes && <span style={selo(AMBAR, "#FBF4E6")}>Encerra em {MESES[Number(g.ultimoMes.slice(5)) - 1]}</span>}
+                {g.ultimoMes && <span style={selo(AMBAR, "rgba(242,169,59,.14)")}>Encerra em {MESES[Number(g.ultimoMes.slice(5)) - 1]}</span>}
               </div>
               {g.regraAtual && <LinhaRegra r={g.regraAtual} />}
               {g.regraProxima && (
-                <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px dashed #E2E4E9" }}>
+                <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px dashed rgba(255,255,255,.11)" }}>
                   <div style={{ fontSize: 11.5, fontWeight: 600, color: AZUL, marginBottom: 6 }}>A partir de {nomeMes(g.regraProxima.mesInicio)}</div>
                   <LinhaRegra r={g.regraProxima} />
                 </div>
               )}
               {!g.ultimoMes && (
                 encerrar === g.id ? (
-                  <div style={{ marginTop: 12, fontSize: 12.5, color: "#4A4D55" }}>
+                  <div style={{ marginTop: 12, fontSize: 12.5, color: "#E4DCDD" }}>
                     O grupo vale até o fim de {nomeMes(dados.mesAtual)} e o bônus deste mês continua. Encerrar?
                     <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                       <button onClick={() => setEncerrar(null)} style={botao()}>Não</button>
@@ -337,12 +337,12 @@ export function AbaGrupos({ token, avisar }: { token: string; avisar: Avisar }) 
       {gruposEmUso.length > 0 && (
         <div style={cartao}>
           <h2 style={{ ...titulo, marginBottom: 6 }}>Motoristas nos grupos</h2>
-          <p style={{ fontSize: 12, color: "#8A8D96", margin: "0 0 12px" }}>
+          <p style={{ fontSize: 12, color: "#857A7C", margin: "0 0 12px" }}>
             Quem ainda não tem grupo entra já em {nomeMes(dados.mesAtual)}. Quem troca de grupo ou sai, muda a partir de {nomeMes(dados.proximoMes)}.
           </p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
             <div style={{ position: "relative" }}>
-              <i className="ti ti-search" aria-hidden="true" style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#9A9DA4" }} />
+              <i className="ti ti-search" aria-hidden="true" style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#857A7C" }} />
               <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome ou placa…" style={{ ...inputBase, padding: "7px 10px 7px 28px", width: 170, fontSize: 12 }} />
             </div>
             <select value={frota} onChange={(e) => setFrota(e.target.value)} aria-label="Filtrar por frota" style={{ ...inputBase, width: "auto", fontSize: 12, padding: "7px 10px" }}>
@@ -357,8 +357,8 @@ export function AbaGrupos({ token, avisar }: { token: string; avisar: Avisar }) 
             </select>
           </div>
 
-          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", padding: "10px 12px", background: "#F6F7F9", borderRadius: 10, marginBottom: 6 }}>
-            <span style={{ fontSize: 12.5, color: "#4A4D55", fontWeight: 600 }}>{marcados.size} {marcados.size === 1 ? "marcado" : "marcados"}</span>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", padding: "10px 12px", background: "rgba(9,6,7,.5)", borderRadius: 10, marginBottom: 6 }}>
+            <span style={{ fontSize: 12.5, color: "#E4DCDD", fontWeight: 600 }}>{marcados.size} {marcados.size === 1 ? "marcado" : "marcados"}</span>
             <select value={destino} onChange={(e) => setDestino(e.target.value)} aria-label="Grupo de destino" style={{ ...inputBase, width: "auto", fontSize: 12, padding: "6px 10px" }}>
               <option value="">Escolha o grupo…</option>
               {gruposEmUso.map((g) => <option key={g.id} value={g.id}>{g.nome}</option>)}
@@ -370,7 +370,7 @@ export function AbaGrupos({ token, avisar }: { token: string; avisar: Avisar }) 
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
               <thead>
-                <tr style={{ textAlign: "left", color: "#8A8D96", fontSize: 11.5 }}>
+                <tr style={{ textAlign: "left", color: "#857A7C", fontSize: 11.5 }}>
                   <th style={{ padding: "8px 6px", width: 28 }}>
                     <input type="checkbox" checked={todosMarcados} aria-label="Marcar todos da lista"
                       onChange={() => setMarcados((s) => { const n = new Set(s); lista.forEach((m) => (todosMarcados ? n.delete(m.id) : n.add(m.id))); return n; })} />
@@ -382,18 +382,18 @@ export function AbaGrupos({ token, avisar }: { token: string; avisar: Avisar }) 
               </thead>
               <tbody>
                 {lista.map((m) => (
-                  <tr key={m.id} style={{ borderTop: "1px solid #EEF0F3" }}>
+                  <tr key={m.id} style={{ borderTop: "1px solid rgba(255,255,255,.07)" }}>
                     <td style={{ padding: "8px 6px" }}>
                       <input type="checkbox" checked={marcados.has(m.id)} aria-label={`Marcar ${m.nome}`}
                         onChange={() => setMarcados((s) => { const n = new Set(s); if (n.has(m.id)) n.delete(m.id); else n.add(m.id); return n; })} />
                     </td>
-                    <td style={{ padding: "8px 6px", fontWeight: 600, color: "#1F2024" }}>{m.nome}</td>
-                    <td style={{ padding: "8px 6px", color: "#5A5D65" }}>
+                    <td style={{ padding: "8px 6px", fontWeight: 600, color: "#F5F1F1" }}>{m.nome}</td>
+                    <td style={{ padding: "8px 6px", color: "#BDB2B4" }}>
                       {m.placa ? <span style={{ fontFamily: MONO }}>{m.placa}</span> : "—"}
-                      {m.frota ? <span style={{ color: "#8A8D96" }}> · frota {m.frota}</span> : ""}
+                      {m.frota ? <span style={{ color: "#857A7C" }}> · frota {m.frota}</span> : ""}
                     </td>
                     <td style={{ padding: "8px 6px" }}>
-                      {m.grupo ? <span style={selo(VINHO, "#F4EDED")}>{m.grupo}</span> : <span style={{ color: "#9A9DA4" }}>Sem grupo</span>}
+                      {m.grupo ? <span style={selo(VINHO, "rgba(217,100,106,.14)")}>{m.grupo}</span> : <span style={{ color: "#857A7C" }}>Sem grupo</span>}
                       {m.mudancaEm && (
                         <span style={{ fontSize: 11.5, color: AZUL, marginLeft: 8 }}>
                           → {m.grupoProximo ?? "sem grupo"} em {MESES[Number(m.mudancaEm.slice(5)) - 1]}
@@ -403,7 +403,7 @@ export function AbaGrupos({ token, avisar }: { token: string; avisar: Avisar }) 
                   </tr>
                 ))}
                 {lista.length === 0 && (
-                  <tr><td colSpan={4} style={{ padding: 14, color: "#6B6E76" }}>Nenhum motorista com esses filtros.</td></tr>
+                  <tr><td colSpan={4} style={{ padding: 14, color: "#9C9193" }}>Nenhum motorista com esses filtros.</td></tr>
                 )}
               </tbody>
             </table>
@@ -469,12 +469,12 @@ export function AbaFechamento({ token, avisar }: { token: string; avisar: Avisar
             {[0, -1, -2, -3, -4, -5, -6].map((n) => { const m = somarMes(atual, n); return <option key={m} value={m}>{nomeMes(m)}{n === 0 ? " (em andamento)" : ""}</option>; })}
           </select>
         </div>
-        <p style={{ fontSize: 12, color: "#8A8D96", margin: "6px 0 0" }}>
+        <p style={{ fontSize: 12, color: "#857A7C", margin: "6px 0 0" }}>
           O sistema calcula o bônus pelas regras de cada grupo. O pagamento é feito por vocês, depois de aprovar e exportar.
         </p>
       </div>
 
-      {!f ? <p style={{ fontSize: 13, color: "#6B6E76" }}>Carregando…</p> : (
+      {!f ? <p style={{ fontSize: 13, color: "#9C9193" }}>Carregando…</p> : (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
             {[
@@ -484,7 +484,7 @@ export function AbaFechamento({ token, avisar }: { token: string; avisar: Avisar
               { k: "Sem bônus", v: String(contagem(["abaixo_nota", "abaixo_km", "sem_dados"])), cor: AMBAR },
             ].map((c) => (
               <div key={c.k} style={cartao}>
-                <div style={{ fontSize: 11.5, color: "#8A8D96" }}>{c.k}</div>
+                <div style={{ fontSize: 11.5, color: "#857A7C" }}>{c.k}</div>
                 <div style={{ fontSize: 22, fontWeight: 700, fontFamily: MONO, color: c.cor }}>{c.v}</div>
               </div>
             ))}
@@ -494,11 +494,11 @@ export function AbaFechamento({ token, avisar }: { token: string; avisar: Avisar
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
               <div>
                 {f.status === "aprovado" ? (
-                  <span style={selo(VERDE, "#F0FAF3")}>Aprovado por {f.aprovadoPor ?? "gestor"} em {f.aprovadoEm ? new Date(f.aprovadoEm).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—"}</span>
+                  <span style={selo(VERDE, "rgba(63,203,126,.14)")}>Aprovado por {f.aprovadoPor ?? "gestor"} em {f.aprovadoEm ? new Date(f.aprovadoEm).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—"}</span>
                 ) : f.parcial ? (
-                  <span style={selo(AZUL, "#EEF2F9")}>Mês em andamento: os valores ainda mudam</span>
+                  <span style={selo(AZUL, "rgba(111,155,224,.14)")}>Mês em andamento: os valores ainda mudam</span>
                 ) : (
-                  <span style={selo(AMBAR, "#FBF4E6")}>Aguardando sua aprovação</span>
+                  <span style={selo(AMBAR, "rgba(242,169,59,.14)")}>Aguardando sua aprovação</span>
                 )}
               </div>
               <div style={{ display: "flex", gap: 8 }}>
@@ -510,7 +510,7 @@ export function AbaFechamento({ token, avisar }: { token: string; avisar: Avisar
             </div>
 
             {confirmar && (
-              <div style={{ background: "#FBF4E6", border: "1px solid #EBD3A3", borderRadius: 10, padding: 12, fontSize: 12.5, color: "#5A4A22", marginBottom: 12 }}>
+              <div style={{ background: "rgba(242,169,59,.14)", border: "1px solid rgba(242,169,59,.35)", borderRadius: 10, padding: 12, fontSize: 12.5, color: "#F2A93B", marginBottom: 12 }}>
                 Ao aprovar, os valores de {nomeMes(mes)} ficam guardados como estão ({reais(f.valorTotal)} no total) e cada motorista vê no app o valor final dele. Aprovar?
                 <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                   <button onClick={() => setConfirmar(false)} style={botao()}>Agora não</button>
@@ -520,12 +520,12 @@ export function AbaFechamento({ token, avisar }: { token: string; avisar: Avisar
             )}
 
             {f.itens.length === 0 ? (
-              <p style={{ fontSize: 13, color: "#6B6E76", margin: 0 }}>Nenhum motorista em grupo de meta neste mês.</p>
+              <p style={{ fontSize: 13, color: "#9C9193", margin: 0 }}>Nenhum motorista em grupo de meta neste mês.</p>
             ) : (
               <div style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                   <thead>
-                    <tr style={{ textAlign: "left", color: "#8A8D96", fontSize: 11.5 }}>
+                    <tr style={{ textAlign: "left", color: "#857A7C", fontSize: 11.5 }}>
                       {["Motorista", "Grupo", "Km", "Nota", "Bônus", "R$"].map((h, i) => (
                         <th key={h} style={{ padding: "8px 6px", fontWeight: 600, textAlign: i >= 2 ? "right" : "left" }}>{h}</th>
                       ))}
@@ -533,20 +533,20 @@ export function AbaFechamento({ token, avisar }: { token: string; avisar: Avisar
                   </thead>
                   <tbody>
                     {f.itens.map((i) => (
-                      <tr key={i.motoristaId} style={{ borderTop: "1px solid #EEF0F3" }}>
-                        <td style={{ padding: "8px 6px", fontWeight: 600, color: "#1F2024" }}>{i.nome}</td>
-                        <td style={{ padding: "8px 6px", color: "#5A5D65" }}>{i.grupo}</td>
-                        <td style={{ padding: "8px 6px", textAlign: "right", fontFamily: MONO, color: i.km < i.kmMinimo ? AMBAR : "#33363D" }}>
-                          {km(i.km)}<div style={{ fontSize: 10.5, color: "#9A9DA4" }}>mín. {km(i.kmMinimo)}</div>
+                      <tr key={i.motoristaId} style={{ borderTop: "1px solid rgba(255,255,255,.07)" }}>
+                        <td style={{ padding: "8px 6px", fontWeight: 600, color: "#F5F1F1" }}>{i.nome}</td>
+                        <td style={{ padding: "8px 6px", color: "#BDB2B4" }}>{i.grupo}</td>
+                        <td style={{ padding: "8px 6px", textAlign: "right", fontFamily: MONO, color: i.km < i.kmMinimo ? AMBAR : "#F5F1F1" }}>
+                          {km(i.km)}<div style={{ fontSize: 10.5, color: "#857A7C" }}>mín. {km(i.kmMinimo)}</div>
                         </td>
                         <td style={{ padding: "8px 6px", textAlign: "right", fontFamily: MONO }}>
                           {i.nota === null ? "—" : dec(i.nota)}
-                          <div style={{ fontSize: 10.5, color: "#9A9DA4" }}>alvo {dec(i.notaAlvo)}{i.ajusteIndividual ? " (individual)" : ""}</div>
+                          <div style={{ fontSize: 10.5, color: "#857A7C" }}>alvo {dec(i.notaAlvo)}{i.ajusteIndividual ? " (individual)" : ""}</div>
                         </td>
                         <td style={{ padding: "8px 6px", textAlign: "right" }}>
                           <span style={selo(SITUACAO[i.situacao].cor, SITUACAO[i.situacao].fundo)}>{i.situacao === "parcial" ? `${i.percentual}%` : SITUACAO[i.situacao].label}</span>
                         </td>
-                        <td style={{ padding: "8px 6px", textAlign: "right", fontFamily: MONO, fontWeight: 600, color: i.valor > 0 ? VERDE : "#9A9DA4" }}>{reais(i.valor)}</td>
+                        <td style={{ padding: "8px 6px", textAlign: "right", fontFamily: MONO, fontWeight: 600, color: i.valor > 0 ? VERDE : "#857A7C" }}>{reais(i.valor)}</td>
                       </tr>
                     ))}
                   </tbody>

@@ -1,8 +1,14 @@
 @import "tailwindcss";
 
+/* Tema escuro do painel Infobridge. A paleta completa está em src/lib/tema.ts. */
 :root {
-  --background: #e9ebef;
-  --foreground: #1f2024;
+  color-scheme: dark;
+  --background: #0D0A0B;
+  --foreground: #F5F1F1;
+  --ib-vinho: #6E1414;
+  --ib-vinho-vivo: #D9646A;
+  --ib-rosa: #E8A0A0;
+  --ib-azul: #6F9BE0;
 }
 
 @theme inline {
@@ -13,7 +19,34 @@
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(1100px 520px at 8% -8%, rgba(110, 20, 20, 0.42), transparent 62%),
+    radial-gradient(900px 480px at 100% 0%, rgba(39, 80, 143, 0.16), transparent 60%),
+    var(--background);
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: "IBM Plex Sans", system-ui, sans-serif;
 }
+
+::selection { background: rgba(217, 100, 106, 0.35); color: #fff; }
+
+/* Campos nativos no tema escuro */
+input, select, textarea { color-scheme: dark; }
+select option { background: #1E1719; color: #F5F1F1; }
+input::placeholder, textarea::placeholder { color: #6E6466; }
+
+/* Barras de rolagem discretas */
+* { scrollbar-color: #3A2E31 transparent; scrollbar-width: thin; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: #3A2E31; border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+
+/* Mini linha de tendência dos cartões */
+.ib-spark { display: block; width: 100%; height: 40px; margin-top: 8px; overflow: visible; }
+
+/* Balão do Dado (mascote) — usar a arte da pasta sobre-vinho */
+.ib-dado { display: flex; align-items: center; gap: 12px; background: linear-gradient(135deg, #5A1013, #4A0D0D); border: 1px solid rgba(232, 160, 160, 0.22); border-radius: 16px; padding: 12px 14px; }
+.ib-dado img { flex: none; height: auto; }
+.ib-dado p { margin: 0; font-size: 13px; line-height: 1.45; color: #F6DCDC; }
+.ib-dado b { color: #fff; }
+
+.leaflet-container { background: #1E1719; }

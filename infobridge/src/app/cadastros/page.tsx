@@ -12,18 +12,18 @@ import LogoInfobridge from "@/components/LogoInfobridge";
 import MenuNavegacao from "@/components/MenuNavegacao";
 
 // ── Paleta / tipografia (mesmo sistema da Info Análise) ───────
-const VINHO = "#6E1414";
-const AZUL = "#3A5BA0";
-const VERDE = "#16A34A";
-const VERMELHO = "#C0322B";
+const VINHO = "#D9646A";
+const AZUL = "#6F9BE0";
+const VERDE = "#3FCB7E";
+const VERMELHO = "#F06262";
 const SANS = "'IBM Plex Sans', system-ui, sans-serif";
 const MONO = "'IBM Plex Mono', ui-monospace, monospace";
 
 const PALETAS = [
-  { bg: "#F4EDED", cor: "#6E1414" },
-  { bg: "#EAF1F0", cor: "#15803D" },
-  { bg: "#EEF0F6", cor: "#3A5BA0" },
-  { bg: "#F4EFE6", cor: "#9A6312" },
+  { bg: "rgba(217,100,106,.14)", cor: "#E8A0A0" },
+  { bg: "rgba(63,203,126,.14)", cor: "#3FCB7E" },
+  { bg: "rgba(111,155,224,.14)", cor: "#6F9BE0" },
+  { bg: "rgba(242,169,59,.14)", cor: "#F2A93B" },
 ];
 
 // ── Tipos (o backend pode expor o vínculo em qualquer um dos lados) ──
@@ -107,23 +107,23 @@ function ModalNovoMotorista({ onFechar, onCriar, salvando, empresas, exigeEmpres
   const podeCriar = nome.trim().length >= 3 && validarCpf(cpf) && telefoneValido(telefone) && (!exigeEmpresa || !!empresaId);
 
   const input: React.CSSProperties = {
-    width: "100%", boxSizing: "border-box", background: "#FFFFFF", border: "1px solid #E2E4E9",
-    borderRadius: 10, padding: "10px 12px", fontSize: 13, color: "#1F2024", fontFamily: SANS, outline: "none",
+    width: "100%", boxSizing: "border-box", background: "#1E1719", border: "1px solid rgba(255,255,255,.11)",
+    borderRadius: 10, padding: "10px 12px", fontSize: 13, color: "#F5F1F1", fontFamily: SANS, outline: "none",
   };
-  const label: React.CSSProperties = { fontSize: 12, color: "#5A5D65", display: "block", marginBottom: 5 };
+  const label: React.CSSProperties = { fontSize: 12, color: "#BDB2B4", display: "block", marginBottom: 5 };
 
   return (
     <div onClick={onFechar} style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(24,18,18,.42)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
-      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Novo motorista" style={{ width: "100%", maxWidth: 440, background: "#FFFFFF", borderRadius: 16, boxShadow: "0 24px 60px rgba(20,16,16,.32)", overflow: "hidden" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 11, padding: "18px 22px", borderBottom: "1px solid #EDEFF2" }}>
-          <span style={{ width: 36, height: 36, borderRadius: 10, background: "#F4EDED", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Novo motorista" style={{ width: "100%", maxWidth: 440, background: "#1E1719", borderRadius: 16, boxShadow: "0 24px 60px rgba(20,16,16,.32)", overflow: "hidden" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 11, padding: "18px 22px", borderBottom: "1px solid rgba(255,255,255,.07)" }}>
+          <span style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(217,100,106,.14)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <i className="ti ti-user-plus" aria-hidden="true" style={{ fontSize: 18, color: VINHO }} />
           </span>
           <div style={{ flex: 1 }}>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#1F2024" }}>Novo motorista</h3>
-            <div style={{ fontSize: 11.5, color: "#8A8D96", marginTop: 1 }}>Campos com <span style={{ color: VINHO }}>*</span> são obrigatórios</div>
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#F5F1F1" }}>Novo motorista</h3>
+            <div style={{ fontSize: 11.5, color: "#857A7C", marginTop: 1 }}>Campos com <span style={{ color: VINHO }}>*</span> são obrigatórios</div>
           </div>
-          <button onClick={onFechar} aria-label="Fechar" style={{ background: "none", border: "none", cursor: "pointer", color: "#9A9DA4", display: "flex", padding: 4 }}>
+          <button onClick={onFechar} aria-label="Fechar" style={{ background: "none", border: "none", cursor: "pointer", color: "#857A7C", display: "flex", padding: 4 }}>
             <i className="ti ti-x" aria-hidden="true" style={{ fontSize: 18 }} />
           </button>
         </div>
@@ -144,7 +144,7 @@ function ModalNovoMotorista({ onFechar, onCriar, salvando, empresas, exigeEmpres
             </div>
           </div>
           <div>
-            <label htmlFor="nm-cnh" style={label}>CNH <span style={{ color: "#A4A7AE", fontWeight: 400 }}>(opcional)</span></label>
+            <label htmlFor="nm-cnh" style={label}>CNH <span style={{ color: "#857A7C", fontWeight: 400 }}>(opcional)</span></label>
             <input id="nm-cnh" style={{ ...input, fontFamily: MONO }} value={cnh} onChange={(e) => setCnh(e.target.value)} placeholder="0000000000" />
           </div>
           {exigeEmpresa && (
@@ -157,16 +157,16 @@ function ModalNovoMotorista({ onFechar, onCriar, salvando, empresas, exigeEmpres
               {empresas.length === 0 && <span style={{ fontSize: 11, color: VERMELHO, display: "block", marginTop: 3 }}>Nenhuma empresa cadastrada. Cadastre uma empresa antes.</span>}
             </div>
           )}
-          <div style={{ display: "flex", alignItems: "flex-start", gap: 7, fontSize: 11.5, color: "#6B6E76", lineHeight: 1.5 }}>
-            <i className="ti ti-info-circle" aria-hidden="true" style={{ fontSize: 14, marginTop: 1, flexShrink: 0, color: "#8A8D96" }} />
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 7, fontSize: 11.5, color: "#9C9193", lineHeight: 1.5 }}>
+            <i className="ti ti-info-circle" aria-hidden="true" style={{ fontSize: 14, marginTop: 1, flexShrink: 0, color: "#857A7C" }} />
             CPF e telefone identificam o motorista nos relatórios e evitam cadastros duplicados.
           </div>
         </div>
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, padding: "16px 22px", borderTop: "1px solid #EDEFF2", background: "#FAFBFC" }}>
-          <button onClick={onFechar} style={{ background: "#FFFFFF", border: "1px solid #DDE0E6", borderRadius: 9, padding: "9px 16px", fontSize: 13, color: "#5A5D65", cursor: "pointer", fontFamily: SANS, fontWeight: 500 }}>Cancelar</button>
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, padding: "16px 22px", borderTop: "1px solid rgba(255,255,255,.07)", background: "rgba(9,6,7,.5)" }}>
+          <button onClick={onFechar} style={{ background: "#1E1719", border: "1px solid rgba(255,255,255,.11)", borderRadius: 9, padding: "9px 16px", fontSize: 13, color: "#BDB2B4", cursor: "pointer", fontFamily: SANS, fontWeight: 500 }}>Cancelar</button>
           <button onClick={() => podeCriar && onCriar({ nome: nome.trim(), cpf: cpf.trim(), telefone: telefone.trim(), cnh: cnh.trim(), empresaId: empresaId || undefined })}
             disabled={!podeCriar || salvando}
-            style={{ display: "inline-flex", alignItems: "center", gap: 7, background: VINHO, color: "#fff", border: "none", borderRadius: 9, padding: "9px 18px", fontSize: 13, fontWeight: 600, cursor: !podeCriar || salvando ? "not-allowed" : "pointer", fontFamily: SANS, whiteSpace: "nowrap", opacity: !podeCriar || salvando ? 0.5 : 1 }}>
+            style={{ display: "inline-flex", alignItems: "center", gap: 7, background: "linear-gradient(135deg, #8E2429, #6E1414)", color: "#FFFFFF", border: "none", borderRadius: 9, padding: "9px 18px", fontSize: 13, fontWeight: 600, cursor: !podeCriar || salvando ? "not-allowed" : "pointer", fontFamily: SANS, whiteSpace: "nowrap", opacity: !podeCriar || salvando ? 0.5 : 1 }}>
             <i className="ti ti-check" aria-hidden="true" style={{ fontSize: 16 }} />{salvando ? "Salvando…" : "Criar motorista"}
           </button>
         </div>
@@ -426,43 +426,43 @@ export default function CadastrosPage() {
 
   // ── Estilos reutilizados ────────────────────────────────────
   const cardLista: React.CSSProperties = {
-    background: "#FFFFFF", border: "1px solid #E7E9ED", borderRadius: 14, padding: "8px 18px 14px",
-    boxShadow: "0 1px 3px rgba(30,32,40,.04)",
+    background: "#1E1719", border: "1px solid rgba(255,255,255,.07)", borderRadius: 14, padding: "8px 18px 14px",
+    boxShadow: "0 1px 3px rgba(0,0,0,0.31)",
   };
   const inp: React.CSSProperties = {
-    width: "100%", boxSizing: "border-box", background: "#FFFFFF", border: "1px solid #E2E4E9",
-    borderRadius: 10, padding: "10px 12px", fontSize: 13, color: "#1F2024", fontFamily: SANS, outline: "none",
+    width: "100%", boxSizing: "border-box", background: "#1E1719", border: "1px solid rgba(255,255,255,.11)",
+    borderRadius: 10, padding: "10px 12px", fontSize: 13, color: "#F5F1F1", fontFamily: SANS, outline: "none",
   };
   const tituloSec: React.CSSProperties = {
-    fontSize: 11, fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: "#6B6E76", margin: 0,
+    fontSize: 11, fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: "#9C9193", margin: 0,
   };
   const contador: React.CSSProperties = {
-    background: "#F1F3F6", color: "#5A5D65", fontSize: 11, fontWeight: 600, borderRadius: 999, padding: "2px 8px",
+    background: "#241B1E", color: "#BDB2B4", fontSize: 11, fontWeight: 600, borderRadius: 999, padding: "2px 8px",
   };
   const isMot = tela === "mot";
 
   const itemMenu = (t: Tela, icon: string, iconBg: string, iconColor: string, titulo: string, desc: string, total: number) => (
-    <button onClick={() => irPara(t)} style={{ width: "100%", display: "flex", alignItems: "center", gap: 11, background: tela === t ? (t === "mot" ? "#F6F2F2" : "#EEF0F6") : "transparent", border: "none", borderRadius: 10, padding: "10px 11px", cursor: "pointer", textAlign: "left", fontFamily: SANS, marginTop: t === "vei" ? 2 : 0 }}>
+    <button onClick={() => irPara(t)} style={{ width: "100%", display: "flex", alignItems: "center", gap: 11, background: tela === t ? (t === "mot" ? "rgba(217,100,106,.14)" : "rgba(111,155,224,.14)") : "transparent", border: "none", borderRadius: 10, padding: "10px 11px", cursor: "pointer", textAlign: "left", fontFamily: SANS, marginTop: t === "vei" ? 2 : 0 }}>
       <span style={{ flexShrink: 0, width: 34, height: 34, borderRadius: 9, background: iconBg, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <i className={`ti ${icon}`} aria-hidden="true" style={{ fontSize: 17, color: iconColor }} />
       </span>
       <span style={{ flex: 1 }}>
-        <span style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#1F2024" }}>{titulo}</span>
-        <span style={{ display: "block", fontSize: 11, color: "#8A8D96", marginTop: 1 }}>{desc}</span>
+        <span style={{ display: "block", fontSize: 13, fontWeight: 600, color: "#F5F1F1" }}>{titulo}</span>
+        <span style={{ display: "block", fontSize: 11, color: "#857A7C", marginTop: 1 }}>{desc}</span>
       </span>
-      <span style={{ fontFamily: MONO, fontSize: 12, color: "#9A9DA4" }}>{total}</span>
+      <span style={{ fontFamily: MONO, fontSize: 12, color: "#857A7C" }}>{total}</span>
     </button>
   );
 
   return (
-    <div style={{ minHeight: "100vh", background: "#E9EBEF", fontFamily: SANS }}>
+    <div style={{ minHeight: "100vh", background: "transparent", fontFamily: SANS }}>
       <style>{`
         .ti { font-family: 'tabler-icons' !important; font-style: normal; }
         .cad-page { padding: 0; }
-        .cad-inp:focus { border-color: ${VINHO}; box-shadow: 0 0 0 3px rgba(110,20,20,.08); }
-        .cad-row { display: flex; align-items: center; gap: 13px; padding: 14px 4px; border-bottom: 1px solid #EEF0F3; }
+        .cad-inp:focus { border-color: ${VINHO}; box-shadow: 0 0 0 3px rgba(217,100,106,.25); }
+        .cad-row { display: flex; align-items: center; gap: 13px; padding: 14px 4px; border-bottom: 1px solid rgba(255,255,255,.07); }
         .cad-row:last-child { border-bottom: none; }
-        .cad-mi:hover { background: #F6F2F2 !important; }
+        .cad-mi:hover { background: rgba(217,100,106,.14) !important; }
         @media (max-width: 880px) {
           .cad-page { padding: 0; }
           .cad-header { flex-wrap: wrap; gap: 12px; }
@@ -472,16 +472,16 @@ export default function CadastrosPage() {
       `}</style>
 
       <div className="cad-page" style={{ display: "flex", justifyContent: "center" }}>
-        <div style={{ width: "100%", background: "#FFFFFF", overflow: "hidden" }}>
+        <div style={{ width: "100%", background: "#1E1719", overflow: "hidden" }}>
 
           {/* Cabeçalho com menu */}
-          <div className="cad-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 24px", borderBottom: "1px solid #EDEFF2", position: "relative", zIndex: 30 }}>
+          <div className="cad-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 24px", borderBottom: "1px solid rgba(255,255,255,.07)", position: "relative", zIndex: 30 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <LogoInfobridge height={34} />
-                <div style={{ borderLeft: "1px solid #E2E4E9", paddingLeft: 12 }}>
+                <div style={{ borderLeft: "1px solid rgba(255,255,255,.11)", paddingLeft: 12 }}>
                   <div style={{ fontSize: 8, letterSpacing: 2.4, color: VINHO, textTransform: "uppercase", fontWeight: 700 }}>Infobridge</div>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: "#1F2024" }}>Sistema</div>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: "#F5F1F1" }}>Sistema</div>
                 </div>
               </div>
 
@@ -489,12 +489,12 @@ export default function CadastrosPage() {
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <span style={{ width: 32, height: 32, borderRadius: "50%", background: "#F4EDED", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <span style={{ width: 32, height: 32, borderRadius: "50%", background: "rgba(217,100,106,.14)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <i className="ti ti-user" aria-hidden="true" style={{ fontSize: 17, color: VINHO }} />
               </span>
-              <span style={{ fontSize: 13, color: "#33363D", fontWeight: 500 }}>{nomeUsuario || "Administrador"}</span>
+              <span style={{ fontSize: 13, color: "#F5F1F1", fontWeight: 500 }}>{nomeUsuario || "Administrador"}</span>
               {token && <BotaoTrocarSenha token={token} />}
-              <button onClick={sair} style={{ display: "flex", alignItems: "center", gap: 6, background: "#FFFFFF", border: "1px solid #DDE0E6", borderRadius: 9, padding: "7px 12px", fontSize: 13, color: "#5A5D65", cursor: "pointer", fontFamily: SANS }}>
+              <button onClick={sair} style={{ display: "flex", alignItems: "center", gap: 6, background: "#1E1719", border: "1px solid rgba(255,255,255,.11)", borderRadius: 9, padding: "7px 12px", fontSize: 13, color: "#BDB2B4", cursor: "pointer", fontFamily: SANS }}>
                 <i className="ti ti-logout" aria-hidden="true" style={{ fontSize: 15 }} /> Sair
               </button>
             </div>
@@ -503,18 +503,18 @@ export default function CadastrosPage() {
           {/* Backdrop de clique-fora do menu */}
 
           {/* Título da tela + busca */}
-          <div className="cad-titlebar" style={{ background: "#F6F7F9", padding: "16px 24px", borderBottom: "1px solid #EDEFF2", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+          <div className="cad-titlebar" style={{ background: "rgba(9,6,7,.5)", padding: "16px 24px", borderBottom: "1px solid rgba(255,255,255,.07)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
-              <span style={{ width: 38, height: 38, borderRadius: 10, background: isMot ? "#F4EDED" : "#EEF0F6", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <span style={{ width: 38, height: 38, borderRadius: 10, background: isMot ? "rgba(217,100,106,.14)" : "rgba(111,155,224,.14)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <i className={`ti ${isMot ? "ti-id-badge-2" : "ti-truck"}`} aria-hidden="true" style={{ fontSize: 20, color: isMot ? VINHO : AZUL }} />
               </span>
               <div>
-                <h1 style={{ fontSize: 17, fontWeight: 700, color: "#1F2024", margin: 0 }}>{isMot ? "Motoristas" : "Veículos"}</h1>
-                <div style={{ fontSize: 12, color: "#6B6E76", marginTop: 1 }}>{isMot ? "Cadastre e vincule motoristas a veículos" : "Frota e o motorista responsável por cada veículo"}</div>
+                <h1 style={{ fontSize: 17, fontWeight: 700, color: "#F5F1F1", margin: 0 }}>{isMot ? "Motoristas" : "Veículos"}</h1>
+                <div style={{ fontSize: 12, color: "#9C9193", marginTop: 1 }}>{isMot ? "Cadastre e vincule motoristas a veículos" : "Frota e o motorista responsável por cada veículo"}</div>
               </div>
             </div>
             <div className="cad-search" style={{ position: "relative", width: 300, maxWidth: "100%" }}>
-              <i className="ti ti-search" aria-hidden="true" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 15, color: "#A4A7AE" }} />
+              <i className="ti ti-search" aria-hidden="true" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 15, color: "#857A7C" }} />
               <label htmlFor="cad-busca" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Buscar</label>
               <input id="cad-busca" className="cad-inp" style={{ ...inp, paddingLeft: 34 }}
                 placeholder={isMot ? "Buscar por nome, CPF ou telefone…" : "Buscar por placa ou modelo…"}
@@ -524,18 +524,18 @@ export default function CadastrosPage() {
           </div>
 
           {/* Conteúdo */}
-          <div style={{ background: "#F6F7F9", padding: 24, minHeight: 440 }}>
+          <div style={{ background: "rgba(9,6,7,.5)", padding: 24, minHeight: 440 }}>
 
             {erro && (
-              <div role="alert" style={{ display: "flex", alignItems: "center", gap: 10, background: "#FDF1F1", border: `1px solid ${VERMELHO}40`, borderRadius: 12, padding: "11px 16px", marginBottom: 18, color: VERMELHO, fontSize: 13 }}>
+              <div role="alert" style={{ display: "flex", alignItems: "center", gap: 10, background: "rgba(217,100,106,.14)", border: `1px solid ${VERMELHO}40`, borderRadius: 12, padding: "11px 16px", marginBottom: 18, color: VERMELHO, fontSize: 13 }}>
                 <i className="ti ti-alert-triangle" aria-hidden="true" style={{ fontSize: 18 }} />{erro}
               </div>
             )}
             {aviso && (
-              <div role="status" style={{ display: "flex", alignItems: "center", gap: 10, background: "#F0FAF3", border: "1px solid #BBE7C9", borderRadius: 12, padding: "11px 16px", marginBottom: 18 }}>
+              <div role="status" style={{ display: "flex", alignItems: "center", gap: 10, background: "rgba(63,203,126,.14)", border: "1px solid rgba(63,203,126,.35)", borderRadius: 12, padding: "11px 16px", marginBottom: 18 }}>
                 <i className="ti ti-circle-check" aria-hidden="true" style={{ fontSize: 18, color: VERDE }} />
-                <div style={{ fontSize: 13, color: "#15803D" }}>{aviso}</div>
-                <button onClick={() => setAviso("")} aria-label="Fechar aviso" style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", color: "#15803D", display: "flex", padding: 2 }}>
+                <div style={{ fontSize: 13, color: "#3FCB7E" }}>{aviso}</div>
+                <button onClick={() => setAviso("")} aria-label="Fechar aviso" style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", color: "#3FCB7E", display: "flex", padding: 2 }}>
                   <i className="ti ti-x" aria-hidden="true" style={{ fontSize: 15 }} />
                 </button>
               </div>
@@ -550,17 +550,17 @@ export default function CadastrosPage() {
                     <span style={contador}>{motoristasFiltrados.length}</span>
                   </div>
                   {podeEditar && (
-                  <button onClick={() => setModalAberto(true)} style={{ display: "inline-flex", alignItems: "center", gap: 7, background: VINHO, color: "#fff", border: "none", borderRadius: 9, padding: "9px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: SANS, whiteSpace: "nowrap", flexShrink: 0 }}>
+                  <button onClick={() => setModalAberto(true)} style={{ display: "inline-flex", alignItems: "center", gap: 7, background: "linear-gradient(135deg, #8E2429, #6E1414)", color: "#FFFFFF", border: "none", borderRadius: 9, padding: "9px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: SANS, whiteSpace: "nowrap", flexShrink: 0 }}>
                     <i className="ti ti-user-plus" aria-hidden="true" style={{ fontSize: 16 }} />Novo motorista
                   </button>
                   )}
                 </div>
 
                 {carregando ? (
-                  <p style={{ fontSize: 13, color: "#8A8D96", padding: "16px 4px" }}>Carregando…</p>
+                  <p style={{ fontSize: 13, color: "#857A7C", padding: "16px 4px" }}>Carregando…</p>
                 ) : motoristasFiltrados.length === 0 ? (
-                  <div style={{ textAlign: "center", padding: "36px 16px", color: "#8A8D96" }}>
-                    <i className="ti ti-user-question" aria-hidden="true" style={{ fontSize: 30, color: "#C7CAD1" }} />
+                  <div style={{ textAlign: "center", padding: "36px 16px", color: "#857A7C" }}>
+                    <i className="ti ti-user-question" aria-hidden="true" style={{ fontSize: 30, color: "#6E6466" }} />
                     <p style={{ fontSize: 13, margin: "8px 0 0" }}>{buscaMot ? "Nenhum motorista corresponde à busca." : "Nenhum motorista cadastrado ainda."}</p>
                   </div>
                 ) : (
@@ -576,12 +576,12 @@ export default function CadastrosPage() {
                         </span>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <span style={{ fontSize: 14, fontWeight: 600, color: "#1F2024" }}>{m.nome}</span>
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 10, fontWeight: 600, color: ativo ? VERDE : "#9A9DA4" }}>
-                              <span style={{ width: 6, height: 6, borderRadius: "50%", background: ativo ? VERDE : "#B4B7BE" }} />{ativo ? "Ativo" : "Inativo"}
+                            <span style={{ fontSize: 14, fontWeight: 600, color: "#F5F1F1" }}>{m.nome}</span>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 10, fontWeight: 600, color: ativo ? VERDE : "#857A7C" }}>
+                              <span style={{ width: 6, height: 6, borderRadius: "50%", background: ativo ? VERDE : "#4E4446" }} />{ativo ? "Ativo" : "Inativo"}
                             </span>
                           </div>
-                          <div style={{ fontSize: 11.5, color: "#6B6E76", marginTop: 2 }}>{sub}</div>
+                          <div style={{ fontSize: 11.5, color: "#9C9193", marginTop: 2 }}>{sub}</div>
                           {ehAdminTotal() ? (
                             <div style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 6 }}>
                               <i className="ti ti-building-warehouse" aria-hidden="true" style={{ fontSize: 13, color: AZUL }} />
@@ -589,14 +589,14 @@ export default function CadastrosPage() {
                                 value={m.empresaId ?? ""}
                                 onChange={(e) => vincularEmpresaMotorista(m.id, e.target.value)}
                                 aria-label="Empresa do motorista"
-                                style={{ ...inp, padding: "5px 8px", fontSize: 11.5, width: "auto", maxWidth: 220, cursor: "pointer", color: m.empresaId ? "#33363D" : "#9A9DA4" }}
+                                style={{ ...inp, padding: "5px 8px", fontSize: 11.5, width: "auto", maxWidth: 220, cursor: "pointer", color: m.empresaId ? "#F5F1F1" : "#857A7C" }}
                               >
                                 <option value="">Sem empresa…</option>
                                 {empresas.map((emp) => <option key={emp.id} value={emp.id}>{emp.nome}</option>)}
                               </select>
                             </div>
                           ) : nomeEmpresaMoto(m.empresaId) ? (
-                            <div style={{ display: "inline-flex", alignItems: "center", gap: 5, marginTop: 6, fontSize: 10.5, fontWeight: 600, color: AZUL, background: "#EEF2F9", borderRadius: 6, padding: "2px 8px" }}>
+                            <div style={{ display: "inline-flex", alignItems: "center", gap: 5, marginTop: 6, fontSize: 10.5, fontWeight: 600, color: AZUL, background: "rgba(111,155,224,.14)", borderRadius: 6, padding: "2px 8px" }}>
                               <i className="ti ti-building-warehouse" aria-hidden="true" style={{ fontSize: 12 }} />{nomeEmpresaMoto(m.empresaId)}
                             </div>
                           ) : null}
@@ -604,18 +604,18 @@ export default function CadastrosPage() {
 
                         {veic ? (
                           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#F1F3F6", border: "1px solid #E2E4E9", borderRadius: 999, padding: "5px 11px" }}>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#241B1E", border: "1px solid rgba(255,255,255,.11)", borderRadius: 999, padding: "5px 11px" }}>
                               <i className="ti ti-truck" aria-hidden="true" style={{ fontSize: 14, color: VINHO }} />
-                              <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 600, color: "#33363D" }}>{veic.placa ?? "(sem placa)"}</span>
+                              <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 600, color: "#F5F1F1" }}>{veic.placa ?? "(sem placa)"}</span>
                             </span>
                             {podeEditar && (
-                            <button onClick={() => desvincular(m.id, m.nome)} disabled={ocupado} title="Desvincular" style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "#FFFFFF", border: "1px solid #E2E4E9", borderRadius: 8, padding: "6px 10px", cursor: ocupado ? "default" : "pointer", fontSize: 12, color: "#6B6E76", fontFamily: SANS, opacity: ocupado ? 0.6 : 1 }}>
+                            <button onClick={() => desvincular(m.id, m.nome)} disabled={ocupado} title="Desvincular" style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "#1E1719", border: "1px solid rgba(255,255,255,.11)", borderRadius: 8, padding: "6px 10px", cursor: ocupado ? "default" : "pointer", fontSize: 12, color: "#9C9193", fontFamily: SANS, opacity: ocupado ? 0.6 : 1 }}>
                               <i className="ti ti-unlink" aria-hidden="true" style={{ fontSize: 14 }} />Desvincular
                             </button>
                             )}
                           </div>
                         ) : !podeEditar ? (
-                          <span style={{ fontSize: 12, color: "#8A8D96" }}>Sem veículo</span>
+                          <span style={{ fontSize: 12, color: "#857A7C" }}>Sem veículo</span>
                         ) : vincMotoId === m.id ? (
                           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                             <div style={{ position: "relative" }}>
@@ -632,15 +632,15 @@ export default function CadastrosPage() {
                               <label htmlFor={`desde-v-${m.id}`} style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Vínculo válido desde</label>
                               <input id={`desde-v-${m.id}`} type="date" value={vinculoDesde} onChange={(e) => setVinculoDesde(e.target.value)} max={new Date().toISOString().slice(0, 10)} style={{ ...inp, padding: "7px 10px", fontSize: 12, width: 150, cursor: "pointer" }} />
                             </div>
-                            <button onClick={() => vincular(m.id, selVeiculo, m.nome, veiculos.find((v) => v.id === selVeiculo)?.placa ?? "veículo")} disabled={ocupado || !selVeiculo} style={{ display: "inline-flex", alignItems: "center", gap: 5, background: VINHO, border: "none", borderRadius: 8, padding: "7px 12px", cursor: ocupado || !selVeiculo ? "default" : "pointer", fontSize: 12, color: "#fff", fontWeight: 600, fontFamily: SANS, opacity: ocupado || !selVeiculo ? 0.55 : 1 }}>
+                            <button onClick={() => vincular(m.id, selVeiculo, m.nome, veiculos.find((v) => v.id === selVeiculo)?.placa ?? "veículo")} disabled={ocupado || !selVeiculo} style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "linear-gradient(135deg, #8E2429, #6E1414)", border: "none", borderRadius: 8, padding: "7px 12px", cursor: ocupado || !selVeiculo ? "default" : "pointer", fontSize: 12, color: "#FFFFFF", fontWeight: 600, fontFamily: SANS, opacity: ocupado || !selVeiculo ? 0.55 : 1 }}>
                               <i className="ti ti-link" aria-hidden="true" style={{ fontSize: 14 }} />Vincular
                             </button>
-                            <button onClick={() => { setVincMotoId(null); setSelVeiculo(""); }} aria-label="Cancelar" style={{ background: "none", border: "none", cursor: "pointer", color: "#9A9DA4", display: "flex", padding: 4 }}>
+                            <button onClick={() => { setVincMotoId(null); setSelVeiculo(""); }} aria-label="Cancelar" style={{ background: "none", border: "none", cursor: "pointer", color: "#857A7C", display: "flex", padding: 4 }}>
                               <i className="ti ti-x" aria-hidden="true" style={{ fontSize: 15 }} />
                             </button>
                           </div>
                         ) : (
-                          <button onClick={() => { setVincMotoId(m.id); setSelVeiculo(""); }} disabled={veiculosLivres.length === 0} title={veiculosLivres.length === 0 ? "Nenhum veículo livre" : "Vincular veículo"} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#FFFFFF", border: "1px solid #DDD0D0", borderRadius: 8, padding: "7px 12px", cursor: veiculosLivres.length === 0 ? "default" : "pointer", fontSize: 12, color: VINHO, fontWeight: 600, fontFamily: SANS, opacity: veiculosLivres.length === 0 ? 0.5 : 1 }}>
+                          <button onClick={() => { setVincMotoId(m.id); setSelVeiculo(""); }} disabled={veiculosLivres.length === 0} title={veiculosLivres.length === 0 ? "Nenhum veículo livre" : "Vincular veículo"} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#1E1719", border: "1px solid rgba(255,255,255,.11)", borderRadius: 8, padding: "7px 12px", cursor: veiculosLivres.length === 0 ? "default" : "pointer", fontSize: 12, color: VINHO, fontWeight: 600, fontFamily: SANS, opacity: veiculosLivres.length === 0 ? 0.5 : 1 }}>
                             <i className="ti ti-link" aria-hidden="true" style={{ fontSize: 14 }} />Vincular veículo
                           </button>
                         )}
@@ -659,16 +659,16 @@ export default function CadastrosPage() {
                     <h2 style={tituloSec}>Veículos da frota</h2>
                     <span style={contador}>{veiculosFiltrados.length}</span>
                   </div>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, color: "#8A8D96" }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, color: "#857A7C" }}>
                     <i className="ti ti-cloud-download" aria-hidden="true" style={{ fontSize: 14 }} />Importados da API · somente leitura
                   </span>
                 </div>
 
                 {carregando ? (
-                  <p style={{ fontSize: 13, color: "#8A8D96", padding: "16px 4px" }}>Carregando…</p>
+                  <p style={{ fontSize: 13, color: "#857A7C", padding: "16px 4px" }}>Carregando…</p>
                 ) : veiculosFiltrados.length === 0 ? (
-                  <div style={{ textAlign: "center", padding: "36px 16px", color: "#8A8D96" }}>
-                    <i className="ti ti-truck-off" aria-hidden="true" style={{ fontSize: 30, color: "#C7CAD1" }} />
+                  <div style={{ textAlign: "center", padding: "36px 16px", color: "#857A7C" }}>
+                    <i className="ti ti-truck-off" aria-hidden="true" style={{ fontSize: 30, color: "#6E6466" }} />
                     <p style={{ fontSize: 13, margin: "8px 0 0" }}>{buscaVei ? "Nenhum veículo corresponde à busca." : "Nenhum veículo importado ainda."}</p>
                   </div>
                 ) : (
@@ -676,15 +676,15 @@ export default function CadastrosPage() {
                     const moto = motoristaDoVeiculo.get(v.id) ?? null;
                     return (
                       <div key={v.id} className="cad-row">
-                        <span style={{ flexShrink: 0, width: 38, height: 38, borderRadius: 10, background: "#EEF0F6", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <span style={{ flexShrink: 0, width: 38, height: 38, borderRadius: 10, background: "rgba(111,155,224,.14)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                           <i className="ti ti-truck" aria-hidden="true" style={{ fontSize: 18, color: AZUL }} />
                         </span>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <span style={{ fontFamily: MONO, fontSize: 14, fontWeight: 700, color: "#1F2024" }}>{v.placa ?? "(sem placa)"}</span>
-                            {v.frota && <span style={{ fontSize: 11, color: "#8A8D96" }}>{v.frota}</span>}
+                            <span style={{ fontFamily: MONO, fontSize: 14, fontWeight: 700, color: "#F5F1F1" }}>{v.placa ?? "(sem placa)"}</span>
+                            {v.frota && <span style={{ fontSize: 11, color: "#857A7C" }}>{v.frota}</span>}
                           </div>
-                          <div style={{ fontSize: 11.5, color: "#6B6E76", marginTop: 2 }}>{modeloDe(v) || "—"}</div>
+                          <div style={{ fontSize: 11.5, color: "#9C9193", marginTop: 2 }}>{modeloDe(v) || "—"}</div>
                           {podeEditar ? (
                             <div style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 6 }} title="Capacidade do tanque — usada para estimar o consumo pelo nível de combustível">
                               <i className="ti ti-gas-station" aria-hidden="true" style={{ fontSize: 14, color: AZUL }} />
@@ -696,16 +696,16 @@ export default function CadastrosPage() {
                                 placeholder="Tanque (L)"
                                 style={{ ...inp, width: 110, padding: "5px 8px", fontSize: 12 }}
                               />
-                              <span style={{ fontSize: 11, color: "#8A8D96" }}>L</span>
+                              <span style={{ fontSize: 11, color: "#857A7C" }}>L</span>
                               {(tanque[v.id] !== undefined && tanque[v.id] !== (v.capacidadeTanqueL != null ? String(v.capacidadeTanqueL) : "")) && (
                                 <button onClick={() => salvarTanque(v.id, v.placa ?? "veículo")} disabled={salvandoTanque === v.id}
-                                  style={{ display: "inline-flex", alignItems: "center", gap: 4, background: VINHO, border: "none", borderRadius: 7, padding: "5px 9px", color: "#fff", fontSize: 11, fontWeight: 600, cursor: "pointer", fontFamily: SANS }}>
+                                  style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "linear-gradient(135deg, #8E2429, #6E1414)", border: "none", borderRadius: 7, padding: "5px 9px", color: "#FFFFFF", fontSize: 11, fontWeight: 600, cursor: "pointer", fontFamily: SANS }}>
                                   <i className="ti ti-device-floppy" aria-hidden="true" style={{ fontSize: 13 }} />{salvandoTanque === v.id ? "…" : "Salvar"}
                                 </button>
                               )}
                             </div>
                           ) : v.capacidadeTanqueL != null ? (
-                            <div style={{ fontSize: 11.5, color: "#6B6E76", marginTop: 4 }}>
+                            <div style={{ fontSize: 11.5, color: "#9C9193", marginTop: 4 }}>
                               <i className="ti ti-gas-station" aria-hidden="true" style={{ fontSize: 13, marginRight: 4, color: AZUL }} />Tanque: {v.capacidadeTanqueL} L
                             </div>
                           ) : null}
@@ -713,20 +713,20 @@ export default function CadastrosPage() {
 
                         {moto ? (
                           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, background: "#F4EDED", borderRadius: 999, padding: "4px 11px 4px 5px", maxWidth: 180 }}>
-                              <span style={{ width: 24, height: 24, borderRadius: "50%", background: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, background: "rgba(217,100,106,.14)", borderRadius: 999, padding: "4px 11px 4px 5px", maxWidth: 180 }}>
+                              <span style={{ width: 24, height: 24, borderRadius: "50%", background: "#1E1719", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                                 <span style={{ fontFamily: MONO, fontSize: 10, fontWeight: 700, color: VINHO }}>{iniciais(moto.nome)}</span>
                               </span>
                               <span style={{ fontSize: 12, color: VINHO, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{moto.nome}</span>
                             </span>
                             {podeEditar && (
-                            <button onClick={() => desvincular(moto.id, moto.nome)} disabled={ocupado} title="Desvincular" style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "#FFFFFF", border: "1px solid #E2E4E9", borderRadius: 8, padding: "6px 10px", cursor: ocupado ? "default" : "pointer", fontSize: 12, color: "#6B6E76", fontFamily: SANS, opacity: ocupado ? 0.6 : 1 }}>
+                            <button onClick={() => desvincular(moto.id, moto.nome)} disabled={ocupado} title="Desvincular" style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "#1E1719", border: "1px solid rgba(255,255,255,.11)", borderRadius: 8, padding: "6px 10px", cursor: ocupado ? "default" : "pointer", fontSize: 12, color: "#9C9193", fontFamily: SANS, opacity: ocupado ? 0.6 : 1 }}>
                               <i className="ti ti-unlink" aria-hidden="true" style={{ fontSize: 14 }} />Desvincular
                             </button>
                             )}
                           </div>
                         ) : !podeEditar ? (
-                          <span style={{ fontSize: 12, color: "#8A8D96" }}>Sem motorista</span>
+                          <span style={{ fontSize: 12, color: "#857A7C" }}>Sem motorista</span>
                         ) : vincVeiId === v.id ? (
                           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                             <div style={{ position: "relative" }}>
@@ -743,15 +743,15 @@ export default function CadastrosPage() {
                               <label htmlFor={`desde-m-${v.id}`} style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Vínculo válido desde</label>
                               <input id={`desde-m-${v.id}`} type="date" value={vinculoDesde} onChange={(e) => setVinculoDesde(e.target.value)} max={new Date().toISOString().slice(0, 10)} style={{ ...inp, padding: "7px 10px", fontSize: 12, width: 150, cursor: "pointer" }} />
                             </div>
-                            <button onClick={() => vincular(selMotorista, v.id, motoristas.find((m) => m.id === selMotorista)?.nome ?? "Motorista", v.placa ?? "veículo")} disabled={ocupado || !selMotorista} style={{ display: "inline-flex", alignItems: "center", gap: 5, background: VINHO, border: "none", borderRadius: 8, padding: "7px 12px", cursor: ocupado || !selMotorista ? "default" : "pointer", fontSize: 12, color: "#fff", fontWeight: 600, fontFamily: SANS, opacity: ocupado || !selMotorista ? 0.55 : 1 }}>
+                            <button onClick={() => vincular(selMotorista, v.id, motoristas.find((m) => m.id === selMotorista)?.nome ?? "Motorista", v.placa ?? "veículo")} disabled={ocupado || !selMotorista} style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "linear-gradient(135deg, #8E2429, #6E1414)", border: "none", borderRadius: 8, padding: "7px 12px", cursor: ocupado || !selMotorista ? "default" : "pointer", fontSize: 12, color: "#FFFFFF", fontWeight: 600, fontFamily: SANS, opacity: ocupado || !selMotorista ? 0.55 : 1 }}>
                               <i className="ti ti-link" aria-hidden="true" style={{ fontSize: 14 }} />Vincular
                             </button>
-                            <button onClick={() => { setVincVeiId(null); setSelMotorista(""); }} aria-label="Cancelar" style={{ background: "none", border: "none", cursor: "pointer", color: "#9A9DA4", display: "flex", padding: 4 }}>
+                            <button onClick={() => { setVincVeiId(null); setSelMotorista(""); }} aria-label="Cancelar" style={{ background: "none", border: "none", cursor: "pointer", color: "#857A7C", display: "flex", padding: 4 }}>
                               <i className="ti ti-x" aria-hidden="true" style={{ fontSize: 15 }} />
                             </button>
                           </div>
                         ) : (
-                          <button onClick={() => { setVincVeiId(v.id); setSelMotorista(""); }} disabled={motoristasLivres.length === 0} title={motoristasLivres.length === 0 ? "Nenhum motorista livre" : "Vincular motorista"} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#FFFFFF", border: "1px solid #CFD6E4", borderRadius: 8, padding: "7px 12px", cursor: motoristasLivres.length === 0 ? "default" : "pointer", fontSize: 12, color: AZUL, fontWeight: 600, fontFamily: SANS, opacity: motoristasLivres.length === 0 ? 0.5 : 1 }}>
+                          <button onClick={() => { setVincVeiId(v.id); setSelMotorista(""); }} disabled={motoristasLivres.length === 0} title={motoristasLivres.length === 0 ? "Nenhum motorista livre" : "Vincular motorista"} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#1E1719", border: "1px solid rgba(111,155,224,.35)", borderRadius: 8, padding: "7px 12px", cursor: motoristasLivres.length === 0 ? "default" : "pointer", fontSize: 12, color: AZUL, fontWeight: 600, fontFamily: SANS, opacity: motoristasLivres.length === 0 ? 0.5 : 1 }}>
                             <i className="ti ti-link" aria-hidden="true" style={{ fontSize: 14 }} />Vincular motorista
                           </button>
                         )}
@@ -765,9 +765,9 @@ export default function CadastrosPage() {
           </div>
 
           {/* Rodapé */}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 24px", borderTop: "1px solid #EDEFF2", background: "#FFFFFF" }}>
-            <span style={{ fontSize: 12, color: "#6B6E76" }}>Cadastros · Motoristas e vínculos</span>
-            <span style={{ fontSize: 12, color: "#6B6E76" }}><span style={{ color: VINHO, fontWeight: 600 }}>INFOBRIDGE</span> · Transformando dados em economia · © 2026</span>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 24px", borderTop: "1px solid rgba(255,255,255,.07)", background: "#1E1719" }}>
+            <span style={{ fontSize: 12, color: "#9C9193" }}>Cadastros · Motoristas e vínculos</span>
+            <span style={{ fontSize: 12, color: "#9C9193" }}><span style={{ color: VINHO, fontWeight: 600 }}>INFOBRIDGE</span> · Transformando dados em economia · © 2026</span>
           </div>
 
         </div>

@@ -3,10 +3,8 @@
 // - variante "full" (mark + tagline "Transformando dados em economia."): login.
 // Escala pela altura; usa a versão branca sobre fundos escuros.
 
-const VINHO = "#6E1414";
-
 export default function LogoInfobridge({
-  height = 34, cor = VINHO, variante = "mark",
+  height = 34, cor = "#FFFFFF", variante = "mark",
 }: { height?: number; cor?: string; variante?: "mark" | "full" }) {
   const branco = ["#fff", "#ffffff", "white"].includes(cor.toLowerCase());
   const base = variante === "full" ? "logo-full" : "logo-mark";
