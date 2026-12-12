@@ -55,6 +55,28 @@ export type Meta = {
   definidaPor: string;
 };
 
+/**
+ * Bônus do grupo de meta. Só o próprio motorista vê (nunca entra no
+ * ranking). Durante o mês é estimativa; o valor final sai quando o gestor
+ * aprova o fechamento.
+ */
+export type Bonus = {
+  grupo: string;
+  kmMinimo: number;
+  km: number;
+  notaAlvo: number;
+  nota: number | null;
+  notaMinima: number | null;   // null = só ganha quem bate a nota alvo
+  percentualMinimo: number;
+  valorBonus: number;          // bônus cheio, em R$
+  percentual: number;          // 0 a 100
+  valorEstimado: number;       // em R$
+  faltaKm: number;
+  faltaPontos: number;
+  parcial: boolean;            // mês em andamento
+  fechado: boolean;            // gestor já aprovou o fechamento
+};
+
 export type Selo = { id: string; titulo: string; descricao: string; icone: string; conquistado: boolean; progresso?: string };
 
 export type LinhaRankingMotorista = { posicao: number; nome: string; nota: number; voce: boolean };
@@ -72,6 +94,7 @@ export type ResumoMotorista = {
   feedbackLido: boolean;
   eventos: Evento[];
   meta: Meta | null;
+  bonus?: Bonus | null;
   selos: Selo[];
   ranking: {
     esconderNomes: boolean;    // decisão do gestor
@@ -159,6 +182,10 @@ export function resumoDemo(): ResumoMotorista {
         justificativa: { texto: "Pedestre atravessou", enviadaEm: diasAtras(5, 19, 2), status: "enviada" } },
     ],
     meta: { titulo: "Nota do mês", alvo: 80, atual: 74.6, unidade: "pontos", definidaPor: "seu gestor" },
+    bonus: {
+      grupo: "LS e rodotrem", kmMinimo: 8000, km: 9120, notaAlvo: 80, nota: 74.6, notaMinima: 70, percentualMinimo: 50,
+      valorBonus: 300, percentual: 73, valorEstimado: 219, faltaKm: 0, faltaPontos: 5.4, parcial: true, fechado: false,
+    },
     selos: [
       { id: "s1", titulo: "Evolução do mês", descricao: "Subiu mais de 5 pontos em relação ao mês passado", icone: "ti-trending-up", conquistado: true },
       { id: "s2", titulo: "Pé leve", descricao: "15 dias seguidos sem frenagem brusca", icone: "ti-feather", conquistado: false, progresso: "9 de 15 dias" },

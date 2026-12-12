@@ -5,7 +5,9 @@
 //   1. Acessos: convidar pelo WhatsApp, ver quem entrou, tirar acesso,
 //      e escolher se o ranking do app mostra nomes.
 //   2. Justificativas: o que os motoristas explicaram sobre os eventos.
-//   3. Metas: a nota que cada motorista mira no mês.
+//   3. Grupos de meta: meta e bônus por grupo (GruposMeta.tsx).
+//   4. Fechamento do mês: bônus calculado, aprovação e planilha.
+//   5. Ajuste individual: troca a nota alvo de um motorista no mês.
 //
 // Tom: o motorista lê a resposta do gestor no app, então os textos de
 // ajuda puxam para resposta de parceiro, nunca bronca.
@@ -20,6 +22,7 @@ import LoginForm from "@/components/LoginForm";
 import BotaoTrocarSenha from "@/components/BotaoTrocarSenha";
 import LogoInfobridge from "@/components/LogoInfobridge";
 import MenuNavegacao from "@/components/MenuNavegacao";
+import { AbaGrupos, AbaFechamento } from "./GruposMeta";
 
 // ── Paleta / tipografia ───────────────────────────────────────
 const VINHO = "#6E1414";
@@ -69,7 +72,7 @@ type Justificativa = {
 };
 type Meta = { motoristaId: string; nome: string; alvo: number; definidaPor: string | null };
 type LinhaRanking = { motoristaId: string; nome: string; nota: number };
-type Aba = "acessos" | "justificativas" | "metas";
+type Aba = "acessos" | "justificativas" | "grupos" | "fechamento" | "metas";
 
 // ── Helpers ───────────────────────────────────────────────────
 const SITUACAO: Record<Situacao, { label: string; cor: string; fundo: string }> = {
@@ -464,7 +467,7 @@ function AbaMetas({ token, acessos, avisar }: { token: string; acessos: Acesso[]
   return (
     <div style={cartao}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
-        <h2 style={titulo}>Metas de {nomeMes(mes)} ({comMeta} definidas)</h2>
+        <h2 style={titulo}>Ajuste individual de {nomeMes(mes)} ({comMeta} definidos)</h2>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <div style={{ position: "relative" }}>
             <i className="ti ti-search" aria-hidden="true" style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#9A9DA4" }} />
@@ -476,7 +479,7 @@ function AbaMetas({ token, acessos, avisar }: { token: string; acessos: Acesso[]
         </div>
       </div>
       <p style={{ fontSize: 12, color: "#8A8D96", margin: "0 0 8px" }}>
-        Uma meta alcançável motiva mais: a sugestão é a nota de {notas.mes ? nomeMes(notas.mes) : "mês passado"} mais 3 pontos. O motorista vê a meta na tela Metas do app.
+        Use só quando um motorista precisa de uma nota alvo diferente da do grupo dele (por exemplo, quem está começando). O ajuste troca a nota para o bônus cheio só daquele motorista, naquele mês. Uma meta alcançável motiva mais: a sugestão é a nota de {notas.mes ? nomeMes(notas.mes) : "mês passado"} mais 3 pontos.
       </p>
       {lista.length === 0 ? (
         <p style={{ fontSize: 13, color: "#6B6E76" }}>Nenhum motorista ativo no cadastro.</p>
@@ -557,7 +560,7 @@ export default function AppMotoristaGestorPage() {
       if (ehGestorOuAdmin()) iniciar(s.token);
     }
     const p = new URLSearchParams(window.location.search).get("aba");
-    if (p === "justificativas" || p === "metas") setAba(p);
+    if (p === "justificativas" || p === "grupos" || p === "fechamento" || p === "metas") setAba(p);
   }, [iniciar]);
 
   function handleLogin(tk: string, nome: string) {
@@ -584,7 +587,9 @@ export default function AppMotoristaGestorPage() {
   const abas: { k: Aba; label: string; icone: string; contador?: number | null }[] = [
     { k: "acessos", label: "Acessos e convites", icone: "ti-send" },
     { k: "justificativas", label: "Justificativas", icone: "ti-message-dots", contador: pendentes },
-    { k: "metas", label: "Metas do mês", icone: "ti-target-arrow" },
+    { k: "grupos", label: "Grupos de meta", icone: "ti-users-group" },
+    { k: "fechamento", label: "Fechamento do mês", icone: "ti-report-money" },
+    { k: "metas", label: "Ajuste individual", icone: "ti-target-arrow" },
   ];
 
   return (
@@ -640,6 +645,10 @@ export default function AppMotoristaGestorPage() {
               <AbaAcessos token={token} acessos={acessos} recarregar={() => carregarAcessos(token)} avisar={avisar} />
             ) : aba === "justificativas" ? (
               <AbaJustificativas token={token} avisar={avisar} aoMudar={() => contarPendentes(token)} />
+            ) : aba === "grupos" ? (
+              <AbaGrupos token={token} avisar={avisar} />
+            ) : aba === "fechamento" ? (
+              <AbaFechamento token={token} avisar={avisar} />
             ) : (
               <AbaMetas token={token} acessos={acessos} avisar={avisar} />
             )}

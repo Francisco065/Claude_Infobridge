@@ -41,7 +41,25 @@ export function falaEventos(eventos: Evento[]): Fala {
   };
 }
 
+const reais = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const km0 = (v: number) => Math.ceil(v).toLocaleString("pt-BR");
+
 export function falaMetas(r: ResumoMotorista): Fala {
+  const b = r.bonus;
+  if (b) {
+    if (b.fechado) {
+      return b.valorEstimado > 0
+        ? { humor: "comemorando", texto: `Fechou! Seu bônus desse mês ficou em ${reais(b.valorEstimado)}. Mandou bem.` }
+        : { humor: "feliz", texto: "Esse mês o bônus não veio, mas o próximo começa do zero. Bora junto?" };
+    }
+    if (b.nota === null) return { humor: "neutro", texto: "Assim que chegarem os dados do mês, eu te mostro como tá o seu bônus." };
+    if (b.percentual >= 100 && b.faltaKm <= 0)
+      return { humor: "comemorando", texto: "Bônus cheio até agora! É só manter esse jeito de dirigir." };
+    if (b.faltaKm > 0 && b.faltaPontos <= 0)
+      return { humor: "feliz", texto: `Sua nota já garante o bônus cheio. Faltam ${km0(b.faltaKm)} km pra completar o mínimo do mês, no ritmo normal.` };
+    if (b.faltaPontos > 0)
+      return { humor: "feliz", texto: `Faltam ${n1(b.faltaPontos)} pontos pro bônus cheio. Separei as dicas na aba Melhorar.` };
+  }
   if (!r.meta) return { humor: "neutro", texto: "Ainda não tem meta pra esse mês. Quando tiver, eu te aviso." };
   const falta = r.meta.alvo - r.meta.atual;
   if (falta <= 0) return { humor: "comemorando", texto: "Meta batida! Isso é trabalho bem feito." };

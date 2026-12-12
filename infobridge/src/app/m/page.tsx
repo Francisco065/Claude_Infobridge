@@ -15,7 +15,7 @@ import {
   MODO_DEMO, CORTE, ROTULO_EVENTO, JUSTIFICATIVAS_PRONTAS,
   carregarResumo, enviarJustificativa, cpfValido, fmtCpf, soDigitos,
   entrarMotorista, temSessaoMotorista, sairMotorista, marcarFeedbackLido, SessaoExpirada,
-  type ResumoMotorista, type Evento,
+  type ResumoMotorista, type Evento, type Bonus,
 } from "@/lib/motoristaApp";
 import {
   falaInicio, falaMelhorar, falaEventos, falaMetas, falaRanking, falaAgradecimento, type Fala,
@@ -416,12 +416,66 @@ function FolhaJustificar({ evento, onFechar, onEnviado }: { evento: Evento; onFe
 }
 
 // ── Tela 4: Metas e reconhecimento ────────────────────────────
+const reais = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const kmTxt = (v: number) => `${Math.round(v).toLocaleString("pt-BR")} km`;
+
+/** Bônus do grupo: só o próprio motorista vê. Fala sempre do que falta, nunca do que "perdeu". */
+function CartaoBonus({ b }: { b: Bonus }) {
+  const nota = b.nota ?? 0;
+  return (
+    <>
+      <Titulo>Bônus do mês</Titulo>
+      <section style={cartao}>
+        <div style={{ fontSize: 12, color: "#8A8D95", marginBottom: 4 }}>Grupo {b.grupo}</div>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+          <span style={{ fontFamily: MONO, fontWeight: 700, fontSize: 28, color: VERDE }}>{reais(b.valorEstimado)}</span>
+          <span style={{ fontSize: 13, color: "#6B6E76" }}>de {reais(b.valorBonus)} ({b.percentual}%)</span>
+        </div>
+
+        <div style={{ marginTop: 14 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 5 }}>
+            <span style={{ fontWeight: 600 }}>Nota</span>
+            <span style={{ fontFamily: MONO }}>{b.nota === null ? "—" : n1(nota)} / {n1(b.notaAlvo)}</span>
+          </div>
+          <Barra valor={(nota / b.notaAlvo) * 100} cor={VINHO} altura={10} />
+          <div style={{ fontSize: 12, color: "#6B6E76", marginTop: 5 }}>
+            {b.faltaPontos > 0 ? `Faltam ${n1(b.faltaPontos)} pontos pro bônus cheio.` : "Nota do bônus cheio alcançada."}
+            {b.notaMinima !== null && b.faltaPontos > 0 ? ` A partir de ${n1(b.notaMinima)} já vale ${b.percentualMinimo}% do bônus.` : ""}
+          </div>
+        </div>
+
+        {b.kmMinimo > 0 && (
+          <div style={{ marginTop: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 5 }}>
+              <span style={{ fontWeight: 600 }}>Km do mês</span>
+              <span style={{ fontFamily: MONO }}>{kmTxt(b.km)} / {kmTxt(b.kmMinimo)}</span>
+            </div>
+            <Barra valor={(b.km / b.kmMinimo) * 100} cor={AZUL} altura={10} />
+            <div style={{ fontSize: 12, color: "#6B6E76", marginTop: 5 }}>
+              {b.faltaKm > 0 ? `Faltam ${kmTxt(b.faltaKm)} pro mínimo do mês.` : "Km mínimo do mês completo."}
+            </div>
+          </div>
+        )}
+
+        <div style={{ fontSize: 12, color: "#8A8D95", marginTop: 14, borderTop: "1px solid #EEF0F3", paddingTop: 10 }}>
+          {b.fechado
+            ? "Valor final, aprovado pelo seu gestor."
+            : b.parcial
+              ? "Estimativa até agora. O valor final sai no fechamento do mês."
+              : "Mês encerrado. O valor final sai quando seu gestor aprovar o fechamento."}
+        </div>
+      </section>
+    </>
+  );
+}
+
 function TelaMetas({ r }: { r: ResumoMotorista }) {
   const m = r.meta;
   return (
     <>
       <Mascote fala={falaMetas(r)} />
-      {m && (
+      {r.bonus && <CartaoBonus b={r.bonus} />}
+      {m && !r.bonus && (
         <>
           <Titulo>Meta do mês</Titulo>
           <section style={cartao}>

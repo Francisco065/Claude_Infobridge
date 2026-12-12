@@ -111,6 +111,46 @@ Item "App do motorista" no menu, só para gestor e administrador. Arquivo: `info
   orientação" (resposta obrigatória). No app, a segunda aparece como "Gestor respondeu", nunca como recusa.
 - **Metas do mês:** mês atual ou o próximo; mostra a nota do mês anterior e sugere essa nota mais 3 pontos.
 
+## Grupos de meta e bônus
+
+Cada grupo (ex.: LS e rodotrem, urbanos) tem a própria meta e o próprio bônus em dinheiro. O motorista entra no grupo (não o veículo); no painel dá para filtrar por frota e mover vários de uma vez.
+
+**Regras de um grupo**
+
+| Campo | O que faz |
+|---|---|
+| Km mínimo | Piso do mês. Abaixo dele, sem bônus. |
+| Nota alvo | Nota que dá 100% do bônus. |
+| Nota mínima (opcional) | Abaixo do alvo, o bônus é proporcional a partir dela. Vazio = tudo ou nada. |
+| % na nota mínima | Quanto do bônus vale na nota mínima (padrão 50%), subindo em linha até 100% no alvo. |
+| Bônus individual (R$) | Valor cheio que cada motorista do grupo pode ganhar no mês. |
+
+Exemplo: alvo 85, mínima 70 (50%), bônus R$ 300. Nota 75 → 67% = R$ 201. Nota 65 → sem bônus.
+
+- Nota e km do mês seguem a regra do Ranking: último registro de `indicador_periodo` de cada veículo dirigido no mês; nota = média, km = soma.
+- A meta individual (aba "Ajuste individual", tabela `meta_motorista`) troca só a nota alvo daquele motorista naquele mês.
+- Mudança de regra ou de grupo vale a partir do mês seguinte. Exceções: grupo criado no mês corrente ainda pode ser ajustado no mês, e motorista sem grupo entra já no mês corrente. Encerrar um grupo vale até o fim do mês corrente.
+- O sistema calcula; não paga. O gestor aprova o fechamento de um mês que já terminou, os valores ficam guardados (`fechamento_meta.itens`) e ele exporta a planilha (CSV com `;`, vírgula decimal) para o RH/financeiro. Só ADMIN reabre um mês fechado.
+- No app, o motorista vê só o próprio bônus (estimativa durante o mês, valor final depois do fechamento). O valor nunca aparece no ranking. O Dado fala do que falta ("faltam X pontos pro bônus cheio"), nunca do que "perdeu".
+
+**Tabelas novas** (criadas pelo `synchronize` no boot): `grupo_meta`, `grupo_meta_regra` (uma linha por grupo e mês de início), `grupo_meta_motorista` (uma linha por motorista e mês de início; `grupo_id` nulo = saiu do grupo), `fechamento_meta`.
+
+**Rotas do gestor** (`/api/v1/motorista-app/gestor`)
+
+| Rota | O que faz |
+|---|---|
+| `GET grupos-meta` | Grupos em uso, regra do mês, regra já agendada e total de motoristas |
+| `POST grupos-meta` | Cria um grupo (vale já no mês corrente) |
+| `PUT grupos-meta/:id` | Renomeia na hora; regra nova a partir do mês seguinte |
+| `DELETE grupos-meta/:id` | Encerra no fim do mês corrente |
+| `GET grupos-meta/motoristas` | Motoristas com placa, frota, grupo atual e troca agendada |
+| `PUT grupos-meta/membros` | `{ motoristaIds, grupoId }` (grupoId nulo tira do grupo) |
+| `GET fechamento?mes=AAAA-MM` | Valores aprovados, ou calculados na hora se o mês está aberto |
+| `POST fechamento` | `{ mes }`: aprova um mês que já terminou |
+| `DELETE fechamento/:mes` | Reabre (só ADMIN) |
+
+O resumo do motorista (`GET /motorista-app/resumo`) ganhou o campo `bonus` (tipo `Bonus` em `infobridge/src/lib/motoristaApp.ts`).
+
 ## Ainda falta
 
 1. Aviso de nota parcial quando o veículo não manda RPM ou pedal.
