@@ -19,6 +19,9 @@ class MultiportalClientSimple:
         self._appid      = appid
         self._token: str | None = None
         self._token_exp: float  = 0
+        # Diagnóstico da última resposta de _post (status HTTP e tamanho em bytes)
+        self.ultimo_status: int | None = None
+        self.ultimo_bytes: int | None  = None
         self._http = httpx.AsyncClient(
             timeout=httpx.Timeout(30.0, connect=10.0),
             headers={'Content-Type': 'application/json'},
@@ -63,11 +66,21 @@ class MultiportalClientSimple:
                 f'{self._base_url}{path}', json=body or {}, headers=headers,
             )
         resp.raise_for_status()
+        self.ultimo_status = resp.status_code
+        self.ultimo_bytes  = len(resp.content)
         return resp.json()
 
     async def dados_novos(self) -> list[dict]:
+        """Fila de posições novas. Quando não há posição nova, a Multiportal
+        devolve `object` nulo: tratamos isso como lista vazia (zero posições),
+        não como erro."""
         data = await self._post('/integracao/dados_novos')
-        return data.get('object', [])
+        veiculos = (data or {}).get('object') or []
+        if not veiculos:
+            log.info('multiportal.dados_novos_vazio',
+                     status=self.ultimo_status, bytes=self.ultimo_bytes,
+                     object_nulo=(data or {}).get('object') is None)
+        return veiculos
 
     async def veiculos(self) -> list[dict]:
         """Frota cadastrada na Multiportal (traz o id usado em posicoes_veiculo)."""

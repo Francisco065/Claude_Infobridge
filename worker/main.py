@@ -190,9 +190,9 @@ async def _polling_tenant(tenant: dict, db: asyncpg.Connection) -> dict:
         if not row:
             continue
 
-        for disp in veiculo_raw.get('dispositivos', []):
+        for disp in veiculo_raw.get('dispositivos') or []:
             registros = []
-            for pos in disp.get('posicoes', []):
+            for pos in disp.get('posicoes') or []:
                 # Diagnóstico: registra quais IDs de componente chegam e um exemplo
                 for c in pos.get('componentes', []) or []:
                     cid = c.get('id')

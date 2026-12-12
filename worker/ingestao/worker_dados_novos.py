@@ -268,9 +268,9 @@ async def _processar_tenant(tenant_id: str, username: str,
             if not row:
                 continue
 
-            dispositivos = veiculo_raw.get('dispositivos', [])
+            dispositivos = veiculo_raw.get('dispositivos') or []
             for disp in dispositivos:
-                posicoes = disp.get('posicoes', [])
+                posicoes = disp.get('posicoes') or []
                 registros = []
                 for pos in posicoes:
                     r = processar_posicao(
