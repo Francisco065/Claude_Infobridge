@@ -3,12 +3,13 @@
 //
 // O backend é o módulo "motorista-app" da API (api/src/modules/motorista-app):
 // convite do gestor, CPF + PIN e um token que só enxerga o próprio motorista.
-// Enquanto ele não estiver no ar, o app roda em MODO DEMONSTRAÇÃO com dados
-// fictícios. Para usar os dados reais, publique o front com
-// NEXT_PUBLIC_APP_MOTORISTA_DEMO=false. Ver docs/APP_MOTORISTA.md.
+// Por padrão o app usa os dados reais. O MODO DEMONSTRAÇÃO, com dados
+// fictícios, só liga se o front for compilado com
+// NEXT_PUBLIC_APP_MOTORISTA_DEMO=true (é embutido no build, não em execução).
+// Ver docs/APP_MOTORISTA.md.
 // ============================================================
 
-export const MODO_DEMO = process.env.NEXT_PUBLIC_APP_MOTORISTA_DEMO !== "false";
+export const MODO_DEMO = process.env.NEXT_PUBLIC_APP_MOTORISTA_DEMO === "true";
 const API = "/api/backend/motorista-app";
 
 // Mesmos cortes da nota no Info Análise e no Ranking (≥70 bom · ≥40 atenção).

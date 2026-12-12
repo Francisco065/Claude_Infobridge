@@ -20,9 +20,10 @@ Telas: **Nota** (nota do mês, evolução de 6 meses, os 5 componentes em lingua
 **Metas** (meta do gestor e selos) e **Ranking** (só por nota, opção de esconder nomes,
 "você contra você").
 
-O modo demonstração vem ligado por padrão: qualquer CPF válido e PIN de 4 a 6 números entram,
-com dados fictícios. Para usar o backend de verdade, faça o build do front com
-`NEXT_PUBLIC_APP_MOTORISTA_DEMO=false`. Aí as telas chamam `/api/backend/motorista-app/*`.
+Por padrão as telas usam o backend de verdade (`/api/backend/motorista-app/*`): o motorista
+entra com o CPF e o PIN do convite. O modo demonstração (qualquer CPF válido e PIN de 4 a 6
+números, dados fictícios) só liga se o front for compilado com `NEXT_PUBLIC_APP_MOTORISTA_DEMO=true`.
+A variável é lida no build: o `infobridge/Dockerfile` declara o `ARG` para o Railway passá-la.
 
 ## Mascote: Dado
 
@@ -96,7 +97,7 @@ quando a API nova subir. É só acréscimo, mas é mudança no banco de produç�
 | `MOTORISTA_JWT_SECRET` | API (opcional) | Segredo do token do motorista; sem ela, deriva do `JWT_SECRET` |
 | `MOTORISTA_JWT_EXPIRATION` | API (opcional) | Validade do login, padrão `30d` |
 | `APP_MOTORISTA_URL` | API | Endereço do front, sem `/m` no fim (ex.: `https://claudeinfobridge-production.up.railway.app`), para montar o link do convite |
-| `NEXT_PUBLIC_APP_MOTORISTA_DEMO=false` | Front (build) | Desliga o modo demonstração |
+| `NEXT_PUBLIC_APP_MOTORISTA_DEMO=true` | Front (build, opcional) | Liga o modo demonstração; sem ela, dados reais |
 
 ## Painel do gestor (rota `/app-motorista`)
 
