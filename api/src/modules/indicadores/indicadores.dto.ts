@@ -1,4 +1,4 @@
-import { IsOptional, IsEnum, IsDateString, IsUUID, IsNumber, IsPositive } from 'class-validator';
+import { IsOptional, IsEnum, IsDateString, IsUUID, IsNumber, IsPositive, Matches } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { TipoPeriodo } from '../../database/entities/enums';
@@ -51,4 +51,14 @@ export class RankingFiltroDto {
   @ApiPropertyOptional({ default: 10 })
   @IsOptional() @Type(() => Number) @IsNumber() @IsPositive()
   limite?: number = 10;
+}
+
+export class RankingMensalDto {
+  @ApiPropertyOptional({ example: '2026-12', description: 'Mês no formato AAAA-MM. Padrão: mês mais recente com nota.' })
+  @IsOptional() @Matches(/^\d{4}-(0[1-9]|1[0-2])$/, { message: 'mes deve estar no formato AAAA-MM' })
+  mes?: string;
+
+  @ApiPropertyOptional({ description: 'UUID da empresa (só vale para quem enxerga todas as empresas)' })
+  @IsOptional() @IsUUID()
+  empresaId?: string;
 }

@@ -3,7 +3,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth }     from '@nestjs/swagger';
 import { JwtAuthGuard, RolesGuard }                 from '../../common/guards/guards';
 import { TenantId, EmpresaScope }                   from '../../common/decorators/decorators';
 import { IndicadoresService }                       from './indicadores.service';
-import { FiltroIndicadorDto, RankingFiltroDto }     from './indicadores.dto';
+import { FiltroIndicadorDto, RankingFiltroDto, RankingMensalDto } from './indicadores.dto';
 
 @ApiTags('Indicadores')
 @ApiBearerAuth()
@@ -22,6 +22,13 @@ export class IndicadoresController {
   @ApiOperation({ summary: 'Ranking de motoristas por nota de desempenho' })
   ranking(@TenantId() tenantId: string, @Query() filtro: RankingFiltroDto, @EmpresaScope() empresaId?: string) {
     return this.indicadoresService.ranking(tenantId, filtro, empresaId);
+  }
+
+  @Get('ranking-mensal')
+  @ApiOperation({ summary: 'Ranking do mês: posição, pontuação, indicadores e feedback de cada motorista' })
+  rankingMensal(@TenantId() tenantId: string, @Query() filtro: RankingMensalDto, @EmpresaScope() empresaId?: string) {
+    // Usuário restrito a uma empresa sempre vê só a dele; quem enxerga todas pode filtrar.
+    return this.indicadoresService.rankingMensal(tenantId, filtro.mes, empresaId ?? filtro.empresaId);
   }
 
   @Get('resumo')

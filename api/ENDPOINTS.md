@@ -92,6 +92,7 @@ Parâmetros de filtro em GET /motoristas:
 
 ### Pontuação / Ranking
 | GET | /pontuacao?periodo=2026-05 | Ranking do tenant no período |
+| GET | /indicadores/ranking-mensal?mes=2026-12[&empresaId=] | Ranking do mês para a tela Ranking: posição, pontuação (oficial se o mês fechou, parcial senão), indicadores e último feedback de cada motorista |
 | GET | /pontuacao/:motoristaId    | Histórico de pontuação       |
 
 ### Notas ao Condutor
