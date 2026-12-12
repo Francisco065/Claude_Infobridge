@@ -95,7 +95,7 @@ quando a API nova subir. É só acréscimo, mas é mudança no banco de produç�
 |---|---|---|
 | `MOTORISTA_JWT_SECRET` | API (opcional) | Segredo do token do motorista; sem ela, deriva do `JWT_SECRET` |
 | `MOTORISTA_JWT_EXPIRATION` | API (opcional) | Validade do login, padrão `30d` |
-| `APP_MOTORISTA_URL` | API | Endereço público do app (ex.: `https://.../m`) para montar o link do convite |
+| `APP_MOTORISTA_URL` | API | Endereço do front, sem `/m` no fim (ex.: `https://claudeinfobridge-production.up.railway.app`), para montar o link do convite |
 | `NEXT_PUBLIC_APP_MOTORISTA_DEMO=false` | Front (build) | Desliga o modo demonstração |
 
 ## Painel do gestor (rota `/app-motorista`)
