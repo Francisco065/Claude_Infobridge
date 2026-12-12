@@ -241,3 +241,17 @@ export async function apiDelete<T>(path: string, token: string): Promise<T> {
   }
   return res.json().catch(() => ({})) as Promise<T>;
 }
+
+export async function apiPut<T>(path: string, token: string, body: unknown): Promise<T> {
+  const res = await fetch(`${PROXY}${path}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    if (res.status === 401) sessaoExpirou();
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.erros?.[0] ?? err?.error?.message ?? err?.mensagem ?? err?.message ?? `Erro ${res.status}: ${path}`);
+  }
+  return res.json().catch(() => ({})) as Promise<T>;
+}

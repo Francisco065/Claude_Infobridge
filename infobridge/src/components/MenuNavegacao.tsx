@@ -7,7 +7,7 @@ const VINHO = "#6E1414";
 const AZUL = "#27508F";
 const SANS = "'IBM Plex Sans', system-ui, sans-serif";
 
-type Chave = "cadastros" | "empresas" | "usuarios" | "mapa-ao-vivo" | "info-analise" | "performance" | "ranking";
+type Chave = "cadastros" | "empresas" | "usuarios" | "mapa-ao-vivo" | "info-analise" | "performance" | "ranking" | "app-motorista";
 
 const pill = (ativo: boolean): React.CSSProperties => ({
   display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13,
@@ -23,7 +23,7 @@ const itemDrop: React.CSSProperties = {
 
 /**
  * Menu de navegação padrão — mesma ordem e estilo em todas as telas:
- * Cadastros (dropdown) · Empresas · Usuários · Mapa ao vivo · Info Análise · Performance · Ranking.
+ * Cadastros (dropdown) · Empresas · Usuários · Mapa ao vivo · Info Análise · Performance · Ranking · App do motorista.
  * Cada item só aparece conforme a permissão do usuário; o item atual fica destacado.
  */
 export default function MenuNavegacao({ atual }: { atual: Chave }) {
@@ -82,6 +82,9 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
 
       {/* 7. Ranking */}
       {podeAcessar("info-analise") && <Item chave="ranking" href="/ranking" icone="ti-trophy" label="Ranking" />}
+
+      {/* 8. App do motorista (convites, justificativas e metas) */}
+      {ehGestorOuAdmin() && <Item chave="app-motorista" href="/app-motorista" icone="ti-device-mobile" label="App do motorista" />}
     </nav>
   );
 }

@@ -98,10 +98,21 @@ quando a API nova subir. É só acréscimo, mas é mudança no banco de produç�
 | `APP_MOTORISTA_URL` | API | Endereço público do app (ex.: `https://.../m`) para montar o link do convite |
 | `NEXT_PUBLIC_APP_MOTORISTA_DEMO=false` | Front (build) | Desliga o modo demonstração |
 
-### Ainda falta
+## Painel do gestor (rota `/app-motorista`)
 
-1. Telas do gestor no painel: botão Convidar, lista de acessos, caixa de justificativas e metas (as rotas já existem).
-2. Aviso de nota parcial quando o veículo não manda RPM ou pedal.
-3. Limite de requisições global no login (hoje há bloqueio por CPF; `@nestjs/throttler` seria uma dependência nova).
-4. Texto de privacidade (LGPD) revisado antes de liberar para motoristas reais.
-5. Testes automatizados no projeto (`jest`) e build completo, que dependem de instalar as dependências.
+Item "App do motorista" no menu, só para gestor e administrador. Arquivo: `infobridge/src/app/app-motorista/page.tsx`.
+
+- **Acessos e convites:** lista dos motoristas ativos com a situação de cada um (sem convite, convite enviado,
+  vencido, usando o app, bloqueado). "Convidar" gera a mensagem com o link e abre o WhatsApp (com o número do
+  cadastro quando o backend tem `APP_MOTORISTA_URL`; senão o gestor escolhe o contato). Botão para tirar o acesso,
+  com confirmação. Escolha de mostrar ou esconder nomes no ranking do app.
+- **Justificativas:** explicações dos motoristas, com filtro. "Aceitar" (resposta opcional) ou "Responder com
+  orientação" (resposta obrigatória). No app, a segunda aparece como "Gestor respondeu", nunca como recusa.
+- **Metas do mês:** mês atual ou o próximo; mostra a nota do mês anterior e sugere essa nota mais 3 pontos.
+
+## Ainda falta
+
+1. Aviso de nota parcial quando o veículo não manda RPM ou pedal.
+2. Limite de requisições global no login (hoje há bloqueio por CPF; `@nestjs/throttler` seria uma dependência nova).
+3. Texto de privacidade (LGPD) revisado antes de liberar para motoristas reais.
+4. Testes automatizados no projeto (`jest`) e build completo, que dependem de instalar as dependências.
