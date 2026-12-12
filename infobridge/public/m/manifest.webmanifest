@@ -10,6 +10,7 @@
   "theme_color": "#6E1414",
   "lang": "pt-BR",
   "icons": [
-    { "src": "/logo-mark.png", "sizes": "771x380", "type": "image/png", "purpose": "any" }
+    { "src": "/mascote/avatares/dado-neutro-vinho.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" },
+    { "src": "/mascote/avatares/dado-neutro-vinho.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }

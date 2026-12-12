@@ -23,13 +23,25 @@ Telas: **Nota** (nota do mês, evolução de 6 meses, os 5 componentes em lingua
 Hoje roda em **modo demonstração** (`MODO_DEMO = true` em `motoristaApp.ts`): qualquer CPF
 válido e PIN de 4 a 6 números entram, e os dados são fictícios. Nada chama o backend.
 
-## Mascote
+## Mascote: Dado
 
-A arte final ainda não está no repositório. Para usar:
+A arte está em `infobridge/public/mascote/`, nas pastas `padrao` (usada no app), `sobre-vinho`,
+`branco`, `uma-cor` e `avatares`, com as 9 expressões (veja o `LEIA-ME.txt` de lá).
+`Mascote.tsx` escolhe o arquivo pela expressão; as falas em `falasMascote.ts` dizem qual usar:
 
-1. Coloque o arquivo em `infobridge/public/mascote/` (PNG com fundo transparente, quadrado, 512 px).
-2. Em `Mascote.tsx`, preencha `MASCOTE.imagem` (ex.: `"/mascote/gestor.png"`) e `MASCOTE.nome`.
-3. Opcional: uma imagem por humor em `MASCOTE.porHumor` (`comemorando`, `incentivando`, `explicando`, `neutro`).
+| Expressão | Quando aparece |
+|---|---|
+| comemorando | nota subiu 3+ pontos, meta batida, pódio, nada a melhorar |
+| feliz | nota boa, perto da meta, evoluindo no ranking, tudo explicado, convite |
+| piscando | boas-vindas, obrigado pela explicação |
+| analisando | dicas do que melhorar |
+| localizando | eventos sem explicação |
+| pensando | nota caiu, folha de explicar evento |
+| neutro | sem meta, ranking do meio |
+| alerta, preocupado | guardadas; fora dos feedbacks para a nota não soar como bronca |
+
+Regras da arte respeitadas no código: nada esticado (altura segue a proporção 192 x 232) e
+nunca menor que 48 px. O cabeçalho usa o avatar redondo; o ícone do app instalado usa o avatar vinho.
 
 Tom das falas: curtas, de parceiro; reconhece antes de sugerir; nunca bronca, desconto
 ou punição; nada que peça ação com o veículo andando.

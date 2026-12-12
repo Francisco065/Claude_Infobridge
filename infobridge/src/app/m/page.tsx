@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import LogoInfobridge from "@/components/LogoInfobridge";
-import { FalaMascote, AvatarMascote } from "@/components/motorista/Mascote";
+import { FalaMascote, AvatarRedondo } from "@/components/motorista/Mascote";
 import {
   MODO_DEMO, CORTE, ROTULO_EVENTO, JUSTIFICATIVAS_PRONTAS,
   carregarResumo, enviarJustificativa, cpfValido, fmtCpf, soDigitos,
@@ -112,7 +112,7 @@ function Entrada({ onEntrar }: { onEntrar: () => void }) {
   return (
     <main style={{ maxWidth: 440, margin: "0 auto", padding: "28px 20px 40px", fontFamily: SANS }}>
       <div style={{ display: "flex", justifyContent: "center", marginBottom: 22 }}><LogoInfobridge /></div>
-      <FalaMascote humor="comemorando" tamanho={64}>
+      <FalaMascote humor={convite ? "feliz" : "piscando"} tamanho={64}>
         {convite
           ? "Que bom te ver por aqui! Confirme seu CPF e crie um PIN só seu. É com ele que você vai entrar."
           : "Oi! Aqui você acompanha sua nota e recebe dicas pra dirigir melhor. Entre com seu CPF e PIN."}
@@ -368,7 +368,7 @@ function FolhaJustificar({ evento, onFechar, onEnviado }: { evento: Evento; onFe
     <div role="dialog" aria-modal="true" aria-label="Explicar evento" style={{ position: "fixed", inset: 0, zIndex: 50, background: "rgba(20,20,26,.45)", display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={onFechar}>
       <div onClick={(e) => e.stopPropagation()} style={{ background: "#FFFFFF", width: "100%", maxWidth: 480, borderRadius: "20px 20px 0 0", padding: "18px 18px 24px", fontFamily: SANS }}>
         <div style={{ width: 40, height: 4, background: "#D5D8DE", borderRadius: 4, margin: "0 auto 14px" }} />
-        <FalaMascote humor="explicando" tamanho={44}>O que aconteceu? Escolha uma opção ou escreva com suas palavras.</FalaMascote>
+        <FalaMascote humor="pensando" tamanho={48}>O que aconteceu? Escolha uma opção ou escreva com suas palavras.</FalaMascote>
         <div style={{ fontSize: 13, color: "#6B6E76", margin: "12px 0 8px" }}>
           {ROTULO_EVENTO[evento.tipo].titulo} · {dataHora(evento.quando)}
         </div>
@@ -522,7 +522,7 @@ export default function AppMotorista() {
   return (
     <div style={{ fontFamily: SANS, color: "#1F2024", maxWidth: 480, margin: "0 auto", paddingBottom: 84 }}>
       <header style={{ position: "sticky", top: 0, zIndex: 20, background: "#F3F4F6", padding: "14px 18px 10px", display: "flex", alignItems: "center", gap: 10 }}>
-        <AvatarMascote tamanho={34} />
+        <AvatarRedondo tamanho={48} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 700, fontSize: 16 }}>Olá, {resumo?.motorista.primeiroNome ?? "motorista"}</div>
           <div style={{ fontSize: 12, color: "#6B6E76", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -540,7 +540,7 @@ export default function AppMotorista() {
         {!resumo && !erro && <div style={{ ...cartao, color: "#6B6E76" }}>Carregando seus dados...</div>}
         {aviso && (
           <div style={{ marginBottom: 10 }}>
-            <FalaMascote humor={aviso.humor} tamanho={40}>{aviso.texto}</FalaMascote>
+            <FalaMascote humor={aviso.humor} tamanho={48}>{aviso.texto}</FalaMascote>
           </div>
         )}
         {resumo && aba === "nota" && <TelaNota r={resumo} />}

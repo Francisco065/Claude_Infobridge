@@ -1,0 +1,13 @@
+Mascote Dado — InfoBridge
+
+Pastas por versão de cor:
+- padrao: fundos claros (uso principal)
+- sobre-vinho: fundos #4A0D0D e #6E1414
+- branco: fotos escuras e vídeo
+- uma-cor: impressão, brindes, carimbo
+- avatares: perfil, figurinha de WhatsApp, destaques (1024x1024)
+
+Cada versão tem 9 expressões em PNG transparente (960x1160) e SVG vetorial:
+neutro, feliz, piscando, analisando, alerta, preocupado, pensando, localizando, comemorando.
+
+Regras: não esticar, girar ou recolorir. Respiro mínimo = altura do pino da antena. Tamanho mínimo 48px / 12mm.
