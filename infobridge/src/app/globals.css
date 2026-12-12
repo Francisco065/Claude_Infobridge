@@ -1,14 +1,39 @@
 @import "tailwindcss";
+@import "./tema-cores.css";
 
-/* Tema escuro do painel Infobridge. A paleta completa está em src/lib/tema.ts. */
+/* Dois temas: claro (padrão) e escuro. O escolhido fica em <html data-tema="...">,
+   gravado no navegador por components/SeletorTema.tsx. */
 :root {
+  color-scheme: light;
+  --background: #E9EBEF;
+  --foreground: #1F2024;
+  /* Cores de apoio usadas pelos componentes novos */
+  --ib-cartao: #FFFFFF;
+  --ib-cartao-grad: linear-gradient(180deg, #FFFFFF, #FAFBFC);
+  --ib-linha: #E7E9ED;
+  --ib-texto: #1F2024;
+  --ib-texto2: #4A4D55;
+  --ib-texto3: #6B6E76;
+  --ib-veu: rgba(233, 235, 239, 0.92);
+  --ib-scroll: #C7CAD1;
+  --ib-vinho: #6E1414;
+  --ib-vermelho: #C0322B;
+}
+
+[data-tema="escuro"] {
   color-scheme: dark;
   --background: #0D0A0B;
   --foreground: #F5F1F1;
-  --ib-vinho: #6E1414;
-  --ib-vinho-vivo: #D9646A;
-  --ib-rosa: #E8A0A0;
-  --ib-azul: #6F9BE0;
+  --ib-cartao: #1E1719;
+  --ib-cartao-grad: linear-gradient(180deg, #221A1C, #1A1416);
+  --ib-linha: rgba(255, 255, 255, 0.07);
+  --ib-texto: #F5F1F1;
+  --ib-texto2: #BDB2B4;
+  --ib-texto3: #9C9193;
+  --ib-veu: rgba(13, 10, 11, 0.85);
+  --ib-scroll: #3A2E31;
+  --ib-vinho: #D9646A;
+  --ib-vermelho: #F06262;
 }
 
 @theme inline {
@@ -19,34 +44,45 @@
 }
 
 body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+}
+
+/* No escuro, um brilho vinho e azul no fundo */
+[data-tema="escuro"] body {
   background:
     radial-gradient(1100px 520px at 8% -8%, rgba(110, 20, 20, 0.42), transparent 62%),
     radial-gradient(900px 480px at 100% 0%, rgba(39, 80, 143, 0.16), transparent 60%),
     var(--background);
   background-attachment: fixed;
-  color: var(--foreground);
-  font-family: "IBM Plex Sans", system-ui, sans-serif;
 }
 
-::selection { background: rgba(217, 100, 106, 0.35); color: #fff; }
+::selection { background: rgba(110, 20, 20, 0.18); }
+[data-tema="escuro"] ::selection { background: rgba(217, 100, 106, 0.35); color: #fff; }
 
-/* Campos nativos no tema escuro */
-input, select, textarea { color-scheme: dark; }
-select option { background: #1E1719; color: #F5F1F1; }
-input::placeholder, textarea::placeholder { color: #6E6466; }
+/* Campos nativos seguem o tema */
+[data-tema="escuro"] input, [data-tema="escuro"] select, [data-tema="escuro"] textarea { color-scheme: dark; }
+[data-tema="escuro"] select option { background: #1E1719; color: #F5F1F1; }
+[data-tema="escuro"] input::placeholder, [data-tema="escuro"] textarea::placeholder { color: #6E6466; }
 
 /* Barras de rolagem discretas */
-* { scrollbar-color: #3A2E31 transparent; scrollbar-width: thin; }
+* { scrollbar-color: var(--ib-scroll) transparent; scrollbar-width: thin; }
 *::-webkit-scrollbar { width: 10px; height: 10px; }
-*::-webkit-scrollbar-thumb { background: #3A2E31; border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb { background: var(--ib-scroll); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+
+/* Mostra só no tema certo (ex.: logo vinho no claro, branco no escuro) */
+.ib-so-escuro { display: none !important; }
+[data-tema="escuro"] .ib-so-escuro { display: block !important; }
+[data-tema="escuro"] .ib-so-claro { display: none !important; }
 
 /* Mini linha de tendência dos cartões */
 .ib-spark { display: block; width: 100%; height: 40px; margin-top: 8px; overflow: visible; }
 
-/* Balão do Dado (mascote) — usar a arte da pasta sobre-vinho */
+/* Balão do Dado (mascote) — arte da pasta sobre-vinho, igual nos dois temas */
 .ib-dado { display: flex; align-items: center; gap: 12px; background: linear-gradient(135deg, #5A1013, #4A0D0D); border: 1px solid rgba(232, 160, 160, 0.22); border-radius: 16px; padding: 12px 14px; }
 .ib-dado img { flex: none; height: auto; }
 .ib-dado p { margin: 0; font-size: 13px; line-height: 1.45; color: #F6DCDC; }
 .ib-dado b { color: #fff; }
 
-.leaflet-container { background: #1E1719; }
+[data-tema="escuro"] .leaflet-container { background: #1E1719; }

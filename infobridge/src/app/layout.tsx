@@ -12,8 +12,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className="h-full antialiased">
+    <html lang="pt-BR" className="h-full antialiased" suppressHydrationWarning>
       <head>
+        {/* Aplica o tema escolhido (claro é o padrão) antes de pintar a página */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("ib-tema")==="escuro")document.documentElement.dataset.tema="escuro"}catch(e){}`,
+          }}
+        />
         {/* Ícones (Tabler Icons webfont) */}
         <link
           rel="stylesheet"

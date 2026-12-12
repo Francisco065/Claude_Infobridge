@@ -1,19 +1,20 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, useId } from "react";
 import {
   apiFetch, salvarSessao, carregarSessao, limparSessao, podeAcessar, primeiraTelaPermitida,
 } from "@/lib/api";
 import LoginForm from "@/components/LoginForm";
 import SemAcesso from "@/components/SemAcesso";
 import BotaoTrocarSenha from "@/components/BotaoTrocarSenha";
+import SeletorTema from "@/components/SeletorTema";
 import LogoInfobridge from "@/components/LogoInfobridge";
 import MenuNavegacao from "@/components/MenuNavegacao";
 import { criarCamada, chaveFaltando } from "@/lib/mapa";
 
 // ── Paleta / tipografia (idêntica ao handoff) ─────────────────
-const VINHO = "#D9646A", AZUL = "#6F9BE0", VERDE = "#3FCB7E", AMBAR = "#F2A93B";
-const VERMELHO = "#F06262", CINZA = "#4E4446";
+const VINHO = "var(--c2)", AZUL = "var(--c92)", VERDE = "var(--c3)", AMBAR = "var(--c61)";
+const VERMELHO = "var(--c62)", CINZA = "var(--c94)";
 const SANS = "'IBM Plex Sans', system-ui, sans-serif";
 const MONO = "'IBM Plex Mono', ui-monospace, monospace";
 
@@ -40,11 +41,11 @@ type StatusDados = {
 const fmtMin = (min: number) => min >= 60 ? `${Math.floor(min / 60)}h${pad2(Math.round(min % 60))}` : `${Math.round(min)}min`;
 
 const EVENTO_ICONE: Record<string, { icon: string; bg: string; cor: string }> = {
-  start: { icon: "ti-flag-3", bg: "rgba(63,203,126,.14)", cor: "#3FCB7E" },
-  end:   { icon: "ti-flag-2", bg: "rgba(217,100,106,.14)", cor: "#E8A0A0" },
-  stop:  { icon: "ti-clock-pause", bg: "#241B1E", cor: "#9C9193" },
-  speed: { icon: "ti-alert-triangle", bg: "rgba(242,169,59,.14)", cor: "#F2A93B" },
-  brake: { icon: "ti-octagon", bg: "rgba(217,100,106,.14)", cor: "#F06262" },
+  start: { icon: "ti-flag-3", bg: "var(--c70)", cor: "var(--c3)" },
+  end:   { icon: "ti-flag-2", bg: "var(--c25)", cor: "var(--c38)" },
+  stop:  { icon: "ti-clock-pause", bg: "var(--c73)", cor: "var(--c10)" },
+  speed: { icon: "ti-alert-triangle", bg: "var(--c64)", cor: "var(--c61)" },
+  brake: { icon: "ti-octagon", bg: "var(--c28)", cor: "var(--c62)" },
 };
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -52,35 +53,35 @@ const ddmm = (iso: string) => { const [, m, d] = iso.split("-"); return `${d}/${
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
 // ── Card / eyebrow ────────────────────────────────────────────
-const card: React.CSSProperties = { background: "#1E1719", border: "1px solid rgba(255,255,255,.07)", borderRadius: 14, boxShadow: "0 1px 3px rgba(0,0,0,0.31)" };
+const card: React.CSSProperties = { background: "var(--c12)", border: "1px solid var(--c15)", borderRadius: 14, boxShadow: "0 1px 3px var(--c48)" };
 function Eyebrow({ icone, children }: { icone: string; children: React.ReactNode }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 14 }}>
-      <i className={`ti ${icone}`} aria-hidden style={{ fontSize: 15, color: "#857A7C" }} />
-      <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1.4, textTransform: "uppercase", color: "#857A7C" }}>{children}</span>
+      <i className={`ti ${icone}`} aria-hidden style={{ fontSize: 15, color: "var(--c44)" }} />
+      <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1.4, textTransform: "uppercase", color: "var(--c17)" }}>{children}</span>
     </div>
   );
 }
 // Toggle segmentado
 function Seg({ opcoes, valor, onSel }: { opcoes: { v: string; label: string }[]; valor: string; onSel: (v: string) => void }) {
   return (
-    <div style={{ display: "inline-flex", background: "#241B1E", borderRadius: 11, padding: 3, gap: 2 }}>
+    <div style={{ display: "inline-flex", background: "var(--c49)", borderRadius: 11, padding: 3, gap: 2 }}>
       {opcoes.map((o) => (
         <button key={o.v} onClick={() => onSel(o.v)}
-          style={{ background: valor === o.v ? "#1E1719" : "transparent", color: valor === o.v ? VINHO : "#BDB2B4", padding: "8px 15px", fontSize: 12.5, fontWeight: 600, borderRadius: 9, border: "none", cursor: "pointer", fontFamily: SANS, boxShadow: valor === o.v ? "0 1px 2px rgba(0,0,0,0.47)" : "none" }}>
+          style={{ background: valor === o.v ? "var(--c12)" : "transparent", color: valor === o.v ? VINHO : "var(--c24)", padding: "8px 15px", fontSize: 12.5, fontWeight: 600, borderRadius: 9, border: "none", cursor: "pointer", fontFamily: SANS, boxShadow: valor === o.v ? "0 1px 2px var(--c89)" : "none" }}>
           {o.label}
         </button>
       ))}
     </div>
   );
 }
-const selBase: React.CSSProperties = { background: "#1E1719", border: "1px solid rgba(255,255,255,.11)", borderRadius: 9, padding: "8px 10px", fontSize: 12.5, color: "#F5F1F1", fontFamily: SANS, cursor: "pointer" };
+const selBase: React.CSSProperties = { background: "var(--c12)", border: "1px solid var(--c13)", borderRadius: 9, padding: "8px 10px", fontSize: 12.5, color: "var(--c14)", fontFamily: SANS, cursor: "pointer" };
 function Chip({ icone, rotulo, valor }: { icone: string; rotulo: string; valor: string }) {
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 7, background: "rgba(9,6,7,.5)", border: "1px solid rgba(255,255,255,.11)", borderRadius: 100, padding: "6px 13px", fontSize: 12 }}>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 7, background: "var(--c21)", border: "1px solid var(--c13)", borderRadius: 100, padding: "6px 13px", fontSize: 12 }}>
       <i className={`ti ${icone}`} aria-hidden style={{ fontSize: 14, color: VINHO }} />
-      <span style={{ color: "#857A7C" }}>{rotulo}</span>
-      <span style={{ color: "#F5F1F1", fontWeight: 700, fontFamily: MONO }}>{valor}</span>
+      <span style={{ color: "var(--c17)" }}>{rotulo}</span>
+      <span style={{ color: "var(--c14)", fontWeight: 700, fontFamily: MONO }}>{valor}</span>
     </span>
   );
 }
@@ -446,7 +447,7 @@ export default function PerformancePage() {
   const nota = notaReal;
   const notaTxt = nota == null ? "—" : String(Math.round(nota));
   const notaFonte = notaTxt.length >= 3 ? 36 : 46; // "100" menor que "0"–"99"
-  const notaCor = nota == null ? "#857A7C" : nota >= 70 ? VERDE : nota >= 40 ? AMBAR : VERMELHO;
+  const notaCor = nota == null ? "var(--c63)" : nota >= 70 ? VERDE : nota >= 40 ? AMBAR : VERMELHO;
   const notaLabel = nota == null ? "Sem dados" : nota >= 70 ? "Ótimo" : nota >= 40 ? "Regular" : "Crítico";
 
   const veiculoSel = veiculos.find((v) => v.placa === selectedPlate);
@@ -466,12 +467,12 @@ export default function PerformancePage() {
   ];
 
   return (
-    <div style={{ minHeight: "100vh", background: "transparent", fontFamily: SANS }}>
+    <div style={{ minHeight: "100vh", background: "var(--c33)", fontFamily: SANS }}>
       <style>{`.ti{font-family:'tabler-icons'!important;font-style:normal} .perf-mk{background:none!important;border:none!important}
         @keyframes spin{to{transform:rotate(360deg)}}
         .print-only{display:none}
         @media print {
-          .no-print{display:none!important} body{background:#0D0A0B!important}
+          .no-print{display:none!important} body{background:var(--background)!important}
           /* Sem isto os navegadores removem as cores de fundo e os gráficos saem em branco */
           *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
           .print-only{display:block!important}
@@ -481,41 +482,42 @@ export default function PerformancePage() {
       {/* Cabeçalho do PDF: título/período/veículo ficam nos blocos .no-print — sem
           isto o relatório impresso sai sem nenhuma identificação. */}
       <div className="print-only" style={{ padding: "14px 22px 0" }}>
-        <div style={{ fontSize: 17, fontWeight: 700, color: "#F5F1F1" }}>Relatório de Performance — Infobridge</div>
-        <div style={{ fontSize: 12, color: "#BDB2B4", marginTop: 3 }}>
+        <div style={{ fontSize: 17, fontWeight: 700, color: "var(--c14)" }}>Relatório de Performance — Infobridge</div>
+        <div style={{ fontSize: 12, color: "var(--c24)", marginTop: 3 }}>
           Período: {periodo.label}
           {viewMode === "veiculo" && selectedPlate ? ` · Veículo: ${selectedPlate} · Motorista: ${veiculoSel?.motorista ?? "—"} · ${veiculoSel?.modelo ?? ""}` : ` · Frota: ${veiculos.length} veículo(s)`}
         </div>
       </div>
 
       {/* ===== HEADER ===== */}
-      <header className="no-print" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, background: "#1E1719", padding: "8px 22px", minHeight: 60, borderBottom: "1px solid rgba(255,255,255,.07)", position: "sticky", top: 0, zIndex: 60 }}>
+      <header className="no-print" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, background: "var(--c12)", padding: "8px 22px", minHeight: 60, borderBottom: "1px solid var(--c57)", position: "sticky", top: 0, zIndex: 60 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <LogoInfobridge height={34} />
-            <div style={{ borderLeft: "1px solid rgba(255,255,255,.11)", paddingLeft: 12 }}>
+            <div style={{ borderLeft: "1px solid var(--c13)", paddingLeft: 12 }}>
               <div style={{ fontSize: 8, letterSpacing: 2.4, color: VINHO, textTransform: "uppercase", fontWeight: 700 }}>Infobridge</div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: "#F5F1F1" }}>Performance</div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: "var(--c14)" }}>Performance</div>
             </div>
           </div>
           <MenuNavegacao atual="performance" />
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span style={{ width: 32, height: 32, borderRadius: "50%", background: "rgba(217,100,106,.14)", display: "flex", alignItems: "center", justifyContent: "center" }}><i className="ti ti-user" aria-hidden style={{ fontSize: 17, color: VINHO }} /></span>
-          <span style={{ fontSize: 13, color: "#F5F1F1", fontWeight: 500 }}>{nomeUsuario || "Administrador"}</span>
+          <span style={{ width: 32, height: 32, borderRadius: "50%", background: "var(--c25)", display: "flex", alignItems: "center", justifyContent: "center" }}><i className="ti ti-user" aria-hidden style={{ fontSize: 17, color: VINHO }} /></span>
+          <span style={{ fontSize: 13, color: "var(--c18)", fontWeight: 500 }}>{nomeUsuario || "Administrador"}</span>
+          <SeletorTema />
           {token && <BotaoTrocarSenha token={token} />}
-          <button onClick={() => { limparSessao(); limparDados(); setToken(null); }} style={{ display: "flex", alignItems: "center", gap: 6, background: "#1E1719", border: "1px solid rgba(255,255,255,.11)", borderRadius: 9, padding: "7px 12px", fontSize: 13, color: "#BDB2B4", cursor: "pointer", fontFamily: SANS }}><i className="ti ti-logout" aria-hidden style={{ fontSize: 15 }} /> Sair</button>
+          <button onClick={() => { limparSessao(); limparDados(); setToken(null); }} style={{ display: "flex", alignItems: "center", gap: 6, background: "var(--c12)", border: "1px solid var(--c19)", borderRadius: 9, padding: "7px 12px", fontSize: 13, color: "var(--c24)", cursor: "pointer", fontFamily: SANS }}><i className="ti ti-logout" aria-hidden style={{ fontSize: 15 }} /> Sair</button>
         </div>
       </header>
 
       {/* ===== FILTROS ===== */}
-      <div className="no-print" style={{ background: "#1E1719", borderBottom: "1px solid rgba(255,255,255,.07)", padding: "16px 22px" }}>
+      <div className="no-print" style={{ background: "var(--c12)", borderBottom: "1px solid var(--c57)", padding: "16px 22px" }}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 14 }}>
           <div>
-            <h1 style={{ fontSize: 17, fontWeight: 700, color: "#F5F1F1", margin: 0, display: "flex", alignItems: "center", gap: 9 }}><i className="ti ti-report-analytics" aria-hidden style={{ color: VINHO }} />Relatório de Performance</h1>
-            <p style={{ fontSize: 12.5, color: "#857A7C", margin: "3px 0 0" }}>Quilometragem, combustível, ignição, velocidade e frenagem por período</p>
+            <h1 style={{ fontSize: 17, fontWeight: 700, color: "var(--c14)", margin: 0, display: "flex", alignItems: "center", gap: 9 }}><i className="ti ti-report-analytics" aria-hidden style={{ color: VINHO }} />Relatório de Performance</h1>
+            <p style={{ fontSize: 12.5, color: "var(--c17)", margin: "3px 0 0" }}>Quilometragem, combustível, ignição, velocidade e frenagem por período</p>
           </div>
-          <button onClick={() => window.print()} style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "linear-gradient(135deg, #8E2429, #6E1414)", color: "#FFFFFF", border: "none", borderRadius: 9, padding: "10px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: SANS }}><i className="ti ti-file-download" aria-hidden style={{ fontSize: 16 }} />Exportar PDF</button>
+          <button onClick={() => window.print()} style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "var(--c46)", color: "#FFFFFF", border: "none", borderRadius: 9, padding: "10px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: SANS }}><i className="ti ti-file-download" aria-hidden style={{ fontSize: 16 }} />Exportar PDF</button>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
@@ -525,10 +527,10 @@ export default function PerformancePage() {
               {veiculos.map((v) => <option key={v.placa} value={v.placa}>{v.placa} — {v.motorista ?? "Sem motorista"}</option>)}
             </select>
           )}
-          <span style={{ width: 1, height: 26, background: "rgba(111,155,224,.14)" }} />
+          <span style={{ width: 1, height: 26, background: "var(--c95)" }} />
           <Seg opcoes={[{ v: "atual", label: "Mês atual" }, { v: "fechado", label: "Mês fechado" }]} valor={periodMode} onSel={(v) => setPeriodMode(v as any)} />
           {periodMode === "atual" ? (
-            <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, color: "#BDB2B4" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, color: "var(--c24)" }}>
               De <select value={rangeStart} onChange={(e) => setRangeStart(+e.target.value)} style={selBase}>{Array.from({ length: hoje.getDate() }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{pad2(d)}</option>)}</select>
               até <select value={rangeEnd} onChange={(e) => setRangeEnd(+e.target.value)} style={selBase}>{Array.from({ length: hoje.getDate() }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{pad2(d)}</option>)}</select>
             </div>
@@ -537,8 +539,8 @@ export default function PerformancePage() {
               {mesesFechados.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
             </select>
           )}
-          <span style={{ width: 1, height: 26, background: "rgba(111,155,224,.14)" }} />
-          <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: "#BDB2B4" }}>
+          <span style={{ width: 1, height: 26, background: "var(--c95)" }} />
+          <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: "var(--c24)" }}>
             Rótulos <Seg opcoes={[{ v: "off", label: "Ocultar" }, { v: "on", label: "Mostrar" }]} valor={showLabels ? "on" : "off"} onSel={(v) => setShowLabels(v === "on")} />
           </div>
         </div>
@@ -559,10 +561,10 @@ export default function PerformancePage() {
             const txt = mt == null ? "sem dados" : `há ${fmtMin(mt)}`;
             return (
               <span title={`Última telemetria: ${txt} · Leituras hoje: ${statusDados.leiturasHoje.toLocaleString("pt-BR")} · Indicadores recalculados: ${mc == null ? "—" : `há ${fmtMin(mc)}`}`}
-                style={{ display: "inline-flex", alignItems: "center", gap: 7, background: "rgba(9,6,7,.5)", border: "1px solid rgba(255,255,255,.11)", borderRadius: 100, padding: "6px 13px", fontSize: 12 }}>
+                style={{ display: "inline-flex", alignItems: "center", gap: 7, background: "var(--c21)", border: "1px solid var(--c13)", borderRadius: 100, padding: "6px 13px", fontSize: 12 }}>
                 <span style={{ width: 9, height: 9, borderRadius: "50%", background: cor, flexShrink: 0 }} />
-                <span style={{ color: "#857A7C" }}>Motor de dados</span>
-                <span style={{ color: "#F5F1F1", fontWeight: 700, fontFamily: MONO }}>{txt}</span>
+                <span style={{ color: "var(--c17)" }}>Motor de dados</span>
+                <span style={{ color: "var(--c14)", fontWeight: 700, fontFamily: MONO }}>{txt}</span>
                 {mc != null && mc > 150 && <i className="ti ti-alert-triangle" aria-hidden title="Recálculo de indicadores atrasado" style={{ fontSize: 14, color: AMBAR }} />}
               </span>
             );
@@ -573,7 +575,7 @@ export default function PerformancePage() {
       {/* ===== CONTEÚDO ===== */}
       <div style={{ padding: 22 }}>
         {carregando ? (
-          <div style={{ textAlign: "center", padding: 80, color: "#9C9193" }}>
+          <div style={{ textAlign: "center", padding: 80, color: "var(--c10)" }}>
             <i className="ti ti-loader-2" aria-hidden style={{ fontSize: 30, animation: "spin 1s linear infinite" }} />
             <div style={{ marginTop: 12, fontSize: 14 }}>Carregando dados de telemetria…</div>
           </div>
@@ -588,15 +590,15 @@ export default function PerformancePage() {
                 <div style={{ ...card, padding: 18, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
                   <Eyebrow icone="ti-gauge">Nota de desempenho</Eyebrow>
                   <svg width="160" height="160" viewBox="0 0 160 160">
-                    <circle cx="80" cy="80" r="58" fill="none" stroke="rgba(255,255,255,.07)" strokeWidth="10" />
+                    <circle cx="80" cy="80" r="58" fill="none" stroke="var(--c35)" strokeWidth="10" />
                     {nota != null && <circle cx="80" cy="80" r="58" fill="none" stroke={notaCor} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(nota / 100) * 2 * Math.PI * 58} ${2 * Math.PI * 58}`} transform="rotate(-90 80 80)" />}
                     <text x="80" y="78" textAnchor="middle" dominantBaseline="central" fill={notaCor} fontSize={notaFonte} fontWeight="700" style={{ fontFamily: MONO }}>{notaTxt}</text>
-                    <text x="80" y="106" textAnchor="middle" fill="#9C9193" fontSize="12">{notaLabel}</text>
+                    <text x="80" y="106" textAnchor="middle" fill="var(--c10)" fontSize="12">{notaLabel}</text>
                   </svg>
-                  <p style={{ fontSize: 11, color: "#857A7C", margin: "8px 0 0" }}>
+                  <p style={{ fontSize: 11, color: "var(--c17)", margin: "8px 0 0" }}>
                     Indicador mensal oficial · {(() => { const [y, m] = mesNota.split("-").map(Number); return `${MESES[m - 1]} ${y}`; })()}
                   </p>
-                  {notaMotorista && <p style={{ fontSize: 11, color: "#9C9193", margin: "3px 0 0" }}>Motorista: <b>{notaMotorista}</b></p>}
+                  {notaMotorista && <p style={{ fontSize: 11, color: "var(--c10)", margin: "3px 0 0" }}>Motorista: <b>{notaMotorista}</b></p>}
                 </div>
                 <div style={{ ...card, padding: 16 }}>
                   <Eyebrow icone="ti-list-details">Resumo — {selectedPlate}{kpi.oficial ? " · indicador mensal oficial" : ` · ${periodo.label}`}</Eyebrow>
@@ -635,13 +637,13 @@ export default function PerformancePage() {
                   const totOn = d.ignMovingMin + d.ignIdleMin;
                   return (
                     <div key={d.date} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center" }}>
-                      {showLabels && <span style={{ fontSize: 8, color: "#9C9193", fontFamily: MONO, marginBottom: 2, whiteSpace: "nowrap", minHeight: 12 }}>{totOn > 0 && i % passo === 0 ? fmtMin(totOn) : " "}</span>}
+                      {showLabels && <span style={{ fontSize: 8, color: "var(--c10)", fontFamily: MONO, marginBottom: 2, whiteSpace: "nowrap", minHeight: 12 }}>{totOn > 0 && i % passo === 0 ? fmtMin(totOn) : " "}</span>}
                       <div title={`Em movimento: ${fmtMin(d.ignMovingMin)} · Ocioso: ${fmtMin(d.ignIdleMin)} · Desligada: ${fmtMin(d.ignOffMin)}`} style={{ width: "100%", height: 150, borderRadius: 5, overflow: "hidden", display: "flex", flexDirection: "column" }}>
                         <div style={{ height: `${d.ignOffMin / tot * 100}%`, background: CINZA }} />
                         <div style={{ height: `${d.ignIdleMin / tot * 100}%`, background: AMBAR }} />
                         <div style={{ height: `${d.ignMovingMin / tot * 100}%`, background: VERDE }} />
                       </div>
-                      <div style={{ fontSize: 8, color: "#857A7C", textAlign: "center", marginTop: 4, fontFamily: MONO }}>{i % passo === 0 ? ddmm(d.date) : ""}</div>
+                      <div style={{ fontSize: 8, color: "var(--c22)", textAlign: "center", marginTop: 4, fontFamily: MONO }}>{i % passo === 0 ? ddmm(d.date) : ""}</div>
                     </div>
                   );
                 })}
@@ -662,12 +664,12 @@ export default function PerformancePage() {
               <div style={{ display: "flex", gap: 4, alignItems: "flex-end", height: 140, marginTop: 10 }}>
                 {porDia.map((d, i) => (
                   <div key={d.date} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center" }}>
-                    {showLabels && <span style={{ fontSize: 8, color: "#9C9193", fontFamily: MONO, marginBottom: 2, minHeight: 12 }}>{d.brakesTotal > 0 && i % passo === 0 ? d.brakesTotal : " "}</span>}
+                    {showLabels && <span style={{ fontSize: 8, color: "var(--c10)", fontFamily: MONO, marginBottom: 2, minHeight: 12 }}>{d.brakesTotal > 0 && i % passo === 0 ? d.brakesTotal : " "}</span>}
                     <div style={{ display: "flex", gap: 2, alignItems: "flex-end", height: 120, width: "100%", justifyContent: "center" }}>
                       <div title={`Totais: ${d.brakesTotal}`} style={{ width: "42%", height: `${d.brakesTotal / maxBrake * 100}%`, background: VERMELHO, borderRadius: "3px 3px 0 0", minHeight: d.brakesTotal ? 2 : 0 }} />
                       <div title={`Alta vel.: ${d.brakesHigh}`} style={{ width: "42%", height: `${d.brakesHigh / maxBrake * 100}%`, background: AMBAR, borderRadius: "3px 3px 0 0", minHeight: d.brakesHigh ? 2 : 0 }} />
                     </div>
-                    <div style={{ fontSize: 8, color: "#857A7C", marginTop: 4, fontFamily: MONO }}>{i % passo === 0 ? ddmm(d.date) : ""}</div>
+                    <div style={{ fontSize: 8, color: "var(--c22)", marginTop: 4, fontFamily: MONO }}>{i % passo === 0 ? ddmm(d.date) : ""}</div>
                   </div>
                 ))}
               </div>
@@ -689,26 +691,26 @@ export default function PerformancePage() {
               </div>
               <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
                 <div style={{ flex: 1, minWidth: 320, position: "relative" }}>
-                  <div ref={mapDivRef} style={{ height: 460, borderRadius: 12, overflow: "hidden", border: "1px solid rgba(255,255,255,.07)", background: "transparent" }} />
+                  <div ref={mapDivRef} style={{ height: 460, borderRadius: 12, overflow: "hidden", border: "1px solid var(--c15)", background: "var(--c33)" }} />
                   {leafletFalhou && (
-                    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(233,235,239,.9)", borderRadius: 12, textAlign: "center", padding: 20 }}>
-                      <div><i className="ti ti-wifi-off" aria-hidden style={{ fontSize: 30, color: "#857A7C" }} /><div style={{ fontSize: 14, color: "#BDB2B4", fontWeight: 600, marginTop: 8 }}>Não foi possível carregar o mapa</div><div style={{ fontSize: 12, color: "#857A7C", marginTop: 4 }}>Verifique a conexão com a internet e recarregue a página.</div></div>
+                    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--ib-veu)", borderRadius: 12, textAlign: "center", padding: 20 }}>
+                      <div><i className="ti ti-wifi-off" aria-hidden style={{ fontSize: 30, color: "var(--c17)" }} /><div style={{ fontSize: 14, color: "var(--c24)", fontWeight: 600, marginTop: 8 }}>Não foi possível carregar o mapa</div><div style={{ fontSize: 12, color: "var(--c17)", marginTop: 4 }}>Verifique a conexão com a internet e recarregue a página.</div></div>
                     </div>
                   )}
                   {chaveFaltando(mapType) && (
                     <div style={{ position: "absolute", top: 12, left: 12, zIndex: 1000, ...card, padding: "10px 13px", maxWidth: 320, borderLeft: `3px solid ${AMBAR}` }}>
-                      <div style={{ fontSize: 12.5, fontWeight: 700, color: "#F5F1F1" }}>Chave do mapa não configurada</div>
-                      <div style={{ fontSize: 11.5, color: "#9C9193", marginTop: 3 }}>O provedor configurado exige chave. Defina <b>NEXT_PUBLIC_TILE_KEY</b> e republique o frontend.</div>
+                      <div style={{ fontSize: 12.5, fontWeight: 700, color: "var(--c14)" }}>Chave do mapa não configurada</div>
+                      <div style={{ fontSize: 11.5, color: "var(--c10)", marginTop: 3 }}>O provedor configurado exige chave. Defina <b>NEXT_PUBLIC_TILE_KEY</b> e republique o frontend.</div>
                     </div>
                   )}
                   {viewMode === "frota" && placasMapa.length === 0 && (
-                    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(233,235,239,.75)", borderRadius: 12, textAlign: "center", padding: 20 }}>
-                      <div><i className="ti ti-map-search" aria-hidden style={{ fontSize: 30, color: "#857A7C" }} /><div style={{ fontSize: 14, color: "#BDB2B4", fontWeight: 600, marginTop: 8 }}>Selecione ao menos um veículo</div><div style={{ fontSize: 12, color: "#857A7C", marginTop: 4 }}>Marque veículos na lista ao lado para desenhar as rotas.</div></div>
+                    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--ib-veu)", borderRadius: 12, textAlign: "center", padding: 20 }}>
+                      <div><i className="ti ti-map-search" aria-hidden style={{ fontSize: 30, color: "var(--c17)" }} /><div style={{ fontSize: 14, color: "var(--c24)", fontWeight: 600, marginTop: 8 }}>Selecione ao menos um veículo</div><div style={{ fontSize: 12, color: "var(--c17)", marginTop: 4 }}>Marque veículos na lista ao lado para desenhar as rotas.</div></div>
                     </div>
                   )}
                   {viewMode === "veiculo" && rotas[selectedPlate]?.pontos?.length ? (
                     <div style={{ position: "absolute", top: 12, right: 12, zIndex: 1000, ...card, padding: 12, width: 210, fontSize: 12 }}>
-                      <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", color: "#857A7C", marginBottom: 8 }}>Resumo do trajeto · {selectedPlate}</div>
+                      <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", color: "var(--c17)", marginBottom: 8 }}>Resumo do trajeto · {selectedPlate}</div>
                       <ResumoTrajeto porDia={porDia} resumo={resumo} />
                     </div>
                   ) : null}
@@ -718,24 +720,24 @@ export default function PerformancePage() {
                 <div style={{ width: 266, flexShrink: 0, maxHeight: 460, overflowY: "auto" }}>
                   {viewMode === "frota" ? (<>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: "#F5F1F1" }}>Filtrar veículos</span>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: "var(--c18)" }}>Filtrar veículos</span>
                       <span style={{ display: "flex", gap: 8 }}>
                         <button onClick={() => setMapSelectedPlates(veiculos.map((v) => v.placa))} style={{ background: "none", border: "none", color: VINHO, fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Todos</button>
-                        <button onClick={() => setMapSelectedPlates([])} style={{ background: "none", border: "none", color: "#857A7C", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Limpar</button>
+                        <button onClick={() => setMapSelectedPlates([])} style={{ background: "none", border: "none", color: "var(--c17)", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>Limpar</button>
                       </span>
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                       {veiculos.map((v) => {
                         const on = mapSelectedPlates.includes(v.placa);
                         return (
-                          <label key={v.placa} style={{ display: "flex", alignItems: "center", gap: 9, padding: "7px 8px", borderRadius: 8, cursor: "pointer", background: on ? "rgba(9,6,7,.5)" : "transparent" }}>
+                          <label key={v.placa} style={{ display: "flex", alignItems: "center", gap: 9, padding: "7px 8px", borderRadius: 8, cursor: "pointer", background: on ? "var(--c21)" : "transparent" }}>
                             <input type="checkbox" checked={on} onChange={() => setMapSelectedPlates((s) => on ? s.filter((p) => p !== v.placa) : [...s, v.placa])} />
                             <span style={{ width: 10, height: 10, borderRadius: "50%", background: v.cor, flexShrink: 0 }} />
-                            <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 600, color: "#F5F1F1", flex: 1 }}>{v.placa}</span>
+                            <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 600, color: "var(--c14)", flex: 1 }}>{v.placa}</span>
                             <button type="button" aria-label={`Ver detalhes de ${v.placa}`}
                               onClick={(e) => { e.preventDefault(); e.stopPropagation(); setSelectedPlate(v.placa); setViewMode("veiculo"); }}
                               style={{ background: "none", border: "none", padding: 2, cursor: "pointer", lineHeight: 0 }}>
-                              <i className="ti ti-chevron-right" aria-hidden style={{ fontSize: 15, color: "#6E6466" }} />
+                              <i className="ti ti-chevron-right" aria-hidden style={{ fontSize: 15, color: "var(--c67)" }} />
                             </button>
                           </label>
                         );
@@ -743,15 +745,15 @@ export default function PerformancePage() {
                     </div>
                   </>) : (<>
                     <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: "#F5F1F1" }}>Veículo no mapa</span>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: "var(--c18)" }}>Veículo no mapa</span>
                       <select value={selectedPlate} onChange={(e) => setSelectedPlate(e.target.value)} style={{ ...selBase, width: "100%" }}>
                         {veiculos.map((v) => <option key={v.placa} value={v.placa}>{v.placa} — {v.motorista ?? "Sem motorista"}</option>)}
                       </select>
-                      <button onClick={() => setViewMode("frota")} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, background: "#1E1719", border: "1px solid rgba(255,255,255,.11)", borderRadius: 9, padding: "8px 12px", fontSize: 12.5, fontWeight: 600, color: VINHO, cursor: "pointer", fontFamily: SANS }}>
+                      <button onClick={() => setViewMode("frota")} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, background: "var(--c12)", border: "1px solid var(--c19)", borderRadius: 9, padding: "8px 12px", fontSize: 12.5, fontWeight: 600, color: VINHO, cursor: "pointer", fontFamily: SANS }}>
                         <i className="ti ti-arrow-left" aria-hidden style={{ fontSize: 15 }} /> Voltar à frota
                       </button>
                     </div>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: "#F5F1F1" }}>Eventos a exibir</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: "var(--c18)" }}>Eventos a exibir</span>
                     <div style={{ display: "flex", flexDirection: "column", gap: 2, margin: "8px 0 14px" }}>
                       {[{ k: "start", label: "Início / fim" }, { k: "stop", label: "Paradas longas" }, { k: "speed", label: "Excesso de velocidade" }, { k: "brake", label: "Frenagem brusca" }].map((it) => {
                         const on = (mapEventsOn as any)[it.k];
@@ -759,25 +761,25 @@ export default function PerformancePage() {
                           <label key={it.k} style={{ display: "flex", alignItems: "center", gap: 9, padding: "6px 8px", borderRadius: 8, cursor: "pointer" }}>
                             <input type="checkbox" checked={on} onChange={() => setMapEventsOn((m) => it.k === "start" ? ({ ...m, start: !m.start, end: !m.start }) : ({ ...m, [it.k]: !(m as any)[it.k] }))} />
                             <i className={`ti ${EVENTO_ICONE[it.k === "start" ? "start" : it.k].icon}`} style={{ fontSize: 15, color: EVENTO_ICONE[it.k === "start" ? "start" : it.k].cor }} />
-                            <span style={{ fontSize: 12.5, color: "#F5F1F1" }}>{it.label}</span>
+                            <span style={{ fontSize: 12.5, color: "var(--c18)" }}>{it.label}</span>
                           </label>
                         );
                       })}
                     </div>
-                    <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", color: "#857A7C" }}>Eventos do trajeto</span>
+                    <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", color: "var(--c17)" }}>Eventos do trajeto</span>
                     <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 8 }}>
                       {(rotas[selectedPlate]?.eventos ?? []).filter((e) => (mapEventsOn as any)[e.type]).map((e, i) => {
                         const cfg = EVENTO_ICONE[e.type];
                         return (
                           <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "6px 4px" }}>
                             <span style={{ width: 22, height: 22, borderRadius: "50%", background: cfg.bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><i className={`ti ${cfg.icon}`} style={{ fontSize: 12, color: cfg.cor }} /></span>
-                            <span style={{ minWidth: 0 }}><span style={{ display: "block", fontSize: 12, color: "#F5F1F1" }}>{e.label}</span>{e.time && <span style={{ display: "block", fontSize: 11, color: "#857A7C", fontFamily: MONO }}>{e.time}</span>}</span>
+                            <span style={{ minWidth: 0 }}><span style={{ display: "block", fontSize: 12, color: "var(--c18)" }}>{e.label}</span>{e.time && <span style={{ display: "block", fontSize: 11, color: "var(--c22)", fontFamily: MONO }}>{e.time}</span>}</span>
                           </div>
                         );
                       })}
                       {rotas[selectedPlate] === undefined
-                        ? <span style={{ fontSize: 12, color: "#857A7C" }}><i className="ti ti-loader-2" aria-hidden style={{ fontSize: 13, display: "inline-block", animation: "spin 1s linear infinite" }} /> Carregando trajeto…</span>
-                        : !(rotas[selectedPlate]?.eventos?.length) && <span style={{ fontSize: 12, color: "#857A7C" }}>Sem posições no período.</span>}
+                        ? <span style={{ fontSize: 12, color: "var(--c22)" }}><i className="ti ti-loader-2" aria-hidden style={{ fontSize: 13, display: "inline-block", animation: "spin 1s linear infinite" }} /> Carregando trajeto…</span>
+                        : !(rotas[selectedPlate]?.eventos?.length) && <span style={{ fontSize: 12, color: "var(--c22)" }}>Sem posições no período.</span>}
                     </div>
                   </>)}
                 </div>
@@ -795,12 +797,12 @@ function KpiGrid({ kpis }: { kpis: { icon: string; cor: string; valor: string; u
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 11 }}>
       {kpis.map((k, i) => (
-        <div key={i} style={{ background: "linear-gradient(180deg, #221A1C, #1A1416)", border: "1px solid rgba(255,255,255,.07)", borderRadius: 14, padding: "14px 15px 12px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+        <div key={i} style={{ background: "var(--ib-cartao-grad)", border: "1px solid var(--ib-linha)", borderRadius: 14, padding: "14px 15px 12px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ width: 40, height: 40, borderRadius: 11, background: `${k.cor}22`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><i className={`ti ${k.icon}`} aria-hidden style={{ fontSize: 19, color: k.cor }} /></span>
+            <span style={{ width: 40, height: 40, borderRadius: 11, background: `color-mix(in srgb, ${k.cor} 14%, transparent)`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><i className={`ti ${k.icon}`} aria-hidden style={{ fontSize: 19, color: k.cor }} /></span>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 22, fontWeight: 600, color: "#F5F1F1", fontFamily: MONO, letterSpacing: -0.3 }}>{k.valor}{k.un && <span style={{ fontSize: 12, color: "#857A7C", marginLeft: 3 }}>{k.un}</span>}</div>
-              <div style={{ fontSize: 11.5, color: "#9C9193", marginTop: 1 }}>{k.label}</div>
+              <div style={{ fontSize: 22, fontWeight: 600, color: "var(--ib-texto)", fontFamily: MONO, letterSpacing: -0.3 }}>{k.valor}{k.un && <span style={{ fontSize: 12, color: "var(--ib-texto3)", marginLeft: 3 }}>{k.un}</span>}</div>
+              <div style={{ fontSize: 11.5, color: "var(--ib-texto3)", marginTop: 1 }}>{k.label}</div>
             </div>
           </div>
           {k.serie && <MiniLinha serie={k.serie} cor={k.cor} />}
@@ -812,11 +814,11 @@ function KpiGrid({ kpis }: { kpis: { icon: string; cor: string; valor: string; u
 // Mini linha de tendência com área suave (sem eixos). Não desenha nada se a série
 // tiver menos de 2 pontos ou só zeros.
 function MiniLinha({ serie, cor }: { serie: number[]; cor: string }) {
+  const id = `ml-${useId().replace(/:/g, "")}`;
   if (serie.length < 2 || !serie.some((v) => v > 0)) return null;
   const W = 100, H = 36, mx = Math.max(...serie), mn = Math.min(...serie), amp = mx - mn || 1;
   const pts = serie.map((v, i) => [(i / (serie.length - 1)) * W, H - 3 - ((v - mn) / amp) * (H - 8)] as const);
   const linha = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join(" ");
-  const id = `ml-${cor.replace("#", "")}`;
   return (
     <svg className="ib-spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden>
       <defs>
@@ -834,7 +836,7 @@ function Legenda({ itens }: { itens: { cor: string; label: string }[] }) {
   return (
     <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 4 }}>
       {itens.map((it, i) => (
-        <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, color: "#9C9193" }}><span style={{ width: 11, height: 11, borderRadius: 3, background: it.cor }} />{it.label}</span>
+        <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, color: "var(--c10)" }}><span style={{ width: 11, height: 11, borderRadius: 3, background: it.cor }} />{it.label}</span>
       ))}
     </div>
   );
@@ -844,9 +846,9 @@ function Barras({ dados, max, cor, passo, showLabels, sufixo }: { dados: { label
     <div style={{ display: "flex", gap: 3, alignItems: "flex-end", height: 160, marginTop: 6 }}>
       {dados.map((d, i) => (
         <div key={i} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%" }}>
-          {showLabels && d.valor > 0 && i % passo === 0 && <span style={{ fontSize: 8, color: "#9C9193", fontFamily: MONO, marginBottom: 2, whiteSpace: "nowrap" }}>{d.valor}</span>}
+          {showLabels && d.valor > 0 && i % passo === 0 && <span style={{ fontSize: 8, color: "var(--c10)", fontFamily: MONO, marginBottom: 2, whiteSpace: "nowrap" }}>{d.valor}</span>}
           <div title={`${d.valor}${sufixo}`} style={{ width: "100%", height: `${d.valor / max * 130}px`, background: cor, borderRadius: "4px 4px 0 0", minHeight: d.valor ? 2 : 0 }} />
-          <span style={{ fontSize: 8, color: "#857A7C", marginTop: 4, fontFamily: MONO }}>{i % passo === 0 ? d.label : ""}</span>
+          <span style={{ fontSize: 8, color: "var(--c22)", marginTop: 4, fontFamily: MONO }}>{i % passo === 0 ? d.label : ""}</span>
         </div>
       ))}
     </div>
@@ -860,7 +862,7 @@ function LinhaDupla({ dados, corA, corB, passo, showLabels }: { dados: { label: 
   return (
     <div style={{ marginTop: 8, position: "relative" }}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ width: "100%", height: 140, overflow: "visible" }}>
-        {[0.25, 0.5, 0.75].map((g) => <line key={g} x1={0} x2={W} y1={H * g} y2={H * g} stroke="rgba(255,255,255,.07)" strokeWidth={0.5} />)}
+        {[0.25, 0.5, 0.75].map((g) => <line key={g} x1={0} x2={W} y1={H * g} y2={H * g} stroke="var(--c35)" strokeWidth={0.5} />)}
         <polyline points={dados.map((d, i) => `${px(i)},${py(d.a)}`).join(" ")} fill="none" stroke={corA} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
         <polyline points={dados.map((d, i) => `${px(i)},${py(d.b)}`).join(" ")} fill="none" stroke={corB} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
       </svg>
@@ -871,7 +873,7 @@ function LinhaDupla({ dados, corA, corB, passo, showLabels }: { dados: { label: 
         </span>
       ) : null))}
       <div style={{ display: "flex", gap: 3, marginTop: 4 }}>
-        {dados.map((d, i) => <span key={i} style={{ flex: 1, textAlign: "center", fontSize: 8, color: "#857A7C", fontFamily: MONO }}>{i % passo === 0 ? d.label : ""}</span>)}
+        {dados.map((d, i) => <span key={i} style={{ flex: 1, textAlign: "center", fontSize: 8, color: "var(--c22)", fontFamily: MONO }}>{i % passo === 0 ? d.label : ""}</span>)}
       </div>
     </div>
   );
@@ -888,14 +890,14 @@ function ResumoTrajeto({ porDia, resumo }: { porDia: any[]; resumo: Resumo | nul
   const fuel = oficial ? (oficial.consumo ?? 0) : porDia.reduce((s, d) => s + (d.fuelL ?? 0), 0);
   const hm = fmtMin;
   const linha = (label: string, valor: string, cor: string) => (
-    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "2px 0" }}><span style={{ color: "#9C9193" }}>{label}</span><span style={{ fontWeight: 700, fontFamily: MONO, color: cor }}>{valor}</span></div>
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "2px 0" }}><span style={{ color: "var(--c10)" }}>{label}</span><span style={{ fontWeight: 700, fontFamily: MONO, color: cor }}>{valor}</span></div>
   );
   return (<div>
-    {linha("Km rodado", `${km.toFixed(0)} km`, "#F5F1F1")}
+    {linha("Km rodado", `${km.toFixed(0)} km`, "var(--c14)")}
     {linha("Em movimento", hm(mov), VERDE)}
-    {linha("Parado", hm(off), "#9C9193")}
+    {linha("Parado", hm(off), "var(--c10)")}
     {linha("Motor ocioso", hm(idle), AMBAR)}
-    <div style={{ height: 1, background: "#241B1E", margin: "6px 0" }} />
+    <div style={{ height: 1, background: "var(--c69)", margin: "6px 0" }} />
     {linha("Combustível", fuel ? `${fuel.toFixed(1)} L` : "—", AZUL)}
     {linha("Média km/L", fuel ? `${(km / fuel).toFixed(2)}` : "—", VERDE)}
   </div>);
@@ -910,20 +912,20 @@ function ComparacaoOcioso({ diario, veiculos, onPlaca, showLabels }: { diario: R
     const idleFuel = totMin > 0 ? +(fuel * (idleMin / totMin)).toFixed(1) : 0;
     return { placa: v.placa, cor: v.cor, fuel: +fuel.toFixed(1), idleFuel, movFuel: +(fuel - idleFuel).toFixed(1), pct: fuel > 0 ? Math.round(idleFuel / fuel * 100) : 0 };
   }).filter((l) => l.fuel > 0).sort((a, b) => b.idleFuel - a.idleFuel);
-  if (!linhas.length) return <p style={{ fontSize: 12.5, color: "#857A7C" }}>Sem consumo estimado no período (cadastre a capacidade do tanque dos veículos).</p>;
+  if (!linhas.length) return <p style={{ fontSize: 12.5, color: "var(--c17)" }}>Sem consumo estimado no período (cadastre a capacidade do tanque dos veículos).</p>;
   const max = Math.max(1, ...linhas.map((l) => l.fuel));
   return (
     <div>
-      <Legenda itens={[{ cor: "#BDB2B4", label: "Combustível em movimento" }, { cor: AMBAR, label: "Combustível ocioso" }, { cor: VERMELHO, label: "% ocioso" }]} />
+      <Legenda itens={[{ cor: "var(--c96)", label: "Combustível em movimento" }, { cor: AMBAR, label: "Combustível ocioso" }, { cor: VERMELHO, label: "% ocioso" }]} />
       <div style={{ display: "flex", gap: 6, alignItems: "flex-end", height: 180, marginTop: 10 }}>
         {linhas.map((l) => (
           <div key={l.placa} onClick={() => onPlaca(l.placa)} title={`${l.placa} — ${l.pct}% ocioso`} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", cursor: "pointer" }}>
             {showLabels && <span style={{ fontSize: 8, color: VERMELHO, fontFamily: MONO }}>{l.pct}%</span>}
             <div style={{ width: "70%", height: `${l.fuel / max * 150}px`, borderRadius: "4px 4px 0 0", overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "flex-end", minHeight: 2 }}>
               <div style={{ height: `${l.idleFuel / l.fuel * 100}%`, background: AMBAR }} />
-              <div style={{ height: `${l.movFuel / l.fuel * 100}%`, background: "#4E4446" }} />
+              <div style={{ height: `${l.movFuel / l.fuel * 100}%`, background: "var(--c97)" }} />
             </div>
-            <span style={{ fontSize: 8, color: "#857A7C", marginTop: 4, fontFamily: MONO, transform: "rotate(-45deg)", whiteSpace: "nowrap" }}>{l.placa}</span>
+            <span style={{ fontSize: 8, color: "var(--c22)", marginTop: 4, fontFamily: MONO, transform: "rotate(-45deg)", whiteSpace: "nowrap" }}>{l.placa}</span>
           </div>
         ))}
       </div>

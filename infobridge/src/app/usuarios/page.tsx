@@ -7,14 +7,15 @@ import {
 } from "@/lib/api";
 import LoginForm from "@/components/LoginForm";
 import BotaoTrocarSenha from "@/components/BotaoTrocarSenha";
+import SeletorTema from "@/components/SeletorTema";
 import LogoInfobridge from "@/components/LogoInfobridge";
 import MenuNavegacao from "@/components/MenuNavegacao";
 
 // ── Paleta / tipografia ───────────────────────────────────────
-const VINHO = "#D9646A";
-const VERDE = "#3FCB7E";
-const AZUL = "#6F9BE0";
-const VERMELHO = "#F06262";
+const VINHO = "var(--c2)";
+const VERDE = "var(--c3)";
+const AZUL = "var(--c4)";
+const VERMELHO = "var(--c6)";
 const SANS = "'IBM Plex Sans', system-ui, sans-serif";
 const MONO = "'IBM Plex Mono', ui-monospace, monospace";
 
@@ -56,10 +57,10 @@ function resumoAcesso(u: Usuario): { texto: string; titulo: string } {
 // ── Logotipo ──────────────────────────────────────────────────
 
 const inputBase: React.CSSProperties = {
-  width: "100%", boxSizing: "border-box", background: "#1E1719", border: "1px solid rgba(255,255,255,.11)",
-  borderRadius: 10, padding: "10px 12px", fontSize: 13, color: "#F5F1F1", fontFamily: SANS, outline: "none",
+  width: "100%", boxSizing: "border-box", background: "var(--c12)", border: "1px solid var(--c13)",
+  borderRadius: 10, padding: "10px 12px", fontSize: 13, color: "var(--c14)", fontFamily: SANS, outline: "none",
 };
-const labelBase: React.CSSProperties = { fontSize: 12, color: "#BDB2B4", display: "block", marginBottom: 5 };
+const labelBase: React.CSSProperties = { fontSize: 12, color: "var(--c24)", display: "block", marginBottom: 5 };
 
 // ── Formulário de usuário (criar e editar) ────────────────────
 function FormUsuario({ inicial, onSalvar, onCancelar, salvando, modoEdicao, empresas }: {
@@ -108,7 +109,7 @@ function FormUsuario({ inicial, onSalvar, onCancelar, salvando, modoEdicao, empr
 
   return (
     <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      {erro && <div role="alert" style={{ background: "rgba(217,100,106,.14)", border: "1px solid rgba(217,100,106,.35)", borderRadius: 10, padding: 10, color: VERMELHO, fontSize: 12 }}>{erro}</div>}
+      {erro && <div role="alert" style={{ background: "var(--c28)", border: "1px solid var(--c36)", borderRadius: 10, padding: 10, color: VERMELHO, fontSize: 12 }}>{erro}</div>}
       <div>
         <label style={labelBase}>Nome <span style={{ color: VINHO }}>*</span></label>
         <input style={inputBase} value={nome} onChange={(e) => setNome(e.target.value)} required minLength={2} placeholder="Maria Souza" />
@@ -132,7 +133,7 @@ function FormUsuario({ inicial, onSalvar, onCancelar, salvando, modoEdicao, empr
       </div>
       {empresas.length > 0 && (
         <div>
-          <label style={labelBase}>Empresa <span style={{ color: "#857A7C", fontWeight: 400 }}>(restringe os dados do usuário)</span></label>
+          <label style={labelBase}>Empresa <span style={{ color: "var(--c44)", fontWeight: 400 }}>(restringe os dados do usuário)</span></label>
           <select style={inputBase} value={empresaId ?? ""} onChange={(e) => setEmpresaId(e.target.value)}>
             <option value="">Sem vínculo (vê todos os dados)</option>
             {empresas.map((emp) => <option key={emp.id} value={emp.id}>{emp.nome}</option>)}
@@ -142,19 +143,19 @@ function FormUsuario({ inicial, onSalvar, onCancelar, salvando, modoEdicao, empr
       <div>
         <span style={labelBase}>Acesso às telas <span style={{ color: VINHO }}>*</span></span>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#F5F1F1", cursor: "pointer" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--c18)", cursor: "pointer" }}>
             <input type="radio" name={`acesso-${modoEdicao}`} checked={modoAcesso === "geral"} onChange={() => setModoAcesso("geral")} />
-            Acesso geral <span style={{ fontSize: 11, color: "#857A7C" }}>(todas as telas)</span>
+            Acesso geral <span style={{ fontSize: 11, color: "var(--c17)" }}>(todas as telas)</span>
           </label>
-          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#F5F1F1", cursor: "pointer" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--c18)", cursor: "pointer" }}>
             <input type="radio" name={`acesso-${modoEdicao}`} checked={modoAcesso === "personalizado"} onChange={() => setModoAcesso("personalizado")} />
-            Personalizado <span style={{ fontSize: 11, color: "#857A7C" }}>(escolher telas)</span>
+            Personalizado <span style={{ fontSize: 11, color: "var(--c17)" }}>(escolher telas)</span>
           </label>
         </div>
         {modoAcesso === "personalizado" && (
-          <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 7, padding: "10px 12px", background: "rgba(9,6,7,.5)", borderRadius: 10, border: "1px solid rgba(255,255,255,.07)" }}>
+          <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 7, padding: "10px 12px", background: "var(--c21)", borderRadius: 10, border: "1px solid var(--c15)" }}>
             {TELAS.map((t) => (
-              <label key={t.key} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#F5F1F1", cursor: "pointer" }}>
+              <label key={t.key} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--c18)", cursor: "pointer" }}>
                 <input type="checkbox" checked={telasSel.includes(t.key)} onChange={() => toggleTela(t.key)} />
                 <i className={`ti ${t.icone}`} aria-hidden="true" style={{ fontSize: 15, color: VINHO }} />{t.label}
               </label>
@@ -163,11 +164,11 @@ function FormUsuario({ inicial, onSalvar, onCancelar, salvando, modoEdicao, empr
         )}
       </div>
       <div style={{ display: "flex", gap: 8 }}>
-        <button disabled={salvando} style={{ flex: 1, background: "linear-gradient(135deg, #8E2429, #6E1414)", color: "#FFFFFF", borderRadius: 10, padding: 11, fontSize: 14, fontWeight: 600, border: "none", cursor: salvando ? "default" : "pointer", opacity: salvando ? 0.6 : 1, fontFamily: SANS }}>
+        <button disabled={salvando} style={{ flex: 1, background: "var(--c46)", color: "#FFFFFF", borderRadius: 10, padding: 11, fontSize: 14, fontWeight: 600, border: "none", cursor: salvando ? "default" : "pointer", opacity: salvando ? 0.6 : 1, fontFamily: SANS }}>
           {salvando ? "Salvando…" : (modoEdicao ? "Salvar alterações" : "Criar usuário")}
         </button>
         {onCancelar && (
-          <button type="button" onClick={onCancelar} style={{ background: "#1E1719", border: "1px solid rgba(255,255,255,.11)", borderRadius: 10, padding: "11px 14px", fontSize: 13, color: "#BDB2B4", cursor: "pointer", fontFamily: SANS }}>Cancelar</button>
+          <button type="button" onClick={onCancelar} style={{ background: "var(--c12)", border: "1px solid var(--c19)", borderRadius: 10, padding: "11px 14px", fontSize: 13, color: "var(--c24)", cursor: "pointer", fontFamily: SANS }}>Cancelar</button>
         )}
       </div>
     </form>
@@ -271,11 +272,11 @@ export default function UsuariosPage() {
 
   if (!podeAcessar("usuarios")) {
     return (
-      <div style={{ minHeight: "100vh", background: "transparent", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: SANS, padding: 24 }}>
-        <div style={{ background: "#1E1719", border: "1px solid rgba(255,255,255,.11)", borderRadius: 16, padding: 32, maxWidth: 420, textAlign: "center", boxShadow: "0 12px 40px rgba(0,0,0,0.55)" }}>
+      <div style={{ minHeight: "100vh", background: "var(--c33)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: SANS, padding: 24 }}>
+        <div style={{ background: "var(--c12)", border: "1px solid var(--c13)", borderRadius: 16, padding: 32, maxWidth: 420, textAlign: "center", boxShadow: "0 12px 40px var(--c34)" }}>
           <i className="ti ti-lock" aria-hidden="true" style={{ fontSize: 32, color: VINHO }} />
-          <h1 style={{ fontSize: 18, fontWeight: 700, color: "#F5F1F1", margin: "12px 0 6px" }}>Sem acesso</h1>
-          <p style={{ fontSize: 14, color: "#BDB2B4", margin: "0 0 16px" }}>Você não tem permissão para gerenciar usuários. Fale com um administrador.</p>
+          <h1 style={{ fontSize: 18, fontWeight: 700, color: "var(--c14)", margin: "12px 0 6px" }}>Sem acesso</h1>
+          <p style={{ fontSize: 14, color: "var(--c24)", margin: "0 0 16px" }}>Você não tem permissão para gerenciar usuários. Fale com um administrador.</p>
           <a href="/info-analise" style={{ color: VINHO, fontWeight: 600, fontSize: 14, textDecoration: "none" }}>Voltar ao painel</a>
         </div>
       </div>
@@ -295,46 +296,47 @@ export default function UsuariosPage() {
   });
 
   return (
-    <div style={{ minHeight: "100vh", background: "transparent", padding: 0, fontFamily: SANS }}>
+    <div style={{ minHeight: "100vh", background: "var(--c33)", padding: 0, fontFamily: SANS }}>
       <style>{`.ti{font-family:'tabler-icons'!important;font-style:normal}`}</style>
 
-      <div style={{ width: "100%", background: "#1E1719", overflow: "hidden" }}>
+      <div style={{ width: "100%", background: "var(--c12)", overflow: "hidden" }}>
         {/* Cabeçalho */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 24px", borderBottom: "1px solid rgba(255,255,255,.07)", flexWrap: "wrap", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 24px", borderBottom: "1px solid var(--c35)", flexWrap: "wrap", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <LogoInfobridge height={34} />
-              <div style={{ borderLeft: "1px solid rgba(255,255,255,.11)", paddingLeft: 12 }}>
+              <div style={{ borderLeft: "1px solid var(--c13)", paddingLeft: 12 }}>
                 <div style={{ fontSize: 8, letterSpacing: 2.4, color: VINHO, textTransform: "uppercase", fontWeight: 700 }}>Infobridge</div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: "#F5F1F1" }}>Usuários</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: "var(--c14)" }}>Usuários</div>
               </div>
             </div>
             <MenuNavegacao atual="usuarios" />
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ width: 32, height: 32, borderRadius: "50%", background: "rgba(217,100,106,.14)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <span style={{ width: 32, height: 32, borderRadius: "50%", background: "var(--c25)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <i className="ti ti-user" aria-hidden="true" style={{ fontSize: 17, color: VINHO }} />
             </span>
-            <span style={{ fontSize: 13, color: "#F5F1F1", fontWeight: 500 }}>{nomeUsuario || "Administrador"}</span>
+            <span style={{ fontSize: 13, color: "var(--c18)", fontWeight: 500 }}>{nomeUsuario || "Administrador"}</span>
+            <SeletorTema />
             {token && <BotaoTrocarSenha token={token} />}
-            <button onClick={() => { limparSessao(); setToken(null); }} style={{ display: "flex", alignItems: "center", gap: 6, background: "#1E1719", border: "1px solid rgba(255,255,255,.11)", borderRadius: 9, padding: "7px 12px", fontSize: 13, color: "#BDB2B4", cursor: "pointer", fontFamily: SANS }}>
+            <button onClick={() => { limparSessao(); setToken(null); }} style={{ display: "flex", alignItems: "center", gap: 6, background: "var(--c12)", border: "1px solid var(--c19)", borderRadius: 9, padding: "7px 12px", fontSize: 13, color: "var(--c24)", cursor: "pointer", fontFamily: SANS }}>
               <i className="ti ti-logout" aria-hidden="true" style={{ fontSize: 15 }} /> Sair
             </button>
           </div>
         </div>
 
-        <div style={{ background: "rgba(9,6,7,.5)", padding: 24, display: "grid", gridTemplateColumns: "1fr 360px", gap: 18, alignItems: "start" }}>
+        <div style={{ background: "var(--c21)", padding: 24, display: "grid", gridTemplateColumns: "1fr 360px", gap: 18, alignItems: "start" }}>
           {/* Lista */}
           <div>
-            {erro && <div role="alert" style={{ background: "rgba(217,100,106,.14)", border: "1px solid rgba(217,100,106,.35)", borderRadius: 12, padding: 14, color: VERMELHO, fontSize: 13, marginBottom: 14 }}>{erro}</div>}
-            {aviso && <div role="status" style={{ background: "rgba(63,203,126,.14)", border: "1px solid rgba(63,203,126,.35)", borderRadius: 12, padding: 14, color: VERDE, fontSize: 13, marginBottom: 14 }}>{aviso}</div>}
+            {erro && <div role="alert" style={{ background: "var(--c28)", border: "1px solid var(--c36)", borderRadius: 12, padding: 14, color: VERMELHO, fontSize: 13, marginBottom: 14 }}>{erro}</div>}
+            {aviso && <div role="status" style={{ background: "var(--c7)", border: "1px solid var(--c29)", borderRadius: 12, padding: 14, color: VERDE, fontSize: 13, marginBottom: 14 }}>{aviso}</div>}
 
-            <div style={{ background: "#1E1719", border: "1px solid rgba(255,255,255,.07)", borderRadius: 14, padding: 18 }}>
+            <div style={{ background: "var(--c12)", border: "1px solid var(--c15)", borderRadius: 14, padding: 18 }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
-                <h2 style={{ fontSize: 11, fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: "#9C9193", margin: 0 }}>Usuários ({usuariosFiltrados.length})</h2>
+                <h2 style={{ fontSize: 11, fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: "var(--c10)", margin: 0 }}>Usuários ({usuariosFiltrados.length})</h2>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <div style={{ position: "relative" }}>
-                    <i className="ti ti-search" aria-hidden="true" style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#857A7C" }} />
+                    <i className="ti ti-search" aria-hidden="true" style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "var(--c22)" }} />
                     <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome ou e-mail…" style={{ ...inputBase, padding: "7px 10px 7px 28px", width: 190, fontSize: 12 }} />
                   </div>
                   <select value={filtroPerfil} onChange={(e) => setFiltroPerfil(e.target.value)} style={{ ...inputBase, width: "auto", fontSize: 12, padding: "7px 10px" }}>
@@ -349,42 +351,42 @@ export default function UsuariosPage() {
                 </div>
               </div>
               {carregando ? (
-                <p style={{ fontSize: 13, color: "#9C9193" }}>Carregando…</p>
+                <p style={{ fontSize: 13, color: "var(--c10)" }}>Carregando…</p>
               ) : usuariosFiltrados.length === 0 ? (
-                <p style={{ fontSize: 13, color: "#9C9193" }}>{usuarios.length === 0 ? "Nenhum usuário cadastrado." : "Nenhum usuário corresponde aos filtros."}</p>
+                <p style={{ fontSize: 13, color: "var(--c10)" }}>{usuarios.length === 0 ? "Nenhum usuário cadastrado." : "Nenhum usuário corresponde aos filtros."}</p>
               ) : (
                 <div>
                   {usuariosFiltrados.map((u) => {
                     const a = resumoAcesso(u);
                     const inativo = u.ativo === false;
                     return (
-                      <div key={u.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 4px", borderBottom: "1px solid rgba(255,255,255,.07)", opacity: inativo ? 0.6 : 1 }}>
-                        <span style={{ flexShrink: 0, width: 36, height: 36, borderRadius: "50%", background: "rgba(217,100,106,.14)", color: VINHO, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13, fontFamily: MONO }}>{iniciais(u.nome)}</span>
+                      <div key={u.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 4px", borderBottom: "1px solid var(--c23)", opacity: inativo ? 0.6 : 1 }}>
+                        <span style={{ flexShrink: 0, width: 36, height: 36, borderRadius: "50%", background: "var(--c25)", color: VINHO, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13, fontFamily: MONO }}>{iniciais(u.nome)}</span>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: 14, fontWeight: 600, color: "#F5F1F1", display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
+                          <div style={{ fontSize: 14, fontWeight: 600, color: "var(--c14)", display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
                             {u.nome}
                             {nomeEmpresa(u) && (
-                              <span title="Empresa vinculada" style={{ fontSize: 10.5, fontWeight: 600, color: AZUL, background: "rgba(111,155,224,.14)", borderRadius: 6, padding: "2px 8px", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                              <span title="Empresa vinculada" style={{ fontSize: 10.5, fontWeight: 600, color: AZUL, background: "var(--c8)", borderRadius: 6, padding: "2px 8px", display: "inline-flex", alignItems: "center", gap: 4 }}>
                                 <i className="ti ti-building-warehouse" aria-hidden="true" style={{ fontSize: 12 }} />{nomeEmpresa(u)}
                               </span>
                             )}
                           </div>
-                          <div style={{ fontSize: 12, color: "#9C9193" }}>{u.email}</div>
-                          <div title={a.titulo} style={{ fontSize: 11, color: "#857A7C", marginTop: 2, cursor: "help", display: "inline-flex", alignItems: "center", gap: 3 }}>
+                          <div style={{ fontSize: 12, color: "var(--c10)" }}>{u.email}</div>
+                          <div title={a.titulo} style={{ fontSize: 11, color: "var(--c17)", marginTop: 2, cursor: "help", display: "inline-flex", alignItems: "center", gap: 3 }}>
                             <i className="ti ti-eye" aria-hidden="true" style={{ fontSize: 12 }} />{a.texto}
                           </div>
                         </div>
-                        <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 600, color: "#F2A93B", background: "rgba(242,169,59,.14)", borderRadius: 999, padding: "3px 9px" }}>{perfilLabel(u.perfil)}</span>
-                        <span style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, color: inativo ? "#857A7C" : VERDE, minWidth: 56 }}>
-                          <span style={{ width: 7, height: 7, borderRadius: "50%", background: inativo ? "#4E4446" : VERDE }} />{inativo ? "Inativo" : "Ativo"}
+                        <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 600, color: "var(--c108)", background: "var(--c42)", borderRadius: 999, padding: "3px 9px" }}>{perfilLabel(u.perfil)}</span>
+                        <span style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, color: inativo ? "var(--c76)" : VERDE, minWidth: 56 }}>
+                          <span style={{ width: 7, height: 7, borderRadius: "50%", background: inativo ? "var(--c109)" : VERDE }} />{inativo ? "Inativo" : "Ativo"}
                         </span>
                         {podeGerenciar && (
                           <div style={{ flexShrink: 0, display: "flex", gap: 4 }}>
-                            <button onClick={() => { setEditando(u); setAviso(""); setErro(""); }} title="Editar" aria-label="Editar usuário" style={{ background: "#1E1719", border: "1px solid rgba(255,255,255,.11)", borderRadius: 8, padding: "6px 8px", cursor: "pointer", color: "#BDB2B4", display: "flex" }}>
+                            <button onClick={() => { setEditando(u); setAviso(""); setErro(""); }} title="Editar" aria-label="Editar usuário" style={{ background: "var(--c12)", border: "1px solid var(--c13)", borderRadius: 8, padding: "6px 8px", cursor: "pointer", color: "var(--c24)", display: "flex" }}>
                               <i className="ti ti-pencil" aria-hidden="true" style={{ fontSize: 14 }} />
                             </button>
                             {u.id !== eu.id && (
-                              <button onClick={() => alternarAtivo(u)} title={inativo ? "Ativar" : "Inativar"} aria-label={inativo ? "Ativar usuário" : "Inativar usuário"} style={{ background: "#1E1719", border: "1px solid rgba(255,255,255,.11)", borderRadius: 8, padding: "6px 8px", cursor: "pointer", color: inativo ? VERDE : VERMELHO, display: "flex" }}>
+                              <button onClick={() => alternarAtivo(u)} title={inativo ? "Ativar" : "Inativar"} aria-label={inativo ? "Ativar usuário" : "Inativar usuário"} style={{ background: "var(--c12)", border: "1px solid var(--c13)", borderRadius: 8, padding: "6px 8px", cursor: "pointer", color: inativo ? VERDE : VERMELHO, display: "flex" }}>
                                 <i className={`ti ${inativo ? "ti-user-check" : "ti-user-off"}`} aria-hidden="true" style={{ fontSize: 14 }} />
                               </button>
                             )}
@@ -399,8 +401,8 @@ export default function UsuariosPage() {
           </div>
 
           {/* Criar / Editar */}
-          <div style={{ background: "#1E1719", border: "1px solid rgba(255,255,255,.07)", borderRadius: 14, padding: 18 }}>
-            <h2 style={{ fontSize: 11, fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: "#9C9193", margin: "0 0 14px", display: "flex", alignItems: "center", gap: 7 }}>
+          <div style={{ background: "var(--c12)", border: "1px solid var(--c15)", borderRadius: 14, padding: 18 }}>
+            <h2 style={{ fontSize: 11, fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: "var(--c10)", margin: "0 0 14px", display: "flex", alignItems: "center", gap: 7 }}>
               <i className={`ti ${editando ? "ti-pencil" : "ti-user-plus"}`} aria-hidden="true" style={{ fontSize: 15, color: VINHO }} />
               {editando ? `Editar: ${editando.nome}` : "Novo usuário"}
             </h2>

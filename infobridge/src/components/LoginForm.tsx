@@ -23,8 +23,8 @@ const senhaForte = (s: string) => /^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*]).{8,}$
  * Fontes (IBM Plex) e ícones (Tabler) já vêm do layout.tsx global.
  * ──────────────────────────────────────────────────────────────────────── */
 
-const VINHO = "#D9646A";
-const VERMELHO = "#F06262";
+const VINHO = "var(--c2)";
+const VERMELHO = "var(--c74)";
 const SANS = "'IBM Plex Sans', system-ui, sans-serif";
 
 
@@ -117,18 +117,18 @@ export default function LoginForm({
   const input: React.CSSProperties = {
     width: "100%",
     boxSizing: "border-box",
-    background: "rgba(9,6,7,.5)",
-    border: "1px solid rgba(255,255,255,.11)",
+    background: "var(--c21)",
+    border: "1px solid var(--c13)",
     borderRadius: 10,
     padding: "10px 12px",
     fontSize: 14,
-    color: "#F5F1F1",
+    color: "var(--c14)",
     fontFamily: SANS,
     outline: "none",
   };
   const label: React.CSSProperties = {
     fontSize: 12,
-    color: "#BDB2B4",
+    color: "var(--c24)",
     fontWeight: 500,
     display: "block",
     marginBottom: 5,
@@ -137,10 +137,10 @@ export default function LoginForm({
   // Tela de troca obrigatória de senha (senha provisória)
   if (trocar) {
     return (
-      <div style={{ minHeight: "100vh", background: "transparent", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: SANS }}>
-        <div style={{ background: "#1E1719", border: "1px solid rgba(255,255,255,.11)", borderRadius: 18, boxShadow: "0 12px 40px rgba(0,0,0,0.55)", padding: 32, width: "100%", maxWidth: 400 }}>
-          <h1 style={{ fontSize: 18, fontWeight: 700, color: "#F5F1F1", margin: "0 0 6px" }}>Defina uma nova senha</h1>
-          <p style={{ fontSize: 13, color: "#BDB2B4", margin: "0 0 18px" }}>Sua senha é provisória. Crie uma nova para continuar, <b>{trocar.nome}</b>.</p>
+      <div style={{ minHeight: "100vh", background: "var(--c33)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: SANS }}>
+        <div style={{ background: "var(--c12)", border: "1px solid var(--c13)", borderRadius: 18, boxShadow: "0 12px 40px var(--c34)", padding: 32, width: "100%", maxWidth: 400 }}>
+          <h1 style={{ fontSize: 18, fontWeight: 700, color: "var(--c14)", margin: "0 0 6px" }}>Defina uma nova senha</h1>
+          <p style={{ fontSize: 13, color: "var(--c24)", margin: "0 0 18px" }}>Sua senha é provisória. Crie uma nova para continuar, <b>{trocar.nome}</b>.</p>
           <form onSubmit={confirmarTroca} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <div>
               <label style={label}>Nova senha</label>
@@ -151,7 +151,7 @@ export default function LoginForm({
               <input type="password" autoComplete="new-password" style={input} value={confirma} onChange={(e) => setConfirma(e.target.value)} required />
             </div>
             {erro && <p role="alert" aria-live="assertive" style={{ color: VERMELHO, fontSize: 12, margin: 0 }}>{erro}</p>}
-            <button disabled={carregando} style={{ width: "100%", background: "linear-gradient(135deg, #8E2429, #6E1414)", color: "#FFFFFF", borderRadius: 10, padding: 11, fontSize: 14, fontWeight: 600, border: "none", cursor: carregando ? "default" : "pointer", opacity: carregando ? 0.6 : 1, fontFamily: SANS }}>
+            <button disabled={carregando} style={{ width: "100%", background: "var(--c46)", color: "#FFFFFF", borderRadius: 10, padding: 11, fontSize: 14, fontWeight: 600, border: "none", cursor: carregando ? "default" : "pointer", opacity: carregando ? 0.6 : 1, fontFamily: SANS }}>
               {carregando ? "Salvando…" : "Salvar e entrar"}
             </button>
           </form>
@@ -164,7 +164,7 @@ export default function LoginForm({
     <div
       style={{
         minHeight: "100vh",
-        background: "transparent",
+        background: "var(--c33)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -177,10 +177,10 @@ export default function LoginForm({
         .lf-input { transition: border-color .15s, box-shadow .15s, background .15s; }
         .lf-input:focus {
           border-color: ${VINHO};
-          background: #1E1719;
+          background: var(--c110);
           box-shadow: 0 0 0 3px rgba(110,20,20,.14);
         }
-        .lf-icon-btn:hover { background: rgba(217,100,106,.14); }
+        .lf-icon-btn:hover { background: var(--c25); }
         .lf-link:hover { text-decoration: underline; }
         .lf-submit:not(:disabled):hover { filter: brightness(1.07); }
         @keyframes lf-spin { to { transform: rotate(360deg); } }
@@ -197,10 +197,10 @@ export default function LoginForm({
         className="lf-card"
         style={{
           display: "flex",
-          background: "#1E1719",
-          border: "1px solid rgba(255,255,255,.11)",
+          background: "var(--c12)",
+          border: "1px solid var(--c13)",
           borderRadius: 18,
-          boxShadow: "0 12px 40px rgba(0,0,0,0.55)",
+          boxShadow: "0 12px 40px var(--c34)",
           overflow: "hidden",
         }}
       >
@@ -227,7 +227,7 @@ export default function LoginForm({
             }}
           />
           <div style={{ position: "relative" }}>
-            <LogoInfobridge height={96} cor="#FFFFFF" variante="full" />
+            <LogoInfobridge height={96} cor="#fff" variante="full" />
           </div>
           <div style={{ position: "relative" }}>
             <div
@@ -272,7 +272,7 @@ export default function LoginForm({
             >
               {subtitulo}
             </div>
-            <h1 style={{ fontSize: 20, fontWeight: 700, color: "#F5F1F1", margin: "4px 0 0" }}>{titulo}</h1>
+            <h1 style={{ fontSize: 20, fontWeight: 700, color: "var(--c14)", margin: "4px 0 0" }}>{titulo}</h1>
           </div>
 
           <form onSubmit={submit} aria-busy={carregando} style={{ display: "flex", flexDirection: "column", gap: 15 }}>
@@ -283,7 +283,7 @@ export default function LoginForm({
                 <i
                   className="ti ti-mail"
                   aria-hidden="true"
-                  style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", fontSize: 16, color: "#857A7C" }}
+                  style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", fontSize: 16, color: "var(--c22)" }}
                 />
                 <input
                   id="lf-email"
@@ -318,7 +318,7 @@ export default function LoginForm({
                 <i
                   className="ti ti-lock"
                   aria-hidden="true"
-                  style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", fontSize: 16, color: "#857A7C" }}
+                  style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", fontSize: 16, color: "var(--c22)" }}
                 />
                 <input
                   id="lf-senha"
@@ -346,7 +346,7 @@ export default function LoginForm({
                     background: "none",
                     border: "none",
                     cursor: "pointer",
-                    color: "#9C9193",
+                    color: "var(--c111)",
                     padding: 5,
                     borderRadius: 7,
                     display: "flex",
@@ -359,7 +359,7 @@ export default function LoginForm({
               {capsLock && (
                 <span
                   role="status"
-                  style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, color: "#F2A93B", marginTop: 5 }}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, color: "var(--c112)", marginTop: 5 }}
                 >
                   <i className="ti ti-arrow-big-up-lines" aria-hidden="true" style={{ fontSize: 13 }} />
                   Caps Lock está ligado
@@ -374,7 +374,7 @@ export default function LoginForm({
               </p>
             )}
             {info && (
-              <p role="status" style={{ display: "flex", alignItems: "flex-start", gap: 6, color: "#3FCB7E", fontSize: 12.5, margin: 0, lineHeight: 1.5 }}>
+              <p role="status" style={{ display: "flex", alignItems: "flex-start", gap: 6, color: "var(--c40)", fontSize: 12.5, margin: 0, lineHeight: 1.5 }}>
                 <i className="ti ti-info-circle" aria-hidden="true" style={{ fontSize: 15, marginTop: 1 }} />
                 {info}
               </p>
@@ -386,7 +386,7 @@ export default function LoginForm({
               disabled={carregando}
               style={{
                 width: "100%",
-                background: "linear-gradient(135deg, #8E2429, #6E1414)",
+                background: "var(--c46)",
                 color: "#FFFFFF",
                 borderRadius: 10,
                 padding: "11px",
@@ -417,7 +417,7 @@ export default function LoginForm({
             </button>
           </form>
 
-          <div style={{ marginTop: 20, textAlign: "center", fontSize: 11, color: "#857A7C" }}>
+          <div style={{ marginTop: 20, textAlign: "center", fontSize: 11, color: "var(--c22)" }}>
             Transformando dados em economia · © 2026
           </div>
         </div>
