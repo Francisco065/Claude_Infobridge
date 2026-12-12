@@ -264,8 +264,8 @@ function AvisoFrotaFora({ total, semMotorista, semIndicador }: {
       border: `1px solid ${AMARELO}33`, borderRadius: 12, padding: "13px 16px", marginBottom: 20,
     }}>
       <i className="ti ti-truck-off" aria-hidden="true" style={{ fontSize: 18, color: AMARELO, marginTop: 1 }} />
-      <div style={{ fontSize: 13, color: "#5A5D65", lineHeight: 1.55 }}>
-        <b style={{ color: "#3A3D44" }}>{fora} de {total} veículos não aparecem nesta análise.</b>{" "}
+      <div style={{ fontSize: 13, color: "#BDB2B4", lineHeight: 1.55 }}>
+        <b style={{ color: "#F5F1F1" }}>{fora} de {total} veículos não aparecem nesta análise.</b>{" "}
         {semMotorista.length > 0 && (
           <>Sem motorista vinculado: <b>{placas(semMotorista)}</b>. A telemetria deles chega e aparece na
             Performance, mas a nota e os indicadores daqui são calculados por motorista; vincule um motorista
