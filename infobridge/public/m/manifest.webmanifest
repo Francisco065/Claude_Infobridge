@@ -1,0 +1,15 @@
+{
+  "name": "Infobridge Motorista",
+  "short_name": "Infobridge",
+  "description": "Sua nota, suas dicas e sua evolução ao volante.",
+  "start_url": "/m",
+  "scope": "/m",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3F4F6",
+  "theme_color": "#6E1414",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/logo-mark.png", "sizes": "771x380", "type": "image/png", "purpose": "any" }
+  ]
+}
