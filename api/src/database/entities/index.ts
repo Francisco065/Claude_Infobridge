@@ -26,6 +26,10 @@ export { AcessoMotorista }         from './acesso-motorista.entity';
 export { JustificativaEvento }     from './justificativa-evento.entity';
 export { MetaMotorista }           from './meta-motorista.entity';
 export { ConfigAppMotorista }      from './config-app-motorista.entity';
+export { GrupoMeta }               from './grupo-meta.entity';
+export { GrupoMetaRegra }          from './grupo-meta-regra.entity';
+export { GrupoMetaMotorista }      from './grupo-meta-motorista.entity';
+export { FechamentoMeta }          from './fechamento-meta.entity';
 
 // ── Lista para TypeOrmModule.forFeature() ─────────────────────────
 import { Tenant }                  from './tenant.entity';
@@ -44,6 +48,10 @@ import { AcessoMotorista }         from './acesso-motorista.entity';
 import { JustificativaEvento }     from './justificativa-evento.entity';
 import { MetaMotorista }           from './meta-motorista.entity';
 import { ConfigAppMotorista }      from './config-app-motorista.entity';
+import { GrupoMeta }               from './grupo-meta.entity';
+import { GrupoMetaRegra }          from './grupo-meta-regra.entity';
+import { GrupoMetaMotorista }      from './grupo-meta-motorista.entity';
+import { FechamentoMeta }          from './fechamento-meta.entity';
 
 export const ALL_ENTITIES = [
   Tenant,
@@ -63,4 +71,9 @@ export const ALL_ENTITIES = [
   JustificativaEvento,
   MetaMotorista,
   ConfigAppMotorista,
+  // Grupos de meta e bônus do app do motorista
+  GrupoMeta,
+  GrupoMetaRegra,
+  GrupoMetaMotorista,
+  FechamentoMeta,
 ];

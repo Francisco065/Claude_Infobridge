@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
+import { MetasBonusService } from './metas-bonus.service';
 import { DataSource } from 'typeorm';
 import { MotoristaLogado } from './motorista.guard';
 
@@ -34,7 +35,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Tudo o que o motorista vê no app, sempre restrito a ele mesmo. */
 @Injectable()
 export class MotoristaPainelService {
-  constructor(@InjectDataSource() private readonly db: DataSource) {}
+  constructor(
+    @InjectDataSource() private readonly db: DataSource,
+    private readonly metasBonus: MetasBonusService,
+  ) {}
 
   // ── Resumo (contrato: ResumoMotorista, infobridge/src/lib/motoristaApp.ts) ──
   async resumo(eu: MotoristaLogado, mesPedido?: string) {
@@ -46,7 +50,7 @@ export class MotoristaPainelService {
     const mes = mesPedido && meses.includes(mesPedido) ? mesPedido : meses[0];
     const mesAnterior = somaMes(mes, -1);
 
-    const [atual, historico, notasMes, notaGerada, meta, config, eventos, rankingAnterior] = await Promise.all([
+    const [atual, historico, notasMes, notaGerada, meta, config, eventos, rankingAnterior, bonus] = await Promise.all([
       this.indicadorMes(eu, mes),
       this.historico(eu, mes),
       this.notasDoGrupo(eu, mes),
@@ -55,6 +59,7 @@ export class MotoristaPainelService {
       this.esconderNomes(eu),
       this.eventos(eu),
       this.notasDoGrupo(eu, mesAnterior),
+      this.metasBonus.doMotorista(eu.tenantId, eu.motoristaId, eu.empresaId, mes),
     ]);
     if (!atual) throw new NotFoundException('Ainda não há nota para este mês.');
 
@@ -89,7 +94,23 @@ export class MotoristaPainelService {
       dicas,
       feedbackLido: notaGerada ? !!notaGerada.visualizado : true,
       eventos,
-      meta: meta ? { titulo: 'Nota do mês', alvo: Number(meta.alvo), atual: nota, unidade: 'pontos', definidaPor: meta.definidaPor } : null,
+      meta: meta
+        ? { titulo: 'Nota do mês', alvo: Number(meta.alvo), atual: nota, unidade: 'pontos', definidaPor: meta.definidaPor }
+        : bonus
+          ? { titulo: 'Nota do mês', alvo: bonus.notaAlvo, atual: nota, unidade: 'pontos', definidaPor: `grupo ${bonus.grupo}` }
+          : null,
+      // Bônus do grupo de meta: só o próprio motorista vê (nunca entra no ranking).
+      bonus: bonus
+        ? {
+            grupo: bonus.grupo,
+            kmMinimo: bonus.kmMinimo, km: bonus.km,
+            notaAlvo: bonus.notaAlvo, nota: bonus.nota,
+            notaMinima: bonus.notaMinima, percentualMinimo: bonus.percentualMinimo,
+            valorBonus: bonus.valorBonus, percentual: bonus.percentual, valorEstimado: bonus.valor,
+            faltaKm: bonus.faltaKm, faltaPontos: bonus.faltaPontos,
+            parcial: bonus.parcial, fechado: bonus.fechado,
+          }
+        : null,
       selos: this.selos({
         nota, notaMesAnterior, eventos,
         motoristaDoMes: primeiroMesAnterior?.motoristaId === eu.motoristaId,

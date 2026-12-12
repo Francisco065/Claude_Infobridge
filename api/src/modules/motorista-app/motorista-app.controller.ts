@@ -1,5 +1,5 @@
 import {
-  Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards,
+  BadRequestException, Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public, Roles, TenantId, UserId, EmpresaScope } from '../../common/decorators/decorators';
@@ -8,10 +8,18 @@ import { MotoristaGuard, MotoristaAtual, MotoristaLogado } from './motorista.gua
 import { MotoristaAcessoService } from './motorista-acesso.service';
 import { MotoristaPainelService } from './motorista-painel.service';
 import { MotoristaGestorService } from './motorista-gestor.service';
+import { MetasBonusService, RegraBonus } from './metas-bonus.service';
 import {
   AtivarConviteDto, LoginMotoristaDto, JustificarEventoDto, MesQueryDto,
   ConvidarMotoristaDto, ResponderJustificativaDto, FiltroJustificativasDto, DefinirMetaDto, ConfigAppDto,
+  RegraGrupoMetaDto, CriarGrupoMetaDto, EditarGrupoMetaDto, MembrosGrupoMetaDto, FecharMesDto,
 } from './motorista-app.dto';
+
+const mesAtual = () => new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }).slice(0, 7);
+const regra = (d: RegraGrupoMetaDto): RegraBonus => ({
+  kmMinimo: d.kmMinimo, notaAlvo: d.notaAlvo, notaMinima: d.notaMinima ?? null,
+  percentualMinimo: d.percentualMinimo ?? 50, valorBonus: d.valorBonus,
+});
 
 /**
  * Rotas do app do motorista (/m). Ficam fora do login do gestor (@Public)
@@ -75,6 +83,7 @@ export class MotoristaAppGestorController {
   constructor(
     private readonly acesso: MotoristaAcessoService,
     private readonly gestor: MotoristaGestorService,
+    private readonly bonus: MetasBonusService,
   ) {}
 
   @Get('acessos')
@@ -131,5 +140,64 @@ export class MotoristaAppGestorController {
   @ApiOperation({ summary: 'Salva as escolhas do app' })
   salvarConfig(@TenantId() t: string, @Body() dto: ConfigAppDto, @EmpresaScope() empresaId?: string) {
     return this.gestor.salvarConfig(t, dto.esconderNomes, empresaId);
+  }
+
+  // ── Grupos de meta e bônus ──
+
+  @Get('grupos-meta')
+  @ApiOperation({ summary: 'Grupos de meta em uso, com a regra deste mês e a já agendada' })
+  grupos(@TenantId() t: string, @EmpresaScope() empresaId?: string) {
+    return this.bonus.listarGrupos(t, empresaId);
+  }
+
+  @Post('grupos-meta')
+  @ApiOperation({ summary: 'Cria um grupo de meta (vale já neste mês)' })
+  criarGrupo(@TenantId() t: string, @UserId() u: string, @Body() dto: CriarGrupoMetaDto, @EmpresaScope() empresaId?: string) {
+    return this.bonus.criarGrupo(t, dto.nome, regra(dto), u, empresaId);
+  }
+
+  @Get('grupos-meta/motoristas')
+  @ApiOperation({ summary: 'Motoristas com frota, grupo atual e troca agendada' })
+  motoristasGrupos(@TenantId() t: string, @EmpresaScope() empresaId?: string) {
+    return this.bonus.motoristas(t, empresaId);
+  }
+
+  @Put('grupos-meta/membros')
+  @ApiOperation({ summary: 'Coloca ou tira motoristas de um grupo' })
+  membros(@TenantId() t: string, @UserId() u: string, @Body() dto: MembrosGrupoMetaDto, @EmpresaScope() empresaId?: string) {
+    return this.bonus.definirMembros(t, dto.motoristaIds, dto.grupoId ?? null, u, empresaId);
+  }
+
+  @Put('grupos-meta/:id')
+  @ApiOperation({ summary: 'Edita um grupo: o nome muda na hora, a regra vale a partir do mês seguinte' })
+  editarGrupo(@TenantId() t: string, @UserId() u: string, @Param('id', ParseUUIDPipe) id: string,
+              @Body() dto: EditarGrupoMetaDto, @EmpresaScope() empresaId?: string) {
+    return this.bonus.editarGrupo(t, id, dto.nome, regra(dto), u, empresaId);
+  }
+
+  @Delete('grupos-meta/:id')
+  @ApiOperation({ summary: 'Encerra o grupo no fim deste mês' })
+  encerrarGrupo(@TenantId() t: string, @Param('id', ParseUUIDPipe) id: string, @EmpresaScope() empresaId?: string) {
+    return this.bonus.encerrarGrupo(t, id, empresaId);
+  }
+
+  @Get('fechamento')
+  @ApiOperation({ summary: 'Bônus do mês por motorista (aprovado ou calculado agora)' })
+  fechamento(@TenantId() t: string, @Query() q: MesQueryDto, @EmpresaScope() empresaId?: string) {
+    return this.bonus.fechamento(t, q.mes ?? mesAtual(), empresaId);
+  }
+
+  @Post('fechamento')
+  @ApiOperation({ summary: 'Aprova o fechamento de um mês que já terminou (guarda os valores)' })
+  aprovarFechamento(@TenantId() t: string, @UserId() u: string, @Body() dto: FecharMesDto, @EmpresaScope() empresaId?: string) {
+    return this.bonus.aprovarFechamento(t, dto.mes, u, empresaId);
+  }
+
+  @Delete('fechamento/:mes')
+  @Roles(UsuarioPerfil.ADMIN)
+  @ApiOperation({ summary: 'Reabre um mês fechado (só administrador)' })
+  reabrirFechamento(@TenantId() t: string, @Param('mes') mes: string, @EmpresaScope() empresaId?: string) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) throw new BadRequestException('Mês inválido');
+    return this.bonus.reabrirFechamento(t, mes, empresaId);
   }
 }

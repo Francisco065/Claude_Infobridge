@@ -9,6 +9,7 @@ import { MotoristaGuard } from './motorista.guard';
 import { MotoristaAcessoService } from './motorista-acesso.service';
 import { MotoristaPainelService } from './motorista-painel.service';
 import { MotoristaGestorService } from './motorista-gestor.service';
+import { MetasBonusService } from './metas-bonus.service';
 import { MotoristaAppController, MotoristaAppGestorController } from './motorista-app.controller';
 
 /** App do motorista (/m): convite, PIN, nota e justificativas. Ver docs/APP_MOTORISTA.md. */
@@ -20,6 +21,6 @@ import { MotoristaAppController, MotoristaAppGestorController } from './motorist
     TypeOrmModule.forFeature([Motorista, AcessoMotorista]),
   ],
   controllers: [MotoristaAppController, MotoristaAppGestorController],
-  providers: [MotoristaTokenService, MotoristaGuard, MotoristaAcessoService, MotoristaPainelService, MotoristaGestorService],
+  providers: [MotoristaTokenService, MotoristaGuard, MotoristaAcessoService, MotoristaPainelService, MotoristaGestorService, MetasBonusService],
 })
 export class MotoristaAppModule {}
