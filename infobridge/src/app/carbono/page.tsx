@@ -46,10 +46,15 @@ type LinhaMotorista = {
   motoristaId: string; nome: string; placas: string[]; km: number; litros: number | null;
   kgCo2: number | null; gCo2PorKm: number | null; kmL: number | null; horasOcioso: number; kgCo2Ocioso: number | null;
 };
+type Compensacao = {
+  tCo2: number | null; arvores: number | null; creditos: number | null;
+  kgCo2PorArvore: number; anosArvore: number; fonteArvore: string; fonteArvoreUrl: string;
+  tCo2PorCredito: number; fonteCredito: string; fonteCreditoUrl: string;
+};
 type Dia = { dia: string; litros: number; kgCo2: number; kgCo2Acumulado: number };
 type RespostaCarbono = {
   mes: string | null; mesAnterior: string; parcial: boolean; mesesDisponiveis: string[];
-  fator: Fator; totais: Totais; veiculos: LinhaVeiculo[]; motoristas: LinhaMotorista[]; diario: Dia[];
+  fator: Fator; totais: Totais; compensacao?: Compensacao; veiculos: LinhaVeiculo[]; motoristas: LinhaMotorista[]; diario: Dia[];
 };
 
 // ── Helpers ───────────────────────────────────────────────────
@@ -231,6 +236,7 @@ export default function CarbonoPage() {
   const mesAtivo = dados?.mes ?? mesSel;
   const t = dados?.totais;
   const f = dados?.fator;
+  const comp = dados?.compensacao;
   const veiculos = dados?.veiculos ?? [];
   const motoristas = dados?.motoristas ?? [];
   const temDados = !!dados?.mes && (veiculos.length > 0 || (dados?.diario.length ?? 0) > 0);
@@ -280,6 +286,7 @@ export default function CarbonoPage() {
         .cb-cab { font-size: 10px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--c17); }
         .cb-num { font-family: ${MONO}; font-size: 13px; color: var(--c18); font-feature-settings: 'tnum'; }
         .cb-row:hover { background: var(--c105); }
+        .cb-comp { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
         @media (max-width: 1100px) {
           .cb-kpis { grid-template-columns: repeat(2, 1fr); }
           .cb-linha { grid-template-columns: 1fr 96px 78px 104px; }
@@ -288,6 +295,7 @@ export default function CarbonoPage() {
         }
         @media (max-width: 760px) {
           .cb-kpis { grid-template-columns: 1fr; }
+          .cb-comp { grid-template-columns: 1fr; }
           .cb-linha { grid-template-columns: 1fr 90px 90px; }
           .cb-linha-m { grid-template-columns: 1fr 90px; }
           .cb-extra2 { display: none; }
@@ -405,6 +413,32 @@ export default function CarbonoPage() {
                   <GraficoDiario dias={dados.diario} />
                   <p style={{ fontSize: 11, color: "var(--c17)", margin: "6px 0 0" }}>
                     Conta todas as leituras do dia, inclusive veículos sem motorista vinculado. Por isso o acumulado pode diferir um pouco do total do mês.
+                  </p>
+                </div>
+              )}
+
+              {/* Compensação: quanto plantar ou comprar para equilibrar o CO₂ do mês */}
+              {comp && comp.arvores != null && comp.creditos != null && (
+                <div style={{ background: "var(--c12)", border: "1px solid var(--c15)", borderRadius: 14, padding: 16, boxShadow: "0 1px 3px var(--c48)" }}>
+                  <TituloSecao icone="ti-plant-2">
+                    Para compensar o CO₂ de {mesLabel(mesAtivo)}{dados.parcial ? " (até agora)" : ""}
+                  </TituloSecao>
+                  <div className="cb-comp">
+                    <Cartao icone="ti-trees" cor={VERDE} tint={TINT.verde}
+                      valor={`${fmt(comp.arvores)} ${comp.arvores === 1 ? "árvore" : "árvores"}`}
+                      rotulo="Nativas da Mata Atlântica, plantadas em área de restauração"
+                      detalhe={<>Retiram juntas cerca de {fmt(comp.tCo2, 2)} t de CO₂ em {comp.anosArvore} anos, pela média de {fmt(comp.kgCo2PorArvore, 0)} kg por árvore.
+                        A árvore tira o CO₂ aos poucos, não no mês do plantio.</>} />
+                    <Cartao icone="ti-certificate" cor={AZUL} tint={TINT.azul}
+                      valor={`${fmt(comp.creditos)} ${comp.creditos === 1 ? "crédito" : "créditos"} de carbono`}
+                      rotulo={`Cada crédito vale ${fmt(comp.tCo2PorCredito)} t de CO₂e`}
+                      detalhe={<>Vêm de projetos certificados de redução ou remoção de CO₂, como reflorestamento ou energia renovável.
+                        O preço varia por projeto e por data, por isso não mostramos valor.</>} />
+                  </div>
+                  <p style={{ fontSize: 12, color: "var(--c10)", margin: "10px 2px 0", lineHeight: 1.55 }}>
+                    É uma estimativa. Compensar não apaga a emissão: o que mais reduz o CO₂ da frota é gastar menos diesel, com km/L melhor e menos tempo de motor ligado parado.
+                    Fontes: <a href={comp.fonteArvoreUrl} target="_blank" rel="noopener noreferrer" style={{ color: AZUL }}>{comp.fonteArvore}</a>;{" "}
+                    <a href={comp.fonteCreditoUrl} target="_blank" rel="noopener noreferrer" style={{ color: AZUL }}>{comp.fonteCredito}</a>.
                   </p>
                 </div>
               )}
