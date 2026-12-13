@@ -28,6 +28,29 @@ export const FATOR_CO2 = {
 export const KG_CO2_POR_LITRO_DIESEL_A = +(FATOR_CO2.kgCo2PorKgDieselA * FATOR_CO2.densidadeKgL).toFixed(3); // 2,603
 export const KG_CO2_POR_LITRO = +(KG_CO2_POR_LITRO_DIESEL_A * (1 - FATOR_CO2.percBiodiesel / 100)).toFixed(3); // 2,213
 
+/**
+ * Compensação: quanto plantar ou comprar para equilibrar o CO₂ do período.
+ * É uma estimativa e não apaga a emissão.
+ *
+ * Árvores: estudo do Instituto Totum e da ESALQ/USP com a Fundação SOS Mata
+ * Atlântica (2013), 2.496 árvores de 128 espécies nativas em restauração de
+ * Mata Atlântica (SP e RJ): cada árvore retira em média 163,14 kg de CO₂e nos
+ * primeiros 20 anos. A absorção é lenta (20 anos) e varia com espécie, solo e
+ * clima; o próprio estudo é uma projeção a partir de plantios de 3 a 11 anos.
+ *
+ * Créditos: pela Lei 15.042/2024 (SBCE), art. 2º, um crédito de carbono e um
+ * CRVE representam 1 tCO₂e. Sem preço: varia por projeto e por data.
+ */
+export const COMPENSACAO = {
+  kgCo2PorArvore: 163.14,
+  anosArvore: 20,
+  fonteArvore: 'Instituto Totum e ESALQ/USP com a Fundação SOS Mata Atlântica (2013), restauração de Mata Atlântica',
+  fonteArvoreUrl: 'https://www.sosma.org.br/noticias/cada-arvore-da-mata-atlantica-chega-a-retirar-163-kg-de-gas-carbonico-da-atmosfera/',
+  tCo2PorCredito: 1,
+  fonteCredito: 'Lei 15.042/2024 (Sistema Brasileiro de Comércio de Emissões), art. 2º',
+  fonteCreditoUrl: 'https://www.planalto.gov.br/ccivil_03/_Ato2023-2026/2024/Lei/L15042.htm',
+};
+
 // Leituras com motor ligado e parado só contam para medir litros/hora se o
 // intervalo entre elas for curto e o salto do contador for plausível.
 const DT_MAX_OCIOSO_S = 600;
@@ -210,9 +233,28 @@ export function montarCarbono(
       veiculosComTaxaOcioso: veiculos.filter((v) => v.litrosPorHoraParado != null).length,
       veiculosSemConsumo: veiculos.filter((v) => v.litros == null).map((v) => v.placa),
     },
+    compensacao: compensacaoDe(kg(litrosTotal)),
     veiculos,
     motoristas,
     diario: serie,
+  };
+}
+
+/** Árvores e créditos que equilibrariam esse CO₂ (arredondados para cima). */
+export function compensacaoDe(kgCo2: number | null) {
+  const base = {
+    kgCo2PorArvore: COMPENSACAO.kgCo2PorArvore, anosArvore: COMPENSACAO.anosArvore,
+    fonteArvore: COMPENSACAO.fonteArvore, fonteArvoreUrl: COMPENSACAO.fonteArvoreUrl,
+    tCo2PorCredito: COMPENSACAO.tCo2PorCredito,
+    fonteCredito: COMPENSACAO.fonteCredito, fonteCreditoUrl: COMPENSACAO.fonteCreditoUrl,
+  };
+  if (kgCo2 == null || kgCo2 <= 0) return { ...base, tCo2: null, arvores: null, creditos: null };
+  const t = kgCo2 / 1000;
+  return {
+    ...base,
+    tCo2: r2(t),
+    arvores: Math.ceil(kgCo2 / COMPENSACAO.kgCo2PorArvore),
+    creditos: Math.ceil(t / COMPENSACAO.tCo2PorCredito - 1e-9),
   };
 }
 
