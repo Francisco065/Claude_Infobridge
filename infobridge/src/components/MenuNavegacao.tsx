@@ -7,7 +7,7 @@ const VINHO = "var(--c2)";
 const AZUL = "var(--c4)";
 const SANS = "'IBM Plex Sans', system-ui, sans-serif";
 
-type Chave = "cadastros" | "empresas" | "usuarios" | "mapa-ao-vivo" | "info-analise" | "performance" | "ranking" | "app-motorista";
+type Chave = "cadastros" | "empresas" | "usuarios" | "mapa-ao-vivo" | "info-analise" | "performance" | "ranking" | "carbono" | "app-motorista";
 
 const pill = (ativo: boolean): React.CSSProperties => ({
   display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13,
@@ -23,7 +23,7 @@ const itemDrop: React.CSSProperties = {
 
 /**
  * Menu de navegação padrão — mesma ordem e estilo em todas as telas:
- * Cadastros (dropdown) · Empresas · Usuários · Mapa ao vivo · Info Análise · Performance · Ranking · App do motorista.
+ * Cadastros (dropdown) · Empresas · Usuários · Mapa ao vivo · Info Análise · Performance · Ranking · Carbono · App do motorista.
  * Cada item só aparece conforme a permissão do usuário; o item atual fica destacado.
  */
 export default function MenuNavegacao({ atual }: { atual: Chave }) {
@@ -83,7 +83,10 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
       {/* 7. Ranking */}
       {podeAcessar("ranking") && <Item chave="ranking" href="/ranking" icone="ti-trophy" label="Ranking" />}
 
-      {/* 8. App do motorista (convites, justificativas e metas) */}
+      {/* 8. Carbono (CO₂ a partir do diesel consumido) — mesma permissão da Info Análise */}
+      {podeAcessar("info-analise") && <Item chave="carbono" href="/carbono" icone="ti-leaf" label="Carbono" />}
+
+      {/* 9. App do motorista (convites, justificativas e metas) */}
       {podeAcessar("app-motorista") && <Item chave="app-motorista" href="/app-motorista" icone="ti-device-mobile" label="App do motorista" />}
     </nav>
   );
