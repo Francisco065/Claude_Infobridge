@@ -5,6 +5,7 @@ import {
   apiFetch, salvarSessao, carregarSessao, limparSessao, podeAcessar, primeiraTelaPermitida,
 } from "@/lib/api";
 import LoginForm from "@/components/LoginForm";
+import TelaCarregando from "@/components/TelaCarregando";
 import SemAcesso from "@/components/SemAcesso";
 import BotaoTrocarSenha from "@/components/BotaoTrocarSenha";
 import SeletorTema from "@/components/SeletorTema";
@@ -107,6 +108,8 @@ function useLeaflet() {
 
 export default function PerformancePage() {
   const [token, setToken] = useState<string | null>(null);
+  // Começa falso: até ler a sessão salva, mostra o carregamento (não o login).
+  const [sessaoConferida, setSessaoConferida] = useState(false);
   const [nomeUsuario, setNomeUsuario] = useState("");
   const [veiculos, setVeiculos] = useState<Veiculo[]>([]);
   const [diario, setDiario] = useState<Record<string, Dia[]>>({});
@@ -196,6 +199,7 @@ export default function PerformancePage() {
     const s = carregarSessao();
     if (s?.token) { setToken(s.token); setNomeUsuario(s.nome); if (podeAcessar("info-analise")) carregarBase(s.token); }
     else setCarregando(false);
+    setSessaoConferida(true);
   }, [carregarBase]);
   useEffect(() => { if (token && podeAcessar("info-analise")) carregarDiario(token); }, [token, carregarDiario]);
 
@@ -430,6 +434,8 @@ export default function PerformancePage() {
     const t = setTimeout(() => mapRef.current?.invalidateSize(), 100);
     return () => clearTimeout(t);
   }, [desenharMapa, mapType, leafletPronto, carregando]);
+
+  if (!sessaoConferida) return <TelaCarregando />;
 
   if (!token) return <LoginForm onLogin={handleLogin} />;
   if (!podeAcessar("info-analise")) return <SemAcesso destino={primeiraTelaPermitida()} />;

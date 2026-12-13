@@ -19,6 +19,7 @@ import {
   ehGestorOuAdmin,
 } from "@/lib/api";
 import LoginForm from "@/components/LoginForm";
+import TelaCarregando from "@/components/TelaCarregando";
 import BotaoTrocarSenha from "@/components/BotaoTrocarSenha";
 import SeletorTema from "@/components/SeletorTema";
 import LogoInfobridge from "@/components/LogoInfobridge";
@@ -524,6 +525,8 @@ function AbaMetas({ token, acessos, avisar }: { token: string; acessos: Acesso[]
 // ── Página ────────────────────────────────────────────────────
 export default function AppMotoristaGestorPage() {
   const [token, setToken] = useState<string | null>(null);
+  // Começa falso: até ler a sessão salva, mostra o carregamento (não o login).
+  const [sessaoConferida, setSessaoConferida] = useState(false);
   const [nomeUsuario, setNomeUsuario] = useState("");
   const [aba, setAba] = useState<Aba>("acessos");
   const [acessos, setAcessos] = useState<Acesso[]>([]);
@@ -562,6 +565,7 @@ export default function AppMotoristaGestorPage() {
     }
     const p = new URLSearchParams(window.location.search).get("aba");
     if (p === "justificativas" || p === "grupos" || p === "fechamento" || p === "metas") setAba(p);
+    setSessaoConferida(true);
   }, [iniciar]);
 
   function handleLogin(tk: string, nome: string) {
@@ -569,6 +573,8 @@ export default function AppMotoristaGestorPage() {
     setToken(tk); setNomeUsuario(nome);
     if (ehGestorOuAdmin()) iniciar(tk);
   }
+
+  if (!sessaoConferida) return <TelaCarregando />;
 
   if (!token) return <LoginForm onLogin={handleLogin} />;
 

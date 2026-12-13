@@ -6,6 +6,7 @@ import {
   permissoesDaSessao, podeAcessar, ehGestorOuAdmin, ehAdminTotal, TELAS,
 } from "@/lib/api";
 import LoginForm from "@/components/LoginForm";
+import TelaCarregando from "@/components/TelaCarregando";
 import BotaoTrocarSenha from "@/components/BotaoTrocarSenha";
 import SeletorTema from "@/components/SeletorTema";
 import LogoInfobridge from "@/components/LogoInfobridge";
@@ -178,6 +179,8 @@ function FormUsuario({ inicial, onSalvar, onCancelar, salvando, modoEdicao, empr
 // ── Página ────────────────────────────────────────────────────
 export default function UsuariosPage() {
   const [token, setToken] = useState<string | null>(null);
+  // Começa falso: até ler a sessão salva, mostra o carregamento (não o login).
+  const [sessaoConferida, setSessaoConferida] = useState(false);
   const [nomeUsuario, setNomeUsuario] = useState("");
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [carregando, setCarregando] = useState(false);
@@ -227,6 +230,7 @@ export default function UsuariosPage() {
       setNomeUsuario(sessao.nome);
       if (podeAcessar("usuarios")) carregar(sessao.token);
     }
+    setSessaoConferida(true);
   }, [carregar]);
 
   function handleLogin(tk: string, nome: string) {
@@ -267,6 +271,8 @@ export default function UsuariosPage() {
       await carregar(token);
     } catch (e: any) { setErro(e?.message ?? "Erro ao alterar status"); }
   }
+
+  if (!sessaoConferida) return <TelaCarregando />;
 
   if (!token) return <LoginForm onLogin={handleLogin} />;
 

@@ -5,6 +5,7 @@ import {
   apiFetch, salvarSessao, carregarSessao, limparSessao, podeAcessar, primeiraTelaPermitida, ehAdminTotal,
 } from "@/lib/api";
 import LoginForm from "@/components/LoginForm";
+import TelaCarregando from "@/components/TelaCarregando";
 import SemAcesso from "@/components/SemAcesso";
 import BotaoTrocarSenha from "@/components/BotaoTrocarSenha";
 import SeletorTema from "@/components/SeletorTema";
@@ -234,6 +235,8 @@ function CartaoPodio({ linha, pos, ordem }: { linha: LinhaRanking; pos: number; 
 // ── Página ────────────────────────────────────────────────────
 export default function RankingPage() {
   const [token, setToken] = useState<string | null>(null);
+  // Começa falso: até ler a sessão salva, mostra o carregamento (não o login).
+  const [sessaoConferida, setSessaoConferida] = useState(false);
   const [nomeUsuario, setNomeUsuario] = useState("");
   const [dados, setDados] = useState<RespostaRanking | null>(null);
   const [mesSel, setMesSel] = useState("");
@@ -271,6 +274,7 @@ export default function RankingPage() {
       setNomeUsuario(sessao.nome);
       buscar(sessao.token, "", "");
     }
+    setSessaoConferida(true);
   }, [buscar]);
 
   // Filtro por empresa: só para quem enxerga todas as empresas (admin Infobridge).
@@ -286,6 +290,8 @@ export default function RankingPage() {
     setToken(tk); setNomeUsuario(nome);
     buscar(tk, "", "");
   }
+
+  if (!sessaoConferida) return <TelaCarregando />;
 
   if (!token) return <LoginForm onLogin={handleLogin} />;
   if (!podeAcessar("info-analise")) return <SemAcesso destino={primeiraTelaPermitida()} />;

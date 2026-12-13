@@ -19,9 +19,28 @@ export function carregarSessao(): SessaoSalva | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(AUTH_KEY);
-    return raw ? (JSON.parse(raw) as SessaoSalva) : null;
+    if (!raw) return null;
+    const s = JSON.parse(raw) as SessaoSalva;
+    // Token vencido: descarta já aqui, para a página ir direto ao login em vez
+    // de abrir o painel, levar 401 e recarregar.
+    if (tokenVencido(s?.token)) {
+      window.localStorage.removeItem(AUTH_KEY);
+      return null;
+    }
+    return s;
   } catch {
     return null;
+  }
+}
+
+function tokenVencido(token?: string): boolean {
+  if (!token) return true;
+  try {
+    const b64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const p = JSON.parse(window.atob(b64));
+    return typeof p.exp === "number" && p.exp * 1000 <= Date.now();
+  } catch {
+    return false; // formato inesperado: deixa o backend decidir
   }
 }
 

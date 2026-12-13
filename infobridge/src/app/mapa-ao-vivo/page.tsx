@@ -6,6 +6,7 @@ import {
   salvarSessao, carregarSessao, limparSessao,
 } from "@/lib/api";
 import LoginForm from "@/components/LoginForm";
+import TelaCarregando from "@/components/TelaCarregando";
 import BotaoTrocarSenha from "@/components/BotaoTrocarSenha";
 import SeletorTema from "@/components/SeletorTema";
 import SemAcesso from "@/components/SemAcesso";
@@ -166,6 +167,8 @@ function useLeaflet() {
 // ── Página principal ──────────────────────────────────────────
 export default function MapaAoVivoPage() {
   const [token, setToken] = useState<string | null>(null);
+  // Começa falso: até ler a sessão salva, mostra o carregamento (não o login).
+  const [sessaoConferida, setSessaoConferida] = useState(false);
   const [nomeUsuario, setNomeUsuario] = useState("");
   const [veiculos, setVeiculos] = useState<VeiculoNorm[]>([]);
   const [carregando, setCarregando] = useState(false);
@@ -220,6 +223,7 @@ export default function MapaAoVivoPage() {
     if (sessao?.token) {
       setToken(sessao.token); setNomeUsuario(sessao.nome); carregar(sessao.token);
     }
+    setSessaoConferida(true);
   }, [carregar]);
 
   // Atualização automática a cada 5 minutos + relógio do "atualizado há".
@@ -335,6 +339,8 @@ export default function MapaAoVivoPage() {
   };
   const toggleTodos = () => setSel(() => Object.fromEntries(veiculos.map((v) => [v.id, !allOn])));
   const limparSelecao = () => setSel(() => Object.fromEntries(veiculos.map((v) => [v.id, false])));
+
+  if (!sessaoConferida) return <TelaCarregando />;
 
   if (!token) return <LoginForm onLogin={handleLogin} />;
   if (!podeAcessar("mapa-ao-vivo")) return <SemAcesso destino={primeiraTelaPermitida()} />;

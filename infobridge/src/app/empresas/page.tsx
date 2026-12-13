@@ -8,6 +8,7 @@ import {
   EMPRESA_TIPOS, type Empresa, type ResponsavelEmpresa,
 } from "@/lib/api";
 import LoginForm from "@/components/LoginForm";
+import TelaCarregando from "@/components/TelaCarregando";
 import BotaoTrocarSenha from "@/components/BotaoTrocarSenha";
 import SeletorTema from "@/components/SeletorTema";
 import LogoInfobridge from "@/components/LogoInfobridge";
@@ -279,6 +280,8 @@ function ModalEmpresa({
 // ── Página ────────────────────────────────────────────────────
 export default function EmpresasPage() {
   const [token, setToken] = useState<string | null>(null);
+  // Começa falso: até ler a sessão salva, mostra o carregamento (não o login).
+  const [sessaoConferida, setSessaoConferida] = useState(false);
   const [nomeUsuario, setNomeUsuario] = useState("");
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [veiculos, setVeiculos] = useState<Veiculo[]>([]);
@@ -316,6 +319,7 @@ export default function EmpresasPage() {
       setNomeUsuario(sessao.nome);
       if (ehAdminTotal()) carregar(sessao.token);
     }
+    setSessaoConferida(true);
   }, [carregar]);
 
   function handleLogin(tk: string, nome: string) {
@@ -369,6 +373,8 @@ export default function EmpresasPage() {
       await carregar(token);
     } catch (err: any) { setErro(err?.message ?? "Erro ao desativar empresa"); }
   }
+
+  if (!sessaoConferida) return <TelaCarregando />;
 
   if (!token) return <LoginForm onLogin={handleLogin} />;
 

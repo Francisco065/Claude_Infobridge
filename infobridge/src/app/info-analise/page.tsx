@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { apiFetch, salvarSessao, carregarSessao, limparSessao, podeAcessar, primeiraTelaPermitida, ehGestorOuAdmin, ehAdminTotal } from "@/lib/api";
 import SemAcesso from "@/components/SemAcesso";
 import LoginForm from "@/components/LoginForm";
+import TelaCarregando from "@/components/TelaCarregando";
 import BotaoTrocarSenha from "@/components/BotaoTrocarSenha";
 import SeletorTema from "@/components/SeletorTema";
 import LogoInfobridge from "@/components/LogoInfobridge";
@@ -338,6 +339,8 @@ function TituloSecao({ children, icone }: { children: React.ReactNode; icone?: s
 // ── Página principal ──────────────────────────────────────────
 export default function InfoAnalisePage() {
   const [token, setToken] = useState<string | null>(null);
+  // Começa falso: até ler a sessão salva, mostra o carregamento (não o login).
+  const [sessaoConferida, setSessaoConferida] = useState(false);
   const [nomeUsuario, setNomeUsuario] = useState("");
   const [indicadores, setIndicadores] = useState<any[]>([]);
   const [motoristaSel, setMotoristaSel] = useState("");   // id do motorista
@@ -409,6 +412,7 @@ export default function InfoAnalisePage() {
       buscarIndicadores(sessao.token);
       buscarFrota(sessao.token);
     }
+    setSessaoConferida(true);
   }, [buscarIndicadores, buscarFrota]);
 
   function handleLogin(tk: string, nome: string) {
@@ -417,6 +421,8 @@ export default function InfoAnalisePage() {
     buscarIndicadores(tk);
     buscarFrota(tk);
   }
+
+  if (!sessaoConferida) return <TelaCarregando />;
 
   if (!token) return <LoginForm onLogin={handleLogin} />;
   if (!podeAcessar("info-analise")) return <SemAcesso destino={primeiraTelaPermitida()} />;

@@ -6,6 +6,7 @@ import {
   salvarSessao, carregarSessao, limparSessao,
 } from "@/lib/api";
 import LoginForm from "@/components/LoginForm";
+import TelaCarregando from "@/components/TelaCarregando";
 import BotaoTrocarSenha from "@/components/BotaoTrocarSenha";
 import SeletorTema from "@/components/SeletorTema";
 import SemAcesso from "@/components/SemAcesso";
@@ -179,6 +180,8 @@ function ModalNovoMotorista({ onFechar, onCriar, salvando, empresas, exigeEmpres
 // ── Página principal ──────────────────────────────────────────
 export default function CadastrosPage() {
   const [token, setToken] = useState<string | null>(null);
+  // Começa falso: até ler a sessão salva, mostra o carregamento (não o login).
+  const [sessaoConferida, setSessaoConferida] = useState(false);
   const [nomeUsuario, setNomeUsuario] = useState("");
 
   const [motoristas, setMotoristas] = useState<Motorista[]>([]);
@@ -260,6 +263,7 @@ export default function CadastrosPage() {
       setNomeUsuario(sessao.nome);
       carregar(sessao.token);
     }
+    setSessaoConferida(true);
   }, [carregar]);
 
   // Fecha o menu com Esc
@@ -417,6 +421,8 @@ export default function CadastrosPage() {
       setOcupado(false);
     }
   }
+
+  if (!sessaoConferida) return <TelaCarregando />;
 
   if (!token) return <LoginForm onLogin={handleLogin} />;
   if (!podeAcessar("cadastros")) return <SemAcesso destino={primeiraTelaPermitida()} />;
