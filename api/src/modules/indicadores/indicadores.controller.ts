@@ -3,6 +3,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth }     from '@nestjs/swagger';
 import { JwtAuthGuard, RolesGuard, TelaGuard, RequerTela } from '../../common/guards/guards';
 import { TenantId, EmpresaScope }                   from '../../common/decorators/decorators';
 import { IndicadoresService }                       from './indicadores.service';
+import { CarbonoService }                           from './carbono.service';
 import { FiltroIndicadorDto, RankingFiltroDto, RankingMensalDto } from './indicadores.dto';
 
 @ApiTags('Indicadores')
@@ -10,7 +11,10 @@ import { FiltroIndicadorDto, RankingFiltroDto, RankingMensalDto } from './indica
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('indicadores')
 export class IndicadoresController {
-  constructor(private readonly indicadoresService: IndicadoresService) {}
+  constructor(
+    private readonly indicadoresService: IndicadoresService,
+    private readonly carbonoService: CarbonoService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'Lista indicadores de período com filtros' })
@@ -31,6 +35,12 @@ export class IndicadoresController {
   rankingMensal(@TenantId() tenantId: string, @Query() filtro: RankingMensalDto, @EmpresaScope() empresaId?: string) {
     // Usuário restrito a uma empresa sempre vê só a dele; quem enxerga todas pode filtrar.
     return this.indicadoresService.rankingMensal(tenantId, filtro.mes, empresaId ?? filtro.empresaId);
+  }
+
+  @Get('carbono')
+  @ApiOperation({ summary: 'CO₂ do mês: emitido (litros × fator do diesel), evitado pela melhora do km/L e pela marcha lenta, por veículo, motorista e dia' })
+  carbono(@TenantId() tenantId: string, @Query() filtro: RankingMensalDto, @EmpresaScope() empresaId?: string) {
+    return this.carbonoService.carbono(tenantId, filtro.mes, empresaId ?? filtro.empresaId);
   }
 
   @Get('resumo')
