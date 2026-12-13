@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { podeAcessar, ehAdminTotal, ehGestorOuAdmin } from "@/lib/api";
+import { podeAcessar, ehAdminTotal } from "@/lib/api";
 
 const VINHO = "var(--c2)";
 const AZUL = "var(--c4)";
@@ -69,7 +69,7 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
       {ehAdminTotal() && <Item chave="empresas" href="/empresas" icone="ti-building-warehouse" label="Empresas" />}
 
       {/* 3. Usuários */}
-      {ehGestorOuAdmin() && <Item chave="usuarios" href="/usuarios" icone="ti-users" label="Usuários" />}
+      {podeAcessar("usuarios") && <Item chave="usuarios" href="/usuarios" icone="ti-users" label="Usuários" />}
 
       {/* 4. Mapa ao vivo */}
       {podeAcessar("mapa-ao-vivo") && <Item chave="mapa-ao-vivo" href="/mapa-ao-vivo" icone="ti-map-2" label="Mapa ao vivo" />}
@@ -78,13 +78,13 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
       {podeAcessar("info-analise") && <Item chave="info-analise" href="/info-analise" icone="ti-chart-dots" label="Info Análise" />}
 
       {/* 6. Performance */}
-      {podeAcessar("info-analise") && <Item chave="performance" href="/performance" icone="ti-report-analytics" label="Performance" />}
+      {podeAcessar("performance") && <Item chave="performance" href="/performance" icone="ti-report-analytics" label="Performance" />}
 
       {/* 7. Ranking */}
-      {podeAcessar("info-analise") && <Item chave="ranking" href="/ranking" icone="ti-trophy" label="Ranking" />}
+      {podeAcessar("ranking") && <Item chave="ranking" href="/ranking" icone="ti-trophy" label="Ranking" />}
 
       {/* 8. App do motorista (convites, justificativas e metas) */}
-      {ehGestorOuAdmin() && <Item chave="app-motorista" href="/app-motorista" icone="ti-device-mobile" label="App do motorista" />}
+      {podeAcessar("app-motorista") && <Item chave="app-motorista" href="/app-motorista" icone="ti-device-mobile" label="App do motorista" />}
     </nav>
   );
 }

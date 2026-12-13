@@ -197,11 +197,11 @@ export default function PerformancePage() {
 
   useEffect(() => {
     const s = carregarSessao();
-    if (s?.token) { setToken(s.token); setNomeUsuario(s.nome); if (podeAcessar("info-analise")) carregarBase(s.token); }
+    if (s?.token) { setToken(s.token); setNomeUsuario(s.nome); if (podeAcessar("performance")) carregarBase(s.token); }
     else setCarregando(false);
     setSessaoConferida(true);
   }, [carregarBase]);
-  useEffect(() => { if (token && podeAcessar("info-analise")) carregarDiario(token); }, [token, carregarDiario]);
+  useEffect(() => { if (token && podeAcessar("performance")) carregarDiario(token); }, [token, carregarDiario]);
 
   // Zera todo estado por-tenant — sem isto, dados (placas, rotas, resumo) de
   // um usuário vazavam para o próximo login na mesma aba.
@@ -214,7 +214,7 @@ export default function PerformancePage() {
   function handleLogin(tk: string, nome: string) {
     limparDados();
     salvarSessao(tk, nome); setToken(tk); setNomeUsuario(nome);
-    if (podeAcessar("info-analise")) { carregarBase(tk); carregarDiario(tk); }
+    if (podeAcessar("performance")) { carregarBase(tk); carregarDiario(tk); }
   }
 
   // ── Dias do período (eixo X) ────────────────────────────────
@@ -349,7 +349,7 @@ export default function PerformancePage() {
   // Resumo OFICIAL do período (mesma fonte da Info Análise: indicador_periodo).
   // No modo veículo filtra pela placa; no modo frota soma todos os veículos.
   useEffect(() => {
-    if (!token || !podeAcessar("info-analise")) { setResumo(null); return; }
+    if (!token || !podeAcessar("performance")) { setResumo(null); return; }
     let vivo = true;
     setResumo(null); // não exibir resumo do escopo anterior enquanto carrega
     const placaQ = viewMode === "veiculo" && selectedPlate ? `&placa=${encodeURIComponent(selectedPlate)}` : "";
@@ -363,7 +363,7 @@ export default function PerformancePage() {
   // Se o motor parar (worker morto, credencial vencida), fica visível na hora
   // em vez de descobrirmos dias depois pelos gráficos vazios.
   useEffect(() => {
-    if (!token || !podeAcessar("info-analise")) { setStatusDados(null); return; }
+    if (!token || !podeAcessar("performance")) { setStatusDados(null); return; }
     let vivo = true;
     const buscar = () => apiFetch<StatusDados>("/performance/status", token)
       .then((s) => { if (vivo) setStatusDados(s ?? null); })
@@ -438,7 +438,7 @@ export default function PerformancePage() {
   if (!sessaoConferida) return <TelaCarregando />;
 
   if (!token) return <LoginForm onLogin={handleLogin} />;
-  if (!podeAcessar("info-analise")) return <SemAcesso destino={primeiraTelaPermitida()} />;
+  if (!podeAcessar("performance")) return <SemAcesso destino={primeiraTelaPermitida()} />;
 
   const maxKm = Math.max(1, ...porDia.map((d) => d.km));
   const maxFuel = Math.max(1, ...porDia.map((d) => d.fuelL ?? 0));

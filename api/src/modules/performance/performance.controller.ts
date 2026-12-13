@@ -24,7 +24,7 @@ function validarPeriodo(de: string, ate: string, maxDias = MAX_DIAS) {
 @ApiTags('Performance')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard, TelaGuard)
-@RequerTela('info-analise')
+@RequerTela('performance')
 @Controller('performance')
 export class PerformanceController {
   constructor(private readonly perf: PerformanceService) {}

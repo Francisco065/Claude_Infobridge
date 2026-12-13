@@ -6,7 +6,7 @@ Base: `POST/GET/PATCH/DELETE https://api.infobridge.com.br/api/v1/`
 |--------|----------------------------------|--------------------------------------------|
 | POST   | /auth/login                      | Login → access token + refresh token       |
 | POST   | /auth/refresh                    | Renovar access token via refresh token     |
-| POST   | /auth/solicitar-reset-senha      | Solicita e-mail de reset (sempre 204)      |
+| POST   | /auth/solicitar-reset-senha      | Registra pedido de senha nova (aparece na tela Usuários; sempre 204) |
 | POST   | /auth/confirmar-reset-senha      | Redefine senha com token do e-mail         |
 
 ## Usuário autenticado (qualquer perfil)
@@ -38,12 +38,15 @@ Prefixo: `/usuarios` — escopo do tenant do JWT
 
 | Método | Endpoint                             | Perfil mínimo | Descrição                        |
 |--------|--------------------------------------|---------------|----------------------------------|
-| GET    | /usuarios                            | gestor        | Lista usuários do tenant         |
-| GET    | /usuarios/:id                        | gestor        | Detalhe de usuário               |
-| POST   | /usuarios                            | admin         | Cria usuário com senha temporária|
-| PATCH  | /usuarios/:id                        | admin         | Atualiza nome, perfil ou status  |
-| PATCH  | /usuarios/:id/redefinir-senha        | admin         | Admin redefine senha de usuário  |
+| GET    | /usuarios                            | tela usuarios | Lista usuários do tenant (com pedidoSenhaEm e precisaTrocarSenha) |
+| GET    | /usuarios/:id                        | tela usuarios | Detalhe de usuário               |
+| POST   | /usuarios                            | tela usuarios | Cria usuário (sem dar perfil acima do próprio) |
+| PATCH  | /usuarios/:id                        | tela usuarios | Atualiza nome, perfil, telas ou status |
+| PATCH  | /usuarios/:id/redefinir-senha        | tela usuarios | Senha provisória (troca obrigatória no próximo login; não vale para a própria conta nem para perfil acima) |
 | DELETE | /usuarios/:id                        | admin         | Desativa usuário (soft delete)   |
+
+"Tela usuarios" = perfil operador ou acima com a tela Usuários liberada (admin e acesso geral sempre).
+Telas liberáveis e a regra de listas antigas: `src/common/permissoes.ts`.
 
 ---
 

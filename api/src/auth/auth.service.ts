@@ -115,12 +115,15 @@ export class AuthService {
     await this.db.getRepository(Usuario).update(userId, {
       senhaHash: await bcrypt.hash(dto.novaSenha, BCRYPT_ROUNDS),
       precisaTrocarSenha: false,
+      pedidoSenhaEm: null,
     });
   }
 
   // ── Reset de Senha ────────────────────────────────────────
   /**
-   * Registra o PEDIDO de redefinição. NÃO altera senha nenhuma.
+   * Registra o PEDIDO de redefinição (pedido_senha_em). NÃO altera senha nenhuma.
+   * O pedido aparece na tela de Usuários para quem gerencia usuários, que define
+   * uma senha provisória (troca obrigatória no próximo login).
    *
    * A implementação anterior gravava uma senha fixa conhecida no usuário a
    * partir de uma rota pública — qualquer pessoa que soubesse um e-mail
@@ -135,7 +138,9 @@ export class AuthService {
   async solicitarResetSenha(dto: SolicitarResetSenhaDto) {
     const u = await this.db.getRepository(Usuario).findOne({ where: { email: dto.email.toLowerCase(), ativo: true } });
     if (!u) return;
-    this.logger.log(`Pedido de redefinição de senha registrado: ${u.email} (requer ação de um administrador)`);
+    // Repetir o pedido não muda nada além do horário.
+    await this.db.getRepository(Usuario).update(u.id, { pedidoSenhaEm: new Date() });
+    this.logger.log(`Pedido de redefinição de senha registrado: ${u.email} (aparece na tela de Usuários)`);
   }
 
   async confirmarResetSenha(dto: ConfirmarResetSenhaDto) {

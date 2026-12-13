@@ -1,12 +1,14 @@
 import { Injectable, CanActivate, ExecutionContext, ForbiddenException, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { podeAcessarTela } from '../permissoes';
 
 export const TELA_KEY = 'telaRequerida';
 
 /**
  * Restringe o endpoint a usuários com acesso à TELA informada — a mesma regra
  * do podeAcessar() do frontend: admin e acessoTotal enxergam tudo; os demais
- * precisam da tela na lista `telas` do token. Fecha o buraco de o frontend
+ * precisam da tela na lista `telas` do token (com a regra de compatibilidade
+ * de listas antigas em common/permissoes.ts). Fecha o buraco de o frontend
  * esconder a tela mas a API continuar aberta a qualquer autenticado.
  *
  * @example
@@ -28,8 +30,7 @@ export class TelaGuard implements CanActivate {
 
     const { user } = context.switchToHttp().getRequest();
     if (!user) throw new ForbiddenException('Usuário não autenticado');
-    if (user.perfil === 'admin' || user.acessoTotal === true) return true;
-    if (Array.isArray(user.telas) && user.telas.includes(tela)) return true;
+    if (podeAcessarTela(user, tela)) return true;
 
     throw new ForbiddenException(`Acesso negado. Usuário não tem acesso à tela '${tela}'.`);
   }

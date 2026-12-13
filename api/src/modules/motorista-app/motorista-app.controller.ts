@@ -5,6 +5,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public, Roles, TenantId, UserId, EmpresaScope } from '../../common/decorators/decorators';
 import { UsuarioPerfil } from '../../database/entities/enums';
 import { MotoristaGuard, MotoristaAtual, MotoristaLogado } from './motorista.guard';
+import { TelaGuard, RequerTela } from '../../common/guards/guards';
 import { MotoristaAcessoService } from './motorista-acesso.service';
 import { MotoristaPainelService } from './motorista-painel.service';
 import { MotoristaGestorService } from './motorista-gestor.service';
@@ -77,7 +78,10 @@ export class MotoristaAppController {
 /** O que o gestor faz para o app do motorista (login normal do gestor). */
 @ApiTags('App do motorista: gestor')
 @ApiBearerAuth()
-@Roles(UsuarioPerfil.ADMIN, UsuarioPerfil.GESTOR)
+// Quem tem a tela "App do motorista" liberada (somente leitura fica de fora).
+@Roles(UsuarioPerfil.OPERADOR)
+@UseGuards(TelaGuard)
+@RequerTela('app-motorista')
 @Controller('motorista-app/gestor')
 export class MotoristaAppGestorController {
   constructor(

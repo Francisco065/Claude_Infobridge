@@ -12,6 +12,9 @@ import {
 } from '../../common/filters/http-exception.filter';
 import { PaginacaoDto, RespostaPaginadaDto } from '../../common/dto/paginacao.dto';
 import { CriarUsuarioDto, AtualizarUsuarioDto, RedefinirSenhaAdminDto } from './usuarios.dto';
+import { normalizarTelasParaSalvar, telasEfetivas } from '../../common/permissoes';
+
+const NIVEL: Record<string, number> = { admin: 4, gestor: 3, operador: 2, readonly: 1 };
 
 @Injectable()
 export class UsuariosService {
@@ -26,7 +29,7 @@ export class UsuariosService {
   async listar(tenantId: string, paginacao: PaginacaoDto): Promise<RespostaPaginadaDto<Omit<Usuario, 'senhaHash'>>> {
     const qb = this.repo(tenantId)
       .createQueryBuilder('u')
-      .select(['u.id', 'u.nome', 'u.email', 'u.perfil', 'u.ativo', 'u.ultimoLogin', 'u.criadoEm', 'u.acessoTotal', 'u.telas', 'u.empresaId'])
+      .select(['u.id', 'u.nome', 'u.email', 'u.perfil', 'u.ativo', 'u.ultimoLogin', 'u.criadoEm', 'u.acessoTotal', 'u.telas', 'u.empresaId', 'u.pedidoSenhaEm', 'u.precisaTrocarSenha'])
       .orderBy('u.nome', 'ASC');
 
     if (paginacao.busca) {
@@ -58,7 +61,10 @@ export class UsuariosService {
     return semSenha;
   }
 
-  /** Impede que um não-ADMIN crie/promova ADMIN ou conceda acesso total. */
+  /**
+   * Impede que um não-ADMIN crie/promova ADMIN, conceda acesso total ou dê um
+   * perfil acima do próprio (quem gerencia usuários pode ser gestor ou operador).
+   */
   private _barrarEscalonamento(dto: { perfil?: UsuarioPerfil; acessoTotal?: boolean }, solicitantePerfil?: string) {
     if (solicitantePerfil === UsuarioPerfil.ADMIN) return;
     if (dto.perfil === UsuarioPerfil.ADMIN) {
@@ -66,6 +72,20 @@ export class UsuariosService {
     }
     if (dto.acessoTotal === true) {
       throw new ForbiddenException('Apenas um administrador pode conceder acesso total.');
+    }
+    if (dto.perfil && (NIVEL[dto.perfil] ?? 0) > (NIVEL[solicitantePerfil ?? ''] ?? 0)) {
+      throw new ForbiddenException('Você não pode dar um perfil acima do seu.');
+    }
+  }
+
+  /** Ninguém mexe na conta de quem tem perfil acima do seu (admin só por admin). */
+  private _barrarAlvoAcima(alvo: Usuario, solicitantePerfil?: string) {
+    if (solicitantePerfil === UsuarioPerfil.ADMIN) return;
+    if (alvo.perfil === UsuarioPerfil.ADMIN) {
+      throw new ForbiddenException('Apenas um administrador pode alterar a conta de outro administrador.');
+    }
+    if ((NIVEL[alvo.perfil] ?? 0) > (NIVEL[solicitantePerfil ?? ''] ?? 0)) {
+      throw new ForbiddenException('Você não pode alterar a conta de quem tem perfil acima do seu.');
     }
   }
 
@@ -79,7 +99,7 @@ export class UsuariosService {
       nome: dto.nome, email: dto.email.toLowerCase(), senhaHash,
       perfil: dto.perfil ?? UsuarioPerfil.OPERADOR, ativo: true,
       acessoTotal: dto.acessoTotal ?? false,
-      telas: dto.acessoTotal ? [] : (dto.telas ?? []),
+      telas: dto.acessoTotal ? [] : normalizarTelasParaSalvar(dto.telas),
       empresaId: dto.empresaId ?? null,
     });
 
@@ -89,14 +109,28 @@ export class UsuariosService {
   }
 
   async atualizar(tenantId: string, id: string, dto: AtualizarUsuarioDto, solicitanteId: string, solicitantePerfil?: string) {
-    this._barrarEscalonamento(dto, solicitantePerfil);
     const usuario = await this.repo(tenantId).findById(id);
     if (!usuario) throw new UsuarioNaoEncontradoException(id);
+    // Só barra o que MUDA: o formulário reenvia perfil e acesso geral mesmo sem alteração.
+    this._barrarEscalonamento({
+      perfil: dto.perfil !== usuario.perfil ? dto.perfil : undefined,
+      acessoTotal: dto.acessoTotal === true && !usuario.acessoTotal ? true : undefined,
+    }, solicitantePerfil);
+    this._barrarAlvoAcima(usuario, solicitantePerfil);
     if (id === solicitanteId && dto.ativo === false) {
       throw new ForbiddenException('Você não pode desativar sua própria conta');
     }
     // Ninguém pode alterar o PRÓPRIO perfil ou acesso total (evita auto-promoção).
-    if (id === solicitanteId && (dto.perfil !== undefined || dto.acessoTotal !== undefined)) {
+    // Telas próprias só mudam se a lista for a mesma (o formulário reenvia o que já tem).
+    const mudaPropriasTelas = id === solicitanteId && dto.telas !== undefined && solicitantePerfil !== UsuarioPerfil.ADMIN
+      && !usuario.acessoTotal
+      && JSON.stringify(telasEfetivas(usuario.perfil, normalizarTelasParaSalvar(dto.telas)).sort())
+        !== JSON.stringify(telasEfetivas(usuario.perfil, usuario.telas).sort());
+    if (id === solicitanteId && (
+      (dto.perfil !== undefined && dto.perfil !== usuario.perfil) ||
+      (dto.acessoTotal !== undefined && dto.acessoTotal !== usuario.acessoTotal) ||
+      mudaPropriasTelas
+    )) {
       throw new ForbiddenException('Você não pode alterar o próprio perfil ou nível de acesso.');
     }
 
@@ -114,21 +148,32 @@ export class UsuariosService {
       perfil: dto.perfil ?? usuario.perfil,
       ativo: dto.ativo ?? usuario.ativo,
       acessoTotal,
-      telas: acessoTotal ? [] : (dto.telas ?? usuario.telas ?? []),
+      // Lista nova (vinda da tela de Usuários) ganha a marca da versão atual;
+      // sem lista no pedido, mantém a gravada como está (antiga continua antiga).
+      telas: acessoTotal ? [] : (dto.telas !== undefined ? normalizarTelasParaSalvar(dto.telas) : (usuario.telas ?? [])),
       empresaId: dto.empresaId !== undefined ? dto.empresaId : usuario.empresaId,
     });
     return this.buscarPorId(tenantId, id);
   }
 
-  async redefinirSenha(tenantId: string, id: string, dto: RedefinirSenhaAdminDto) {
+  /**
+   * Senha provisória definida por quem gerencia usuários. O usuário é obrigado a
+   * trocar no próximo login, e o pedido de "Esqueci minha senha" é dado por atendido.
+   */
+  async redefinirSenha(tenantId: string, id: string, dto: RedefinirSenhaAdminDto, solicitanteId: string, solicitantePerfil?: string) {
+    if (id === solicitanteId) {
+      throw new ForbiddenException('Para trocar a sua própria senha, use o botão de chave no topo da tela.');
+    }
     const usuario = await this.repo(tenantId).findById(id);
     if (!usuario) throw new UsuarioNaoEncontradoException(id);
+    this._barrarAlvoAcima(usuario, solicitantePerfil);
     const senhaHash = await bcrypt.hash(dto.novaSenha, 12);
-    // Força a troca no próximo login — a senha definida pelo admin é provisória.
-    await this.repo(tenantId).update(id, { senhaHash, precisaTrocarSenha: true } as any);
+    await this.repo(tenantId).update(id, { senhaHash, precisaTrocarSenha: true, pedidoSenhaEm: null } as any);
+    this.logger.log(`Senha provisória definida para ${usuario.email} por ${solicitanteId} [tenant: ${tenantId}]`);
   }
 
   async desativar(tenantId: string, id: string, solicitanteId: string) {
+    // Rota restrita a ADMIN no controller.
     if (id === solicitanteId) throw new ForbiddenException('Você não pode desativar sua própria conta');
     const usuario = await this.repo(tenantId).findById(id);
     if (!usuario) throw new UsuarioNaoEncontradoException(id);

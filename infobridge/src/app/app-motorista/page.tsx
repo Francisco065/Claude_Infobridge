@@ -16,7 +16,7 @@
 import { useState, useEffect, useCallback } from "react";
 import {
   apiFetch, apiPost, apiPatch, apiPut, apiDelete, salvarSessao, carregarSessao, limparSessao,
-  ehGestorOuAdmin,
+  podeAcessar,
 } from "@/lib/api";
 import LoginForm from "@/components/LoginForm";
 import TelaCarregando from "@/components/TelaCarregando";
@@ -561,7 +561,7 @@ export default function AppMotoristaGestorPage() {
     const s = carregarSessao();
     if (s?.token) {
       setToken(s.token); setNomeUsuario(s.nome);
-      if (ehGestorOuAdmin()) iniciar(s.token);
+      if (podeAcessar("app-motorista")) iniciar(s.token);
     }
     const p = new URLSearchParams(window.location.search).get("aba");
     if (p === "justificativas" || p === "grupos" || p === "fechamento" || p === "metas") setAba(p);
@@ -571,20 +571,20 @@ export default function AppMotoristaGestorPage() {
   function handleLogin(tk: string, nome: string) {
     salvarSessao(tk, nome);
     setToken(tk); setNomeUsuario(nome);
-    if (ehGestorOuAdmin()) iniciar(tk);
+    if (podeAcessar("app-motorista")) iniciar(tk);
   }
 
   if (!sessaoConferida) return <TelaCarregando />;
 
   if (!token) return <LoginForm onLogin={handleLogin} />;
 
-  if (!ehGestorOuAdmin()) {
+  if (!podeAcessar("app-motorista")) {
     return (
       <div style={{ minHeight: "100vh", background: "var(--c33)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: SANS, padding: 24 }}>
         <div style={{ background: "var(--c12)", border: "1px solid var(--c13)", borderRadius: 16, padding: 32, maxWidth: 420, textAlign: "center", boxShadow: "0 12px 40px var(--c34)" }}>
           <i className="ti ti-lock" aria-hidden="true" style={{ fontSize: 32, color: VINHO }} />
           <h1 style={{ fontSize: 18, fontWeight: 700, color: "var(--c14)", margin: "12px 0 6px" }}>Sem acesso</h1>
-          <p style={{ fontSize: 14, color: "var(--c24)", margin: "0 0 16px" }}>O app do motorista é gerenciado por gestores e administradores.</p>
+          <p style={{ fontSize: 14, color: "var(--c24)", margin: "0 0 16px" }}>Você não tem a tela App do motorista liberada. Fale com quem administra os usuários.</p>
           <a href="/info-analise" style={{ color: VINHO, fontWeight: 600, fontSize: 14, textDecoration: "none" }}>Voltar ao painel</a>
         </div>
       </div>

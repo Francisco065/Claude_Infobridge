@@ -52,12 +52,34 @@ export function limparSessao() {
 }
 
 // ── Permissões (lidas do JWT da sessão) ───────────────────────
+// Telas liberáveis por usuário. A MESMA lista e regra existem na API
+// (api/src/common/permissoes.ts). Mudou aqui, mude lá.
 export const TELAS = [
   { key: "info-analise", label: "Info Análise", icone: "ti-chart-dots", href: "/info-analise" },
+  { key: "performance", label: "Performance", icone: "ti-report-analytics", href: "/performance" },
+  { key: "ranking", label: "Ranking", icone: "ti-trophy", href: "/ranking" },
   { key: "mapa-ao-vivo", label: "Mapa ao vivo", icone: "ti-map-2", href: "/mapa-ao-vivo" },
   { key: "cadastros", label: "Cadastros", icone: "ti-folder", href: "/cadastros" },
   { key: "usuarios", label: "Usuários", icone: "ti-users", href: "/usuarios" },
+  { key: "app-motorista", label: "App do motorista", icone: "ti-device-mobile", href: "/app-motorista" },
 ] as const;
+
+const TELAS_MARCA_V2 = "_v2";
+
+/**
+ * Telas que a lista gravada libera de fato. Lista salva antes desta versão (sem
+ * a marca "_v2"): Performance e Ranking seguem a Info Análise, e o gestor tem
+ * Usuários e App do motorista, como era antes. Assim ninguém perde acesso.
+ */
+export function telasEfetivas(perfil: string | undefined, telas: string[] | undefined | null): string[] {
+  const t = new Set((telas ?? []).filter((k) => typeof k === "string"));
+  if (!t.has(TELAS_MARCA_V2)) {
+    if (t.has("info-analise")) { t.add("performance"); t.add("ranking"); }
+    if (perfil === "gestor") { t.add("usuarios"); t.add("app-motorista"); }
+  }
+  t.delete(TELAS_MARCA_V2);
+  return Array.from(t);
+}
 
 export type Permissoes = { id?: string; acessoTotal: boolean; telas: string[]; perfil?: string; nome?: string };
 
@@ -86,9 +108,12 @@ export function permissoesDaSessao(): Permissoes {
 }
 
 // Admin do tenant e quem tem acessoTotal enxergam tudo; demais, só as telas liberadas.
+// Somente leitura não gerencia usuários nem o app do motorista (a API recusa).
 export function podeAcessar(tela: string): boolean {
   const p = permissoesDaSessao();
-  return p.perfil === "admin" || p.acessoTotal || p.telas.includes(tela);
+  if (p.perfil === "readonly" && (tela === "usuarios" || tela === "app-motorista")) return false;
+  if (p.perfil === "admin" || p.acessoTotal) return true;
+  return telasEfetivas(p.perfil, p.telas).includes(tela);
 }
 
 // Href da primeira tela que o usuário pode acessar (para redirecionamento/fallback).
@@ -220,7 +245,8 @@ export async function apiPatch<T>(path: string, token: string, body: unknown): P
   return res.json().catch(() => ({})) as Promise<T>;
 }
 
-// "Esqueci minha senha" — rota pública; define senha provisória padrão no backend.
+// "Esqueci minha senha" — rota pública; só registra o pedido, que aparece na
+// tela de Usuários para quem gerencia usuários definir uma senha provisória.
 export async function apiSolicitarReset(email: string): Promise<void> {
   await fetch(`${PROXY}/auth/solicitar-reset-senha`, {
     method: "POST",

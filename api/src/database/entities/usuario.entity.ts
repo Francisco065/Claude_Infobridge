@@ -51,7 +51,10 @@ export class Usuario {
   @Column({ name: 'acesso_total', default: false })
   acessoTotal: boolean;
 
-  /** Telas liberadas quando acessoTotal=false (chaves: info-analise, mapa-ao-vivo, cadastros, usuarios). */
+  /**
+   * Telas liberadas quando acessoTotal=false. Chaves e regra de compatibilidade
+   * de listas antigas em common/permissoes.ts.
+   */
   @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
   telas: string[];
 
@@ -61,6 +64,13 @@ export class Usuario {
   /** Senha provisória: força troca no próximo login (ex.: após "esqueci a senha"). */
   @Column({ name: 'precisa_trocar_senha', default: false })
   precisaTrocarSenha: boolean;
+
+  /**
+   * Quando o usuário clicou em "Esqueci minha senha" e ainda não recebeu uma
+   * senha provisória. Aparece na tela de Usuários para quem gerencia usuários.
+   */
+  @Column({ name: 'pedido_senha_em', type: 'timestamptz', nullable: true })
+  pedidoSenhaEm: Date | null;
 
   @Column({ name: 'ultimo_login', type: 'timestamptz', nullable: true })
   ultimoLogin: Date;

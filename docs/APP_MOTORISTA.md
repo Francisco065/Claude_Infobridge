@@ -64,7 +64,7 @@ confere no banco, a cada chamada, se o acesso continua ativo e se o token não f
 | `POST /eventos/:chave/justificativa` | Explicação do motorista (até 200 caracteres), uma por evento |
 | `PATCH /feedback/lido` | Marca a `nota_gerada` do mês como vista |
 
-### Rotas do gestor (`/api/v1/motorista-app/gestor`, perfis ADMIN e GESTOR, só a própria empresa)
+### Rotas do gestor (`/api/v1/motorista-app/gestor`, tela App do motorista liberada, perfil operador ou acima, só a própria empresa)
 
 | Rota | O que faz |
 |---|---|

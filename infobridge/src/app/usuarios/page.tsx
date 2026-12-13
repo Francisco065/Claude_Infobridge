@@ -3,8 +3,9 @@
 import { useState, useEffect, useCallback } from "react";
 import {
   apiFetch, apiPost, apiPatch, salvarSessao, carregarSessao, limparSessao,
-  permissoesDaSessao, podeAcessar, ehGestorOuAdmin, ehAdminTotal, TELAS,
+  permissoesDaSessao, podeAcessar, ehAdminTotal, TELAS, telasEfetivas,
 } from "@/lib/api";
+import RedefinirSenhaUsuario from "@/components/RedefinirSenhaUsuario";
 import LoginForm from "@/components/LoginForm";
 import TelaCarregando from "@/components/TelaCarregando";
 import BotaoTrocarSenha from "@/components/BotaoTrocarSenha";
@@ -38,6 +39,20 @@ type Usuario = {
   ativo?: boolean;
   empresaId?: string | null;
   empresaNomeFantasia?: string | null;
+  pedidoSenhaEm?: string | null;
+  precisaTrocarSenha?: boolean;
+};
+
+const NIVEL: Record<string, number> = { admin: 4, gestor: 3, operador: 2, readonly: 1 };
+
+// Telas que a lista do usuário libera de fato, só com as chaves conhecidas.
+const telasDoUsuario = (u: Partial<Usuario>) =>
+  telasEfetivas(u.perfil, u.telas).filter((k) => TELAS.some((t) => t.key === k));
+
+const quandoPediu = (iso?: string | null) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? "" : d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 };
 
 const iniciais = (n?: string) =>
@@ -45,10 +60,10 @@ const iniciais = (n?: string) =>
 
 const senhaForte = (s: string) => /^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*]).{8,}$/.test(s);
 
-// Resumo de acesso: "Acesso geral" (admin/total) ou "X/4 telas" com tooltip.
+// Resumo de acesso: "Acesso geral" (admin/total) ou "X/N telas" com tooltip.
 function resumoAcesso(u: Usuario): { texto: string; titulo: string } {
   if (u.perfil === "admin" || u.acessoTotal) return { texto: "Acesso geral", titulo: "Todas as telas" };
-  const labels = (u.telas ?? []).map((k) => TELAS.find((t) => t.key === k)?.label ?? k);
+  const labels = telasDoUsuario(u).map((k) => TELAS.find((t) => t.key === k)?.label ?? k);
   return {
     texto: `${labels.length}/${TELAS.length} telas`,
     titulo: labels.length ? labels.join(", ") : "Nenhuma tela liberada",
@@ -78,7 +93,8 @@ function FormUsuario({ inicial, onSalvar, onCancelar, salvando, modoEdicao, empr
   const [perfil, setPerfil] = useState(inicial?.perfil ?? "operador");
   const [empresaId, setEmpresaId] = useState(inicial?.empresaId ?? "");
   const [modoAcesso, setModoAcesso] = useState<"geral" | "personalizado">(inicial?.acessoTotal ? "geral" : (inicial && !modoEdicao ? "geral" : (inicial?.acessoTotal === false ? "personalizado" : "geral")));
-  const [telasSel, setTelasSel] = useState<string[]>(inicial?.telas ?? []);
+  // Lista antiga (de antes das telas novas) já abre com o que a pessoa enxerga hoje.
+  const [telasSel, setTelasSel] = useState<string[]>(inicial ? telasDoUsuario(inicial) : []);
   const [erro, setErro] = useState("");
 
   const toggleTela = (k: string) => setTelasSel((p) => p.includes(k) ? p.filter((x) => x !== k) : [...p, k]);
@@ -200,8 +216,13 @@ export default function UsuariosPage() {
     return e ? (e.nomeFantasia || e.nome) : null;
   };
 
+  const [redefinindo, setRedefinindo] = useState<Usuario | null>(null);
+
   const eu = permissoesDaSessao();
-  const podeGerenciar = ehGestorOuAdmin();
+  const podeGerenciar = podeAcessar("usuarios");
+  // Ninguém mexe na conta de quem tem perfil acima do seu (admin só por admin).
+  const podeMexerEm = (u: Usuario) =>
+    eu.perfil === "admin" || (u.perfil !== "admin" && (NIVEL[u.perfil ?? ""] ?? 0) <= (NIVEL[eu.perfil ?? ""] ?? 0));
 
   const carregar = useCallback(async (tk: string) => {
     setCarregando(true); setErro("");
@@ -289,7 +310,7 @@ export default function UsuariosPage() {
     );
   }
 
-  const navTelas = TELAS.filter((t) => t.key !== "usuarios" && podeAcessar(t.key));
+  const pedidosSenha = usuarios.filter((u) => u.pedidoSenhaEm && u.ativo !== false);
 
   // Busca (nome/e-mail) + filtros (perfil, ativo/inativo)
   const q = busca.trim().toLowerCase();
@@ -336,6 +357,15 @@ export default function UsuariosPage() {
           <div>
             {erro && <div role="alert" style={{ background: "var(--c28)", border: "1px solid var(--c36)", borderRadius: 12, padding: 14, color: VERMELHO, fontSize: 13, marginBottom: 14 }}>{erro}</div>}
             {aviso && <div role="status" style={{ background: "var(--c7)", border: "1px solid var(--c29)", borderRadius: 12, padding: 14, color: VERDE, fontSize: 13, marginBottom: 14 }}>{aviso}</div>}
+            {pedidosSenha.length > 0 && (
+              <div role="status" style={{ background: "var(--c50)", border: "1px solid var(--c15)", borderRadius: 12, padding: 14, color: "var(--c18)", fontSize: 13, marginBottom: 14, display: "flex", alignItems: "center", gap: 9 }}>
+                <i className="ti ti-key" aria-hidden="true" style={{ fontSize: 17, color: VINHO }} />
+                <span>
+                  {pedidosSenha.length === 1 ? `${pedidosSenha[0].nome} pediu uma senha nova.` : `${pedidosSenha.length} pessoas pediram uma senha nova.`}
+                  {" "}Use o botão de chave na linha da pessoa para definir uma senha provisória.
+                </span>
+              </div>
+            )}
 
             <div style={{ background: "var(--c12)", border: "1px solid var(--c15)", borderRadius: 14, padding: 18 }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
@@ -378,6 +408,20 @@ export default function UsuariosPage() {
                             )}
                           </div>
                           <div style={{ fontSize: 12, color: "var(--c10)" }}>{u.email}</div>
+                          {(u.pedidoSenhaEm || u.precisaTrocarSenha) && (
+                            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 3 }}>
+                              {u.pedidoSenhaEm && (
+                                <span title={`Pedido feito em ${quandoPediu(u.pedidoSenhaEm)}`} style={{ fontSize: 10.5, fontWeight: 600, color: VINHO, background: "var(--c50)", borderRadius: 6, padding: "2px 8px", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                  <i className="ti ti-key" aria-hidden="true" style={{ fontSize: 12 }} />Pediu senha nova · {quandoPediu(u.pedidoSenhaEm)}
+                                </span>
+                              )}
+                              {!u.pedidoSenhaEm && u.precisaTrocarSenha && (
+                                <span title="Recebeu senha provisória e ainda não criou a própria" style={{ fontSize: 10.5, fontWeight: 600, color: "var(--c17)", background: "var(--c21)", borderRadius: 6, padding: "2px 8px", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                  <i className="ti ti-clock" aria-hidden="true" style={{ fontSize: 12 }} />Senha provisória
+                                </span>
+                              )}
+                            </div>
+                          )}
                           <div title={a.titulo} style={{ fontSize: 11, color: "var(--c17)", marginTop: 2, cursor: "help", display: "inline-flex", alignItems: "center", gap: 3 }}>
                             <i className="ti ti-eye" aria-hidden="true" style={{ fontSize: 12 }} />{a.texto}
                           </div>
@@ -386,11 +430,16 @@ export default function UsuariosPage() {
                         <span style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, color: inativo ? "var(--c76)" : VERDE, minWidth: 56 }}>
                           <span style={{ width: 7, height: 7, borderRadius: "50%", background: inativo ? "var(--c109)" : VERDE }} />{inativo ? "Inativo" : "Ativo"}
                         </span>
-                        {podeGerenciar && (
+                        {podeGerenciar && podeMexerEm(u) && (
                           <div style={{ flexShrink: 0, display: "flex", gap: 4 }}>
                             <button onClick={() => { setEditando(u); setAviso(""); setErro(""); }} title="Editar" aria-label="Editar usuário" style={{ background: "var(--c12)", border: "1px solid var(--c13)", borderRadius: 8, padding: "6px 8px", cursor: "pointer", color: "var(--c24)", display: "flex" }}>
                               <i className="ti ti-pencil" aria-hidden="true" style={{ fontSize: 14 }} />
                             </button>
+                            {u.id !== eu.id && !inativo && (
+                              <button onClick={() => { setRedefinindo(u); setAviso(""); setErro(""); }} title="Redefinir senha" aria-label="Redefinir senha do usuário" style={{ background: u.pedidoSenhaEm ? "var(--c50)" : "var(--c12)", border: `1px solid ${u.pedidoSenhaEm ? "var(--c2)" : "var(--c13)"}`, borderRadius: 8, padding: "6px 8px", cursor: "pointer", color: u.pedidoSenhaEm ? VINHO : "var(--c24)", display: "flex" }}>
+                                <i className="ti ti-key" aria-hidden="true" style={{ fontSize: 14 }} />
+                              </button>
+                            )}
                             {u.id !== eu.id && (
                               <button onClick={() => alternarAtivo(u)} title={inativo ? "Ativar" : "Inativar"} aria-label={inativo ? "Ativar usuário" : "Inativar usuário"} style={{ background: "var(--c12)", border: "1px solid var(--c13)", borderRadius: 8, padding: "6px 8px", cursor: "pointer", color: inativo ? VERDE : VERMELHO, display: "flex" }}>
                                 <i className={`ti ${inativo ? "ti-user-check" : "ti-user-off"}`} aria-hidden="true" style={{ fontSize: 14 }} />
@@ -420,6 +469,14 @@ export default function UsuariosPage() {
           </div>
         </div>
       </div>
+      {redefinindo && token && (
+        <RedefinirSenhaUsuario
+          token={token}
+          usuario={redefinindo}
+          onFechar={() => setRedefinindo(null)}
+          onConcluido={(nome) => { setAviso(`Senha provisória de “${nome}” salva.`); carregar(token); }}
+        />
+      )}
     </div>
   );
 }

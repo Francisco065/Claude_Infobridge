@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth }     from '@nestjs/swagger';
-import { JwtAuthGuard, RolesGuard }                 from '../../common/guards/guards';
+import { JwtAuthGuard, RolesGuard, TelaGuard, RequerTela } from '../../common/guards/guards';
 import { TenantId, EmpresaScope }                   from '../../common/decorators/decorators';
 import { IndicadoresService }                       from './indicadores.service';
 import { FiltroIndicadorDto, RankingFiltroDto, RankingMensalDto } from './indicadores.dto';
@@ -25,6 +25,8 @@ export class IndicadoresController {
   }
 
   @Get('ranking-mensal')
+  @UseGuards(TelaGuard)
+  @RequerTela('ranking')
   @ApiOperation({ summary: 'Ranking do mês: posição, pontuação, indicadores e feedback de cada motorista' })
   rankingMensal(@TenantId() tenantId: string, @Query() filtro: RankingMensalDto, @EmpresaScope() empresaId?: string) {
     // Usuário restrito a uma empresa sempre vê só a dele; quem enxerga todas pode filtrar.

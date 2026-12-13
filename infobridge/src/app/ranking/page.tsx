@@ -294,7 +294,7 @@ export default function RankingPage() {
   if (!sessaoConferida) return <TelaCarregando />;
 
   if (!token) return <LoginForm onLogin={handleLogin} />;
-  if (!podeAcessar("info-analise")) return <SemAcesso destino={primeiraTelaPermitida()} />;
+  if (!podeAcessar("ranking")) return <SemAcesso destino={primeiraTelaPermitida()} />;
 
   function trocarMes(m: string) {
     setMesSel(m); setAberto(null);
