@@ -33,22 +33,22 @@ export class MotoristasController {
 
   @Get(':id/historico')
   @ApiOperation({ summary: 'Histórico completo de vínculos motorista ↔ veículo' })
-  historico(@TenantId() t: string, @Param('id') id: string) {
-    return this.motoService.historico(t, id);
+  historico(@TenantId() t: string, @Param('id') id: string, @EmpresaScope() empresaId?: string) {
+    return this.motoService.historico(t, id, empresaId);
   }
 
   @Post()
   @Roles(UsuarioPerfil.ADMIN, UsuarioPerfil.GESTOR)
   @ApiOperation({ summary: 'Cadastra motorista manualmente' })
-  criar(@TenantId() t: string, @Body() dto: CriarMotoristaDto) {
-    return this.motoService.criar(t, dto);
+  criar(@TenantId() t: string, @Body() dto: CriarMotoristaDto, @EmpresaScope() empresaId?: string) {
+    return this.motoService.criar(t, dto, empresaId);
   }
 
   @Patch(':id')
   @Roles(UsuarioPerfil.ADMIN, UsuarioPerfil.GESTOR)
   @ApiOperation({ summary: 'Atualiza dados do motorista' })
-  atualizar(@TenantId() t: string, @Param('id') id: string, @Body() dto: AtualizarMotoristaDto) {
-    return this.motoService.atualizar(t, id, dto);
+  atualizar(@TenantId() t: string, @Param('id') id: string, @Body() dto: AtualizarMotoristaDto, @EmpresaScope() empresaId?: string) {
+    return this.motoService.atualizar(t, id, dto, empresaId);
   }
 
   @Patch(':id/empresa')
@@ -61,16 +61,16 @@ export class MotoristasController {
   @Post(':id/vincular')
   @Roles(UsuarioPerfil.ADMIN, UsuarioPerfil.GESTOR)
   @ApiOperation({ summary: 'Vincula o motorista a um veículo' })
-  vincular(@TenantId() t: string, @Param('id') id: string, @Body() dto: VincularVeiculoDto) {
-    return this.motoService.vincularVeiculo(t, id, dto);
+  vincular(@TenantId() t: string, @Param('id') id: string, @Body() dto: VincularVeiculoDto, @EmpresaScope() empresaId?: string) {
+    return this.motoService.vincularVeiculo(t, id, dto, empresaId);
   }
 
   @Delete(':id/vincular')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UsuarioPerfil.ADMIN, UsuarioPerfil.GESTOR)
   @ApiOperation({ summary: 'Remove o vínculo ativo do motorista com o veículo' })
-  desvincular(@TenantId() t: string, @Param('id') id: string) {
-    return this.motoService.desvincularVeiculo(t, id);
+  desvincular(@TenantId() t: string, @Param('id') id: string, @EmpresaScope() empresaId?: string) {
+    return this.motoService.desvincularVeiculo(t, id, empresaId);
   }
 
   @Delete(':id')

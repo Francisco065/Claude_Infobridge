@@ -115,9 +115,9 @@ export class VeiculosService {
     return veiculo;
   }
 
-  async atualizar(tenantId: string, id: string, dto: AtualizarVeiculoDto) {
+  async atualizar(tenantId: string, id: string, dto: AtualizarVeiculoDto, empresaId?: string) {
     const veiculo = await this.repo(tenantId).findById(id);
-    if (!veiculo) throw new VeiculoNaoEncontradoException(id);
+    if (!veiculo || (empresaId && veiculo.empresaId !== empresaId)) throw new VeiculoNaoEncontradoException(id);
 
     await this.repo(tenantId).update(id, {
       placa:               dto.placa               ?? veiculo.placa,
@@ -126,7 +126,7 @@ export class VeiculosService {
       tipoDispositivo:     dto.tipoDispositivo      ?? veiculo.tipoDispositivo,
     });
 
-    return this.buscarPorId(tenantId, id);
+    return this.buscarPorId(tenantId, id, empresaId);
   }
 
   async sincronizarDaMultiportal(tenantId: string, veiculosMultiportal: any[]) {

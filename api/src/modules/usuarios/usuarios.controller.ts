@@ -4,7 +4,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard, RolesGuard, TelaGuard, RequerTela } from '../../common/guards/guards';
-import { TenantId, UserId, Roles, CurrentUser } from '../../common/decorators/decorators';
+import { TenantId, UserId, Roles, CurrentUser, EmpresaScope } from '../../common/decorators/decorators';
 import { UsuarioPerfil }           from '../../database/entities/enums';
 import { PaginacaoDto }            from '../../common/dto/paginacao.dto';
 import { UsuariosService }         from './usuarios.service';
@@ -22,21 +22,21 @@ export class UsuariosController {
   constructor(private readonly usuariosService: UsuariosService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Lista usuários do tenant autenticado' })
-  listar(@TenantId() tenantId: string, @Query() paginacao: PaginacaoDto) {
-    return this.usuariosService.listar(tenantId, paginacao);
+  @ApiOperation({ summary: 'Lista usuários do tenant (só os da empresa vinculada, quando houver)' })
+  listar(@TenantId() tenantId: string, @Query() paginacao: PaginacaoDto, @EmpresaScope() empresaId?: string) {
+    return this.usuariosService.listar(tenantId, paginacao, empresaId);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Detalhe de um usuário' })
-  buscar(@TenantId() tenantId: string, @Param('id') id: string) {
-    return this.usuariosService.buscarPorId(tenantId, id);
+  buscar(@TenantId() tenantId: string, @Param('id') id: string, @EmpresaScope() empresaId?: string) {
+    return this.usuariosService.buscarPorId(tenantId, id, empresaId);
   }
 
   @Post()
   @ApiOperation({ summary: 'Cria um novo usuário no tenant' })
-  criar(@TenantId() tenantId: string, @Body() dto: CriarUsuarioDto, @CurrentUser() user: any) {
-    return this.usuariosService.criar(tenantId, dto, user?.perfil);
+  criar(@TenantId() tenantId: string, @Body() dto: CriarUsuarioDto, @CurrentUser() user: any, @EmpresaScope() empresaId?: string) {
+    return this.usuariosService.criar(tenantId, dto, user?.perfil, empresaId);
   }
 
   @Patch(':id')
@@ -47,8 +47,9 @@ export class UsuariosController {
     @Body() dto: AtualizarUsuarioDto,
     @UserId() solicitanteId: string,
     @CurrentUser() user: any,
+    @EmpresaScope() empresaId?: string,
   ) {
-    return this.usuariosService.atualizar(tenantId, id, dto, solicitanteId, user?.perfil);
+    return this.usuariosService.atualizar(tenantId, id, dto, solicitanteId, user?.perfil, empresaId);
   }
 
   @Patch(':id/redefinir-senha')
@@ -60,15 +61,16 @@ export class UsuariosController {
     @Body() dto: RedefinirSenhaAdminDto,
     @UserId() solicitanteId: string,
     @CurrentUser() user: any,
+    @EmpresaScope() empresaId?: string,
   ) {
-    return this.usuariosService.redefinirSenha(tenantId, id, dto, solicitanteId, user?.perfil);
+    return this.usuariosService.redefinirSenha(tenantId, id, dto, solicitanteId, user?.perfil, empresaId);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UsuarioPerfil.ADMIN)
   @ApiOperation({ summary: '[Admin] Desativa um usuário (soft delete)' })
-  desativar(@TenantId() tenantId: string, @Param('id') id: string, @UserId() solicitanteId: string) {
-    return this.usuariosService.desativar(tenantId, id, solicitanteId);
+  desativar(@TenantId() tenantId: string, @Param('id') id: string, @UserId() solicitanteId: string, @EmpresaScope() empresaId?: string) {
+    return this.usuariosService.desativar(tenantId, id, solicitanteId, empresaId);
   }
 }

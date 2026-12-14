@@ -55,18 +55,21 @@ export const UserId = createParamDecorator(
  *
  * Retorna `undefined` (= sem restrição, vê todas as empresas do tenant) quando:
  *  - o usuário é admin, OU
- *  - o usuário tem acesso total, OU
  *  - o usuário não está vinculado a nenhuma empresa (legado/irrestrito).
  *
  * Caso contrário, retorna o `empresaId` do usuário — os serviços aplicam
  * `WHERE empresa_id = :empresaId` para isolar os dados do cliente.
+ * "Acesso total" libera todas as TELAS, mas não as empresas: quem tem
+ * empresa vinculada continua vendo só os dados dela.
  */
+export function escopoEmpresa(req: any): string | undefined {
+  if (req?.['perfil'] === 'admin') return undefined;
+  return req?.['empresaId'] || undefined;
+}
+
 export const EmpresaScope = createParamDecorator(
-  (_: unknown, ctx: ExecutionContext): string | undefined => {
-    const req = ctx.switchToHttp().getRequest();
-    if (req['perfil'] === 'admin' || req['acessoTotal'] === true) return undefined;
-    return req['empresaId'] || undefined;
-  },
+  (_: unknown, ctx: ExecutionContext): string | undefined =>
+    escopoEmpresa(ctx.switchToHttp().getRequest()),
 );
 
 // ── @IsSuperAdmin() ──────────────────────────────────────────

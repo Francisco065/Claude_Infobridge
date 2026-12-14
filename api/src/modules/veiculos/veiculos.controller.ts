@@ -36,7 +36,7 @@ export class VeiculosController {
   @Patch(':id')
   @Roles(UsuarioPerfil.ADMIN, UsuarioPerfil.GESTOR)
   @ApiOperation({ summary: 'Atualiza configurações do veículo' })
-  atualizar(@TenantId() tenantId: string, @Param('id') id: string, @Body() dto: AtualizarVeiculoDto) {
-    return this.veiculosService.atualizar(tenantId, id, dto);
+  atualizar(@TenantId() tenantId: string, @Param('id') id: string, @Body() dto: AtualizarVeiculoDto, @EmpresaScope() empresaId?: string) {
+    return this.veiculosService.atualizar(tenantId, id, dto, empresaId);
   }
 }

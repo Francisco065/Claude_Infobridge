@@ -26,11 +26,25 @@ export class UsuariosService {
     return new TenantAwareRepository(Usuario, this.db, tenantId);
   }
 
-  async listar(tenantId: string, paginacao: PaginacaoDto): Promise<RespostaPaginadaDto<Omit<Usuario, 'senhaHash'>>> {
+  /**
+   * Usuário com empresa vinculada (e que não é admin) só enxerga e mexe em
+   * usuários da mesma empresa. `empresaScope` vem de @EmpresaScope().
+   */
+  private _barrarForaDaEmpresa(alvo: { empresaId?: string | null }, empresaScope?: string) {
+    if (empresaScope && alvo.empresaId !== empresaScope) {
+      throw new UsuarioNaoEncontradoException((alvo as any).id ?? '');
+    }
+  }
+
+  async listar(tenantId: string, paginacao: PaginacaoDto, empresaScope?: string): Promise<RespostaPaginadaDto<Omit<Usuario, 'senhaHash'>>> {
     const qb = this.repo(tenantId)
       .createQueryBuilder('u')
       .select(['u.id', 'u.nome', 'u.email', 'u.perfil', 'u.ativo', 'u.ultimoLogin', 'u.criadoEm', 'u.acessoTotal', 'u.telas', 'u.empresaId', 'u.pedidoSenhaEm', 'u.precisaTrocarSenha'])
       .orderBy('u.nome', 'ASC');
+
+    if (empresaScope) {
+      qb.andWhere('u.empresa_id = :empresaScope', { empresaScope });
+    }
 
     if (paginacao.busca) {
       qb.andWhere('(u.nome ILIKE :b OR u.email ILIKE :b)', { b: `%${paginacao.busca}%` });
@@ -54,9 +68,10 @@ export class UsuariosService {
     return RespostaPaginadaDto.de(dados, total, paginacao);
   }
 
-  async buscarPorId(tenantId: string, id: string) {
+  async buscarPorId(tenantId: string, id: string, empresaScope?: string) {
     const usuario = await this.repo(tenantId).findById(id);
     if (!usuario) throw new UsuarioNaoEncontradoException(id);
+    this._barrarForaDaEmpresa(usuario, empresaScope);
     const { senhaHash, ...semSenha } = usuario;
     return semSenha;
   }
@@ -89,8 +104,11 @@ export class UsuariosService {
     }
   }
 
-  async criar(tenantId: string, dto: CriarUsuarioDto, solicitantePerfil?: string) {
+  async criar(tenantId: string, dto: CriarUsuarioDto, solicitantePerfil?: string, empresaScope?: string) {
     this._barrarEscalonamento(dto, solicitantePerfil);
+    if (empresaScope && dto.empresaId && dto.empresaId !== empresaScope) {
+      throw new ForbiddenException('Você só pode criar usuários da sua empresa.');
+    }
     const emailExiste = await this.db.getRepository(Usuario).findOne({ where: { email: dto.email.toLowerCase() } });
     if (emailExiste) throw new EmailJaCadastradoException(dto.email);
 
@@ -100,7 +118,8 @@ export class UsuariosService {
       perfil: dto.perfil ?? UsuarioPerfil.OPERADOR, ativo: true,
       acessoTotal: dto.acessoTotal ?? false,
       telas: dto.acessoTotal ? [] : normalizarTelasParaSalvar(dto.telas),
-      empresaId: dto.empresaId ?? null,
+      // Quem tem empresa vinculada cria sempre na própria empresa.
+      empresaId: empresaScope ?? dto.empresaId ?? null,
     });
 
     this.logger.log(`Usuário criado: ${usuario.email} [tenant: ${tenantId}]`);
@@ -108,9 +127,13 @@ export class UsuariosService {
     return semSenha;
   }
 
-  async atualizar(tenantId: string, id: string, dto: AtualizarUsuarioDto, solicitanteId: string, solicitantePerfil?: string) {
+  async atualizar(tenantId: string, id: string, dto: AtualizarUsuarioDto, solicitanteId: string, solicitantePerfil?: string, empresaScope?: string) {
     const usuario = await this.repo(tenantId).findById(id);
     if (!usuario) throw new UsuarioNaoEncontradoException(id);
+    this._barrarForaDaEmpresa(usuario, empresaScope);
+    if (empresaScope && dto.empresaId !== undefined && dto.empresaId !== empresaScope) {
+      throw new ForbiddenException('Você não pode mudar a empresa de um usuário.');
+    }
     // Só barra o que MUDA: o formulário reenvia perfil e acesso geral mesmo sem alteração.
     this._barrarEscalonamento({
       perfil: dto.perfil !== usuario.perfil ? dto.perfil : undefined,
@@ -151,32 +174,34 @@ export class UsuariosService {
       // Lista nova (vinda da tela de Usuários) ganha a marca da versão atual;
       // sem lista no pedido, mantém a gravada como está (antiga continua antiga).
       telas: acessoTotal ? [] : (dto.telas !== undefined ? normalizarTelasParaSalvar(dto.telas) : (usuario.telas ?? [])),
-      empresaId: dto.empresaId !== undefined ? dto.empresaId : usuario.empresaId,
+      empresaId: empresaScope ? usuario.empresaId : (dto.empresaId !== undefined ? dto.empresaId : usuario.empresaId),
     });
-    return this.buscarPorId(tenantId, id);
+    return this.buscarPorId(tenantId, id, empresaScope);
   }
 
   /**
    * Senha provisória definida por quem gerencia usuários. O usuário é obrigado a
    * trocar no próximo login, e o pedido de "Esqueci minha senha" é dado por atendido.
    */
-  async redefinirSenha(tenantId: string, id: string, dto: RedefinirSenhaAdminDto, solicitanteId: string, solicitantePerfil?: string) {
+  async redefinirSenha(tenantId: string, id: string, dto: RedefinirSenhaAdminDto, solicitanteId: string, solicitantePerfil?: string, empresaScope?: string) {
     if (id === solicitanteId) {
       throw new ForbiddenException('Para trocar a sua própria senha, use o botão de chave no topo da tela.');
     }
     const usuario = await this.repo(tenantId).findById(id);
     if (!usuario) throw new UsuarioNaoEncontradoException(id);
+    this._barrarForaDaEmpresa(usuario, empresaScope);
     this._barrarAlvoAcima(usuario, solicitantePerfil);
     const senhaHash = await bcrypt.hash(dto.novaSenha, 12);
     await this.repo(tenantId).update(id, { senhaHash, precisaTrocarSenha: true, pedidoSenhaEm: null } as any);
     this.logger.log(`Senha provisória definida para ${usuario.email} por ${solicitanteId} [tenant: ${tenantId}]`);
   }
 
-  async desativar(tenantId: string, id: string, solicitanteId: string) {
+  async desativar(tenantId: string, id: string, solicitanteId: string, empresaScope?: string) {
     // Rota restrita a ADMIN no controller.
     if (id === solicitanteId) throw new ForbiddenException('Você não pode desativar sua própria conta');
     const usuario = await this.repo(tenantId).findById(id);
     if (!usuario) throw new UsuarioNaoEncontradoException(id);
+    this._barrarForaDaEmpresa(usuario, empresaScope);
     await this.repo(tenantId).update(id, { ativo: false } as any);
   }
 }

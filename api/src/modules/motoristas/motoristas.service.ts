@@ -1,4 +1,4 @@
-import { Injectable, Logger, ConflictException, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, ConflictException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource }       from 'typeorm';
 import { Motorista }        from '../../database/entities/motorista.entity';
@@ -64,7 +64,19 @@ export class MotoristasService {
     return motorista;
   }
 
-  async criar(tenantId: string, dto: CriarMotoristaDto) {
+  /** Motorista fora da empresa de quem pede = não encontrado. */
+  private async _motoristaNoEscopo(tenantId: string, id: string, empresaId?: string) {
+    const motorista = await this.repo(tenantId).findById(id);
+    if (!motorista || (empresaId && motorista.empresaId !== empresaId)) {
+      throw new MotoristaNaoEncontradoException(id);
+    }
+    return motorista;
+  }
+
+  async criar(tenantId: string, dto: CriarMotoristaDto, empresaId?: string) {
+    if (empresaId && dto.empresaId && dto.empresaId !== empresaId) {
+      throw new ForbiddenException('Você só pode cadastrar motoristas da sua empresa.');
+    }
     if (dto.cpf) {
       const cpfExiste = await this.db
         .getRepository(Motorista)
@@ -78,7 +90,7 @@ export class MotoristasService {
       telefone:    dto.telefone,
       cnh:         dto.cnh,
       categoriaCnh: dto.categoriaCnh,
-      empresaId:   dto.empresaId ?? null,
+      empresaId:   empresaId ?? dto.empresaId ?? null,
       ativo:       true,
     });
 
@@ -86,9 +98,8 @@ export class MotoristasService {
     return motorista;
   }
 
-  async atualizar(tenantId: string, id: string, dto: AtualizarMotoristaDto) {
-    const motorista = await this.repo(tenantId).findById(id);
-    if (!motorista) throw new MotoristaNaoEncontradoException(id);
+  async atualizar(tenantId: string, id: string, dto: AtualizarMotoristaDto, empresaId?: string) {
+    await this._motoristaNoEscopo(tenantId, id, empresaId);
     // Whitelist explícita: empresaId NÃO entra aqui (troca de empresa é
     // exclusiva da rota PATCH :id/empresa, restrita a ADMIN). Evita que o
     // PATCH genérico (liberado a GESTOR) sobrescreva empresa/campos arbitrários.
@@ -100,7 +111,7 @@ export class MotoristasService {
     if (dto.categoriaCnh !== undefined) patch.categoriaCnh = dto.categoriaCnh;
     if (dto.ativo !== undefined)        patch.ativo = dto.ativo;
     if (Object.keys(patch).length) await this.repo(tenantId).update(id, patch as any);
-    return this.buscarPorId(tenantId, id);
+    return this.buscarPorId(tenantId, id, empresaId);
   }
 
   async vincularEmpresa(tenantId: string, id: string, empresaId: string | null) {
@@ -111,13 +122,12 @@ export class MotoristasService {
     return this.buscarPorId(tenantId, id);
   }
 
-  async vincularVeiculo(tenantId: string, motoristaId: string, dto: VincularVeiculoDto) {
-    const motorista = await this.repo(tenantId).findById(motoristaId);
-    if (!motorista) throw new MotoristaNaoEncontradoException(motoristaId);
+  async vincularVeiculo(tenantId: string, motoristaId: string, dto: VincularVeiculoDto, empresaId?: string) {
+    const motorista = await this._motoristaNoEscopo(tenantId, motoristaId, empresaId);
 
     const veiculoRepo = new TenantAwareRepository(Veiculo, this.db, tenantId);
     const veiculo = await veiculoRepo.findById(dto.veiculoId);
-    if (!veiculo) throw new VeiculoNaoEncontradoException(dto.veiculoId);
+    if (!veiculo || (empresaId && veiculo.empresaId !== empresaId)) throw new VeiculoNaoEncontradoException(dto.veiculoId);
 
     const inicio = dto.inicio ? new Date(dto.inicio) : new Date();
 
@@ -160,9 +170,8 @@ export class MotoristasService {
     });
   }
 
-  async desvincularVeiculo(tenantId: string, motoristaId: string) {
-    const motorista = await this.repo(tenantId).findById(motoristaId);
-    if (!motorista) throw new MotoristaNaoEncontradoException(motoristaId);
+  async desvincularVeiculo(tenantId: string, motoristaId: string, empresaId?: string) {
+    await this._motoristaNoEscopo(tenantId, motoristaId, empresaId);
 
     const agora = new Date();
     const resultado = await this.db.createQueryBuilder()
@@ -176,9 +185,8 @@ export class MotoristasService {
     }
   }
 
-  async historico(tenantId: string, motoristaId: string) {
-    const motorista = await this.repo(tenantId).findById(motoristaId);
-    if (!motorista) throw new MotoristaNaoEncontradoException(motoristaId);
+  async historico(tenantId: string, motoristaId: string, empresaId?: string) {
+    await this._motoristaNoEscopo(tenantId, motoristaId, empresaId);
 
     return this.db.getRepository(VinculoMotoristaVeiculo)
       .createQueryBuilder('vmv')
