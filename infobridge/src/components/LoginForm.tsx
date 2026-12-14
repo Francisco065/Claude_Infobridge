@@ -16,7 +16,9 @@ const senhaForte = (s: string) => /^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*]).{8,}$
  *   • Anel de foco visível nos campos (era `outline:none` sem substituto — A11y).
  *   • Mostrar/ocultar senha, autofocus no e-mail e aviso de Caps Ligado.
  *   • Título estável ("Entrar no Sistema") — não muda conforme a tela de destino.
- *   • Painel de marca lateral (some no mobile) dando identidade à tela.
+ *   • Três colunas: animação da logo com o Dado à esquerda, formulário no
+ *     meio e o painel de marca vinho à direita. Em telas médias o painel
+ *     vinho some; no celular fica só o formulário.
  *   • Botão com spinner + aria-busy; erro com role="alert".
  *
  * Mantém o contrato original: `onLogin(token, nome)` é chamado no sucesso.
@@ -52,6 +54,7 @@ export default function LoginForm({
   const [info, setInfo] = useState("");
   const [carregando, setCarregando] = useState(false);
   const emailRef = useRef<HTMLInputElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   // Troca obrigatória de senha (senha provisória)
   const [trocar, setTrocar] = useState<{ token: string; nome: string; senhaAtual: string } | null>(null);
@@ -60,6 +63,20 @@ export default function LoginForm({
 
   // Foco inicial no e-mail.
   useEffect(() => { emailRef.current?.focus(); }, []);
+
+  // Animação da logo com o Dado: sempre sem som (o React nem sempre grava o
+  // atributo muted, e sem ele o navegador bloqueia o autoplay). Quem pediu
+  // menos movimento no sistema vê a imagem parada.
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = true;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      v.pause();
+      return;
+    }
+    v.play().catch(() => { /* fica a imagem de capa */ });
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -185,11 +202,16 @@ export default function LoginForm({
         .lf-submit:not(:disabled):hover { filter: brightness(1.07); }
         @keyframes lf-spin { to { transform: rotate(360deg); } }
         .lf-spin { animation: lf-spin .7s linear infinite; }
-        .lf-card { width: 100%; max-width: 760px; }
-        .lf-brand { flex: 0 0 44%; }
-        @media (max-width: 640px) {
-          .lf-card { max-width: 400px; }
+        .lf-card { width: 100%; max-width: 1080px; min-height: 500px; }
+        .lf-dado { flex: 0 0 282px; }
+        .lf-brand { flex: 0 0 34%; }
+        @media (max-width: 1060px) {
+          .lf-card { max-width: 720px; }
           .lf-brand { display: none !important; }
+        }
+        @media (max-width: 700px) {
+          .lf-card { max-width: 400px; min-height: 0; }
+          .lf-dado { display: none !important; }
         }
       `}</style>
 
@@ -204,50 +226,28 @@ export default function LoginForm({
           overflow: "hidden",
         }}
       >
-        {/* ── Painel de marca (oculto no mobile) ── */}
+        {/* ── Animação da logo com o Dado, à esquerda (some no celular) ──
+             Vídeo 9:16 sem distorção: object-fit cover num painel na mesma
+             proporção. Fundo igual ao do vídeo para não aparecer borda. */}
         <div
-          className="lf-brand"
-          style={{
-            position: "relative",
-            background: "linear-gradient(155deg,#5A1010 0%,#7A1818 55%,#8C2222 100%)",
-            padding: "34px 30px",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            overflow: "hidden",
-          }}
+          className="lf-dado"
+          style={{ position: "relative", background: "#F2F3F6", overflow: "hidden" }}
         >
-          <div
+          <video
+            ref={videoRef}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            poster="/login/dado-logo-poster.jpg"
             aria-hidden="true"
-            style={{
-              position: "absolute",
-              inset: 0,
-              opacity: 0.1,
-              backgroundImage: "radial-gradient(circle at 80% 12%, #fff 0, transparent 42%)",
-            }}
-          />
-          <div style={{ position: "relative" }}>
-            <LogoInfobridge height={96} cor="#fff" variante="full" />
-          </div>
-          <div style={{ position: "relative" }}>
-            <div
-              style={{
-                fontSize: 10,
-                letterSpacing: 2.6,
-                textTransform: "uppercase",
-                color: "rgba(255,255,255,.72)",
-                fontWeight: 700,
-              }}
-            >
-              Infobridge
-            </div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: "#FFFFFF", marginTop: 7, lineHeight: 1.25 }}>
-              Telemetria que vira economia
-            </div>
-            <div style={{ fontSize: 13, color: "rgba(255,255,255,.8)", marginTop: 10, lineHeight: 1.55 }}>
-              Monitore frota, condução e custos da operação num só lugar.
-            </div>
-          </div>
+            tabIndex={-1}
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          >
+            <source src="/login/dado-logo.webm" type="video/webm" />
+            <source src="/login/dado-logo.mp4" type="video/mp4" />
+          </video>
         </div>
 
         {/* ── Formulário ── */}
@@ -419,6 +419,52 @@ export default function LoginForm({
 
           <div style={{ marginTop: 20, textAlign: "center", fontSize: 11, color: "var(--c22)" }}>
             Transformando dados em economia · © 2026
+          </div>
+        </div>
+
+        {/* ── Painel de marca vinho, à direita (some em telas médias e no celular) ── */}
+        <div
+          className="lf-brand"
+          style={{
+            position: "relative",
+            background: "linear-gradient(155deg,#5A1010 0%,#7A1818 55%,#8C2222 100%)",
+            padding: "34px 30px",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            overflow: "hidden",
+          }}
+        >
+          <div
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              inset: 0,
+              opacity: 0.1,
+              backgroundImage: "radial-gradient(circle at 80% 12%, #fff 0, transparent 42%)",
+            }}
+          />
+          <div style={{ position: "relative" }}>
+            <LogoInfobridge height={96} cor="#fff" variante="full" />
+          </div>
+          <div style={{ position: "relative" }}>
+            <div
+              style={{
+                fontSize: 10,
+                letterSpacing: 2.6,
+                textTransform: "uppercase",
+                color: "rgba(255,255,255,.72)",
+                fontWeight: 700,
+              }}
+            >
+              Infobridge
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: "#FFFFFF", marginTop: 7, lineHeight: 1.25 }}>
+              Telemetria que vira economia
+            </div>
+            <div style={{ fontSize: 13, color: "rgba(255,255,255,.8)", marginTop: 10, lineHeight: 1.55 }}>
+              Monitore frota, condução e custos da operação num só lugar.
+            </div>
           </div>
         </div>
       </div>
