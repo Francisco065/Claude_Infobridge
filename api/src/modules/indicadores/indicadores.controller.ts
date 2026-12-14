@@ -38,6 +38,8 @@ export class IndicadoresController {
   }
 
   @Get('carbono')
+  @UseGuards(TelaGuard)
+  @RequerTela('info-analise')
   @ApiOperation({ summary: 'CO₂ do mês: emitido (litros × fator do diesel), evitado pela melhora do km/L e pela marcha lenta, por veículo, motorista e dia' })
   carbono(@TenantId() tenantId: string, @Query() filtro: RankingMensalDto, @EmpresaScope() empresaId?: string) {
     return this.carbonoService.carbono(tenantId, filtro.mes, empresaId ?? filtro.empresaId);
