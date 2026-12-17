@@ -67,6 +67,45 @@ def parsear_int(valor: str | None) -> int | None:
         return None
 
 
+# ── Campos SMALLINT de leitura_telemetria ─────────────────────
+# A coluna é SMALLINT (-32768..32767). Um único valor fora disso faz o
+# executemany inteiro falhar e o ciclo perde as posições já lidas da fila
+# /integracao/dados_novos (que é consumida na leitura). Por isso todo campo
+# que vai para SMALLINT passa por aqui antes de gravar.
+
+INT16_MIN, INT16_MAX = -32768, 32767
+ALTITUDE_MIN_M, ALTITUDE_MAX_M = -500, 9000
+
+
+def para_int16(valor: Any) -> int | None:
+    """Converte para inteiro; fora da faixa do SMALLINT vira None."""
+    if valor is None or valor == '':
+        return None
+    try:
+        n = int(round(float(str(valor).replace(',', '.'))))
+    except (ValueError, TypeError, OverflowError):
+        return None
+    return n if INT16_MIN <= n <= INT16_MAX else None
+
+
+def normalizar_altitude(valor: Any) -> int | None:
+    """Altitude em metros, pronta para a coluna altitude_m.
+
+    Alguns rastreadores mandam altitude negativa como inteiro de 16 bits
+    sem sinal: -2 m chega como 65534, -151 m como 65385. Desfaz isso e
+    descarta (None) o que não for altitude possível no chão.
+    """
+    if valor is None or valor == '':
+        return None
+    try:
+        n = int(round(float(str(valor).replace(',', '.'))))
+    except (ValueError, TypeError, OverflowError):
+        return None
+    if INT16_MAX < n <= 65535:
+        n -= 65536
+    return n if ALTITUDE_MIN_M <= n <= ALTITUDE_MAX_M else None
+
+
 # ── Processamento de uma posição ──────────────────────────────
 
 def processar_posicao(
@@ -97,9 +136,9 @@ def processar_posicao(
         cfg.comp_velocidade_obd2,  # 9183 OBD2
         permitir_zero=True,        # 0 km/h (parado) é valor legítimo, não "ausente"
     )
-    velocidade = parsear_int(velocidade_raw)
+    velocidade = para_int16(parsear_int(velocidade_raw))
     if velocidade is None:
-        velocidade = pos.get('velocidade')   # fallback GPS/rastreador
+        velocidade = para_int16(pos.get('velocidade'))   # fallback GPS/rastreador
 
     # ── Componentes com hierarquia dual-track ─────────────────
     # Ignição: CAN (9201) → rastreador (1)
@@ -210,14 +249,14 @@ def processar_posicao(
         'evento_id':        pos.get('eventoId'),
         'latitude':         pos.get('latitude'),
         'longitude':        pos.get('longitude'),
-        'altitude_m':       pos.get('altitude'),
-        'proa':             pos.get('proa'),
+        'altitude_m':       normalizar_altitude(pos.get('altitude')),
+        'proa':             para_int16(pos.get('proa')),
         'hdop':             pos.get('hdop'),
-        'satelites':        pos.get('satelites'),
+        'satelites':        para_int16(pos.get('satelites')),
         'gps_valido':       pos.get('validade', True),
         'endereco':         pos.get('endereco'),
         'velocidade':       velocidade,
-        'rpm':              rpm,
+        'rpm':              para_int16(rpm),
         'perc_acelerador':  perc_acelerador,
         'odometro_km':      odometro_km,
         'consumo_total_l':  consumo_total,

@@ -93,8 +93,27 @@ async def _gravar_leituras(db: asyncpg.Connection, registros: list[dict]) -> Non
     """
     if not registros:
         return
-    await db.executemany(
-        """
+    linhas = [_linha_leitura(r) for r in registros]
+    try:
+        await db.executemany(_SQL_INSERIR_LEITURA, linhas)
+    except (asyncpg.DataError, ValueError, TypeError, OverflowError) as e:
+        # Um valor inválido numa linha não pode derrubar o lote inteiro: a fila
+        # dados_novos já foi consumida e o que não for gravado agora se perde.
+        # Grava linha a linha e descarta só a que não cabe no banco.
+        log.warning('gravacao.lote_com_erro', linhas=len(linhas), error=str(e))
+        descartadas = 0
+        for r, linha in zip(registros, linhas):
+            try:
+                await db.execute(_SQL_INSERIR_LEITURA, *linha)
+            except (asyncpg.DataError, ValueError, TypeError, OverflowError) as e1:
+                descartadas += 1
+                log.error('gravacao.linha_descartada', veiculo_id=r.get('veiculo_id'),
+                          ts=r.get('ts'), error=str(e1))
+        log.warning('gravacao.lote_recuperado', linhas=len(linhas),
+                    descartadas=descartadas)
+
+
+_SQL_INSERIR_LEITURA = """
         INSERT INTO leitura_telemetria (
             tenant_id, veiculo_id, motorista_id, ts, ts_gateway,
             evento_id, latitude, longitude, altitude_m, proa,
@@ -113,8 +132,11 @@ async def _gravar_leituras(db: asyncpg.Connection, registros: list[dict]) -> Non
             $25, $26, $27, $28, $29, $30, $31::jsonb,
             $32, $33, $34
         ) ON CONFLICT (tenant_id, veiculo_id, ts) DO NOTHING
-        """,
-        [(
+        """
+
+
+def _linha_leitura(r: dict) -> tuple:
+    return (
             r['tenant_id'], r['veiculo_id'], r['motorista_id'],
             r['ts'], r['ts_gateway'], r['evento_id'],
             r['latitude'], r['longitude'], r['altitude_m'], r['proa'],
@@ -127,7 +149,6 @@ async def _gravar_leituras(db: asyncpg.Connection, registros: list[dict]) -> Non
             r['fonte_rpm'], r['fonte_acelerador'],
             r['componentes_raw'],
             r['nivel_combustivel_pct'], r['fonte_velocidade'], r['fonte_combustivel'],
-        ) for r in registros],
     )
 
 
