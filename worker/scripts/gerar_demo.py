@@ -554,6 +554,40 @@ def _tupla(r: dict) -> tuple:
             r['nivel_combustivel_pct'], r['fonte_velocidade'], r['fonte_combustivel'])
 
 
+def _cpf_ficticio(chave: str, tentativa: int = 0) -> str:
+    """CPF com dígitos verificadores válidos (o app exige), gerado da semente.
+    É só um número para a demo: não é de ninguém conhecido."""
+    h = hashlib.sha256(f'{SEMENTE}|cpf|{chave}|{tentativa}'.encode()).hexdigest()
+    base = [int(c, 16) % 10 for c in h[:9]]
+    if len(set(base)) == 1:
+        base[0] = (base[0] + 1) % 10
+    for n in (9, 10):
+        soma = sum(d * (n + 1 - i) for i, d in enumerate(base))
+        r = 11 - soma % 11
+        base.append(0 if r >= 10 else r)
+    return ''.join(map(str, base))
+
+
+async def _garantir_cpfs(db, tid: str) -> int:
+    """Dá CPF fictício aos motoristas da demo que ainda não têm, para o
+    convite e o login do app do motorista funcionarem. Sem telefone de
+    propósito: o convite não gera link de WhatsApp para número de ninguém."""
+    mots = await db.fetch(
+        "SELECT id::text AS id, nome FROM motoristas WHERE tenant_id = $1::uuid AND cpf IS NULL",
+        tid)
+    feitos = 0
+    for m in mots:
+        for t in range(20):
+            cpf = _cpf_ficticio(m['nome'], t)
+            if not await db.fetchval("SELECT 1 FROM motoristas WHERE cpf = $1", cpf):
+                await db.execute(
+                    "UPDATE motoristas SET cpf = $1 WHERE id = $2::uuid AND tenant_id = $3::uuid AND cpf IS NULL",
+                    cpf, m['id'], tid)
+                feitos += 1
+                break
+    return feitos
+
+
 async def auto() -> None:
     import asyncpg
     dsn = os.getenv('DATABASE_URL')
@@ -570,6 +604,9 @@ async def auto() -> None:
                 raise SystemExit('Defina DEMO_EMAIL e DEMO_SENHA (10+ caracteres) para criar a conta')
             tid = await _criar_conta(db, nome, email, senha)
             print(f'Conta demo criada: {nome}')
+        n_cpf = await _garantir_cpfs(db, tid)
+        if n_cpf:
+            print(f'CPF fictício dado a {n_cpf} motoristas da demo')
         veics = await db.fetch(
             """SELECT v.id::text AS vid, v.placa, v.id_multiportal,
                       fn_motorista_em(v.tenant_id, v.id, NOW())::text AS mid
