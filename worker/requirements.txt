@@ -19,3 +19,5 @@ python-dotenv==1.0.1
 
 # Logs estruturados
 structlog==24.1.0
+bcrypt>=4.1
+tzdata
