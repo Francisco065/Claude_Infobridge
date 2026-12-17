@@ -85,7 +85,7 @@ export class VeiculosService {
       .createQueryBuilder('v')
       .leftJoinAndSelect('v.vinculos', 'vmv', 'vmv.fim IS NULL')
       .leftJoinAndSelect('vmv.motorista', 'm')
-      .where('v.ativo = true')
+      .andWhere('v.ativo = true')
       .orderBy('v.placa', 'ASC');
 
     if (empresaId) qb.andWhere('v.empresa_id = :empresaId', { empresaId });
