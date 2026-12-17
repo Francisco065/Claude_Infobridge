@@ -505,7 +505,6 @@ export default function PerformancePage() {
               <div style={{ fontSize: 15, fontWeight: 700, color: "var(--c14)" }}>Performance</div>
             </div>
           </div>
-          <MenuNavegacao atual="performance" />
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <span style={{ width: 32, height: 32, borderRadius: "50%", background: "var(--c25)", display: "flex", alignItems: "center", justifyContent: "center" }}><i className="ti ti-user" aria-hidden style={{ fontSize: 17, color: VINHO }} /></span>
@@ -514,6 +513,7 @@ export default function PerformancePage() {
           {token && <BotaoTrocarSenha token={token} />}
           <button onClick={() => { limparSessao(); limparDados(); setToken(null); }} style={{ display: "flex", alignItems: "center", gap: 6, background: "var(--c12)", border: "1px solid var(--c19)", borderRadius: 9, padding: "7px 12px", fontSize: 13, color: "var(--c24)", cursor: "pointer", fontFamily: SANS }}><i className="ti ti-logout" aria-hidden style={{ fontSize: 15 }} /> Sair</button>
         </div>
+        <div className="ib-menu-linha"><MenuNavegacao atual="performance" /></div>
       </header>
 
       {/* ===== FILTROS ===== */}

@@ -37,7 +37,7 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
     );
 
   return (
-    <nav style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "nowrap" }}>
+    <nav aria-label="Menu principal" style={{ display: "flex", alignItems: "center", gap: 4, rowGap: 2, flexWrap: "wrap" }}>
       {/* 1. Cadastros — sempre dropdown */}
       {podeAcessar("cadastros") && (
         <div style={{ position: "relative" }}>

@@ -86,3 +86,7 @@ body {
 .ib-dado b { color: #fff; }
 
 [data-tema="escuro"] .leaflet-container { background: #1E1719; }
+
+/* Cabeçalho do painel: o menu fica numa linha própria, embaixo da logo e do
+   usuário, para não sobrepor o título da tela quando a janela é estreita. */
+.ib-menu-linha { flex-basis: 100%; min-width: 0; margin-left: -12px; }

@@ -406,7 +406,7 @@ export default function EmpresasPage() {
 
       <div style={{ width: "100%", background: "var(--c12)", overflow: "hidden" }}>
         {/* Cabeçalho */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 24px", borderBottom: "1px solid var(--c35)", flexWrap: "wrap", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 24px 8px", borderBottom: "1px solid var(--c35)", flexWrap: "wrap", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <LogoInfobridge height={34} />
@@ -415,7 +415,6 @@ export default function EmpresasPage() {
                 <div style={{ fontSize: 15, fontWeight: 700, color: "var(--c14)" }}>Empresas</div>
               </div>
             </div>
-            <MenuNavegacao atual="empresas" />
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <span style={{ width: 32, height: 32, borderRadius: "50%", background: "var(--c25)", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -428,6 +427,7 @@ export default function EmpresasPage() {
               <i className="ti ti-logout" aria-hidden="true" style={{ fontSize: 15 }} /> Sair
             </button>
           </div>
+          <div className="ib-menu-linha"><MenuNavegacao atual="empresas" /></div>
         </div>
 
         <div style={{ background: "var(--c21)", padding: 24 }}>

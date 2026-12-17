@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from "next";
 // App do motorista: rota separada do painel do gestor, pensada para celular
 // e instalável na tela inicial (PWA).
 export const metadata: Metadata = {
-  title: "Infobridge Motorista",
+  title: { absolute: "Infobridge Motorista" },
   description: "Sua nota, suas dicas e sua evolução ao volante.",
   manifest: "/m/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Infobridge", statusBarStyle: "default" },

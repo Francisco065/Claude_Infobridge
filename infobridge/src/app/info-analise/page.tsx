@@ -522,7 +522,7 @@ export default function InfoAnalisePage() {
         width: "100%", background: "var(--c12)", overflow: "hidden",
       }}>
         {/* Cabeçalho */}
-        <div className="ib-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 24px", borderBottom: "1px solid var(--c35)", position: "relative", zIndex: 30 }}>
+        <div className="ib-header" style={{ display: "flex", flexWrap: "wrap", rowGap: 10, alignItems: "center", justifyContent: "space-between", padding: "16px 24px 10px", borderBottom: "1px solid var(--c35)", position: "relative", zIndex: 30 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <LogoInfobridge height={38} />
@@ -531,9 +531,6 @@ export default function InfoAnalisePage() {
                 <h1 style={{ fontSize: 16, fontWeight: 700, color: "var(--c14)", margin: "2px 0 0" }}>Info Análise</h1>
               </div>
             </div>
-
-            {/* Navegação (mesma lógica do menu de Cadastros) */}
-            <MenuNavegacao atual="info-analise" />
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <span style={{ width: 32, height: 32, borderRadius: "50%", background: "var(--c25)", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -547,6 +544,7 @@ export default function InfoAnalisePage() {
               <i className="ti ti-logout" aria-hidden style={{ fontSize: 15 }} /> Sair
             </button>
           </div>
+          <div className="ib-menu-linha"><MenuNavegacao atual="info-analise" /></div>
         </div>
 
         {/* Backdrop de clique-fora do menu */}

@@ -482,7 +482,7 @@ export default function CadastrosPage() {
         <div style={{ width: "100%", background: "var(--c12)", overflow: "hidden" }}>
 
           {/* Cabeçalho com menu */}
-          <div className="cad-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 24px", borderBottom: "1px solid var(--c35)", position: "relative", zIndex: 30 }}>
+          <div className="cad-header" style={{ display: "flex", flexWrap: "wrap", rowGap: 10, alignItems: "center", justifyContent: "space-between", padding: "14px 24px 8px", borderBottom: "1px solid var(--c35)", position: "relative", zIndex: 30 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <LogoInfobridge height={34} />
@@ -491,8 +491,6 @@ export default function CadastrosPage() {
                   <div style={{ fontSize: 15, fontWeight: 700, color: "var(--c14)" }}>Sistema</div>
                 </div>
               </div>
-
-              <MenuNavegacao atual="cadastros" />
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -506,6 +504,7 @@ export default function CadastrosPage() {
                 <i className="ti ti-logout" aria-hidden="true" style={{ fontSize: 15 }} /> Sair
               </button>
             </div>
+            <div className="ib-menu-linha"><MenuNavegacao atual="cadastros" /></div>
           </div>
 
           {/* Backdrop de clique-fora do menu */}

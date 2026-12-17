@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Infobridge — Info Análise",
+  // Cada tela define o próprio nome (layout.tsx da pasta dela); a aba mostra
+  // "Ranking · Infobridge", "Carbono · Infobridge" e assim por diante.
+  title: { default: "Infobridge", template: "%s · Infobridge" },
   description: "Transformando dados em economia.",
 };
 

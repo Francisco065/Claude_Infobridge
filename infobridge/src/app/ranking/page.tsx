@@ -318,6 +318,10 @@ export default function RankingPage() {
   const mudam = linhasBase.filter((l) => Math.abs(l.posicao - l.posicaoPorNota) >= 2).length;
   const mediaNota = linhasBase.length ? linhasBase.reduce((s, l) => s + l.nota, 0) / linhasBase.length : null;
   const kmTotal = linhasBase.reduce((s, l) => s + (l.km ?? 0), 0);
+  // Km/L só existe quando o veículo manda o consumo (contador de combustível
+  // do motor ou nível do tanque com a capacidade cadastrada). Sem isso a
+  // coluna fica com "—" e a tela explica o porquê.
+  const semKmL = linhasBase.length > 0 && linhasBase.every((l) => l.kmL == null);
 
   const atualizadoLabel = atualizadoEm
     ? atualizadoEm.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", "")
@@ -362,7 +366,7 @@ export default function RankingPage() {
 
       <div style={{ width: "100%", background: "var(--c12)", overflow: "hidden" }}>
         {/* Cabeçalho */}
-        <div className="ib-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 24px", borderBottom: "1px solid var(--c35)", position: "relative", zIndex: 30 }}>
+        <div className="ib-header" style={{ display: "flex", flexWrap: "wrap", rowGap: 10, alignItems: "center", justifyContent: "space-between", padding: "16px 24px 10px", borderBottom: "1px solid var(--c35)", position: "relative", zIndex: 30 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <LogoInfobridge height={38} />
@@ -371,7 +375,6 @@ export default function RankingPage() {
                 <h1 style={{ fontSize: 16, fontWeight: 700, color: "var(--c14)", margin: "2px 0 0" }}>Ranking</h1>
               </div>
             </div>
-            <MenuNavegacao atual="ranking" />
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <span style={{ width: 32, height: 32, borderRadius: "50%", background: "var(--c25)", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -385,6 +388,7 @@ export default function RankingPage() {
               <i className="ti ti-logout" aria-hidden style={{ fontSize: 15 }} /> Sair
             </button>
           </div>
+          <div className="ib-menu-linha"><MenuNavegacao atual="ranking" /></div>
         </div>
 
         {/* Filtros */}
@@ -496,7 +500,7 @@ export default function RankingPage() {
                     <span className="rk-cab">Nota</span>
                     <span className="rk-cab rk-col-pts">Pontuação</span>
                     <span className="rk-cab rk-col-extra">Km</span>
-                    <span className="rk-cab rk-col-extra">Km/L</span>
+                    <span className="rk-cab rk-col-extra" title="Km rodados por litro de diesel. Precisa do consumo de combustível vindo do veículo.">Km/L</span>
                     <span className="rk-cab rk-col-extra" title="Frenagens bruscas">Freadas</span>
                     <span className="rk-cab rk-col-extra" title="Motor ligado parado">Ocioso</span>
                     <span className="rk-cab rk-col-extra">{ordem === "pontuacao" ? "Só pela nota" : "Na pontuação"}</span>
@@ -561,6 +565,16 @@ export default function RankingPage() {
                     );
                   })}
                 </div>
+                {semKmL && (
+                  <p style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12, color: "var(--c10)", margin: "10px 2px 0", lineHeight: 1.5 }}>
+                    <i className="ti ti-info-circle" aria-hidden="true" style={{ fontSize: 15, color: "var(--c17)", marginTop: 1 }} />
+                    <span>
+                      Km/L aparece com &ldquo;—&rdquo; porque nenhum veículo deste mês mandou o consumo de combustível.
+                      Ele passa a aparecer quando o rastreador envia o contador de consumo do motor, ou quando o veículo
+                      tem a capacidade do tanque cadastrada e o nível de combustível chega pelo rastreador.
+                    </span>
+                  </p>
+                )}
               </div>
             </>
           )}

@@ -365,7 +365,7 @@ export default function MapaAoVivoPage() {
       `}</style>
 
       {/* ===== HEADER ===== */}
-      <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--c12)", padding: "0 22px", height: 60, borderBottom: "1px solid var(--c57)", flexShrink: 0, position: "relative", zIndex: 60 }}>
+      <header style={{ display: "flex", flexWrap: "wrap", rowGap: 10, alignItems: "center", justifyContent: "space-between", background: "var(--c12)", padding: "8px 22px", minHeight: 60, borderBottom: "1px solid var(--c57)", flexShrink: 0, position: "relative", zIndex: 60 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <LogoInfobridge height={34} />
@@ -374,7 +374,6 @@ export default function MapaAoVivoPage() {
               <div style={{ fontSize: 15, fontWeight: 700, color: "var(--c14)" }}>Sistema</div>
             </div>
           </div>
-          <MenuNavegacao atual="mapa-ao-vivo" />
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <span style={{ width: 32, height: 32, borderRadius: "50%", background: "var(--c25)", display: "flex", alignItems: "center", justifyContent: "center" }}><i className="ti ti-user" aria-hidden="true" style={{ fontSize: 17, color: VINHO }} /></span>
@@ -383,6 +382,7 @@ export default function MapaAoVivoPage() {
           {token && <BotaoTrocarSenha token={token} />}
           <button onClick={sair} style={{ display: "flex", alignItems: "center", gap: 6, background: "var(--c12)", border: "1px solid var(--c19)", borderRadius: 9, padding: "7px 12px", fontSize: 13, color: "var(--c24)", cursor: "pointer", fontFamily: SANS }}><i className="ti ti-logout" aria-hidden="true" style={{ fontSize: 15 }} />Sair</button>
         </div>
+        <div className="ib-menu-linha"><MenuNavegacao atual="mapa-ao-vivo" /></div>
       </header>
 
       {/* ===== PAGE HEADER ===== */}
