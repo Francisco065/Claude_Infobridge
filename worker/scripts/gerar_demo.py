@@ -736,6 +736,16 @@ async def auto() -> None:
             'DELETE FROM leitura_telemetria WHERE tenant_id = $1::uuid AND ts < $2', tid, corte)
         print(f'Demo atualizada: {total} posições novas ou conferidas; antigas removidas: {apagadas}')
         await _fechar_meses_anteriores(db, tid, corte.date(), hoje)
+        # Retrato do que o mapa ao vivo mostra agora (última leitura de cada veículo)
+        ult_rows = await db.fetch(
+            """SELECT v.placa, lt.ts, lt.velocidade, lt.rpm, lt.ignicao, lt.nivel_combustivel_pct
+               FROM veiculos v LEFT JOIN LATERAL (
+                   SELECT ts, velocidade, rpm, ignicao, nivel_combustivel_pct FROM leitura_telemetria
+                   WHERE veiculo_id = v.id ORDER BY ts DESC LIMIT 1) lt ON true
+               WHERE v.tenant_id = $1::uuid ORDER BY v.placa""", tid)
+        for u in ult_rows:
+            print(f"Mapa agora: {u['placa']} {u['ts'].astimezone(TZ):%d/%m %H:%M} vel={u['velocidade']} "
+                  f"rpm={u['rpm']} ign={u['ignicao']} tanque={u['nivel_combustivel_pct']}")
     finally:
         await db.close()
 
