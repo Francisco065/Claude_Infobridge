@@ -16,6 +16,11 @@ import DadoBalao from "@/components/DadoBalao";
 // ── Paleta / tipografia (mesma do Ranking e da Info Análise) ──
 const VINHO = "var(--c2)";
 const AZUL = "var(--c37)";
+// Visual "Folha": a tela Carbono usa o verde como cor de destaque (o resto do
+// painel continua vinho). --c40/--c7/--c80 já existem nos dois temas.
+const FOLHA = "var(--c40)";
+const FOLHA_TINT = "var(--c7)";
+const FOLHA_BORDA = "var(--c80)";
 const VERDE = "var(--c3)";
 const AMARELO = "var(--c61)";
 const VERMELHO = "var(--c62)";
@@ -87,7 +92,7 @@ function TituloSecao({ children, icone }: { children: React.ReactNode; icone?: s
       fontSize: 11, fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase",
       color: "var(--c10)", margin: "0 0 12px", display: "flex", alignItems: "center", gap: 7,
     }}>
-      {icone && <i className={`ti ${icone}`} aria-hidden style={{ fontSize: 15, color: VINHO }} />}
+      {icone && <i className={`ti ${icone}`} aria-hidden style={{ fontSize: 15, color: FOLHA }} />}
       {children}
     </h2>
   );
@@ -152,7 +157,7 @@ function GraficoDiario({ dias }: { dias: Dia[] }) {
         const x = i * passo + (passo - larg) / 2;
         return (
           <g key={d.dia}>
-            <rect x={x} y={H - PAD_B - h} width={larg} height={Math.max(h, 0.5)} rx={3} fill="var(--c46)" opacity={0.85}>
+            <rect x={x} y={H - PAD_B - h} width={larg} height={Math.max(h, 0.5)} rx={3} fill="var(--c3)" opacity={0.9}>
               <title>{`${d.dia.split("-").reverse().join("/")}: ${co2(d.kgCo2)} de CO₂ (${fmt(d.litros, 1)} L)`}</title>
             </rect>
             {mostrarRotulo(i) && (
@@ -266,7 +271,7 @@ export default function CarbonoPage() {
   };
   const segBtn = (ativo: boolean): React.CSSProperties => ({
     border: "none", borderRadius: 8, padding: "7px 12px", fontSize: 13, cursor: "pointer", fontFamily: SANS,
-    background: ativo ? "var(--c12)" : "transparent", color: ativo ? VINHO : "var(--c24)", fontWeight: ativo ? 600 : 500,
+    background: ativo ? "var(--c12)" : "transparent", color: ativo ? FOLHA : "var(--c24)", fontWeight: ativo ? 600 : 500,
     boxShadow: ativo ? "0 1px 3px var(--c32)" : "none", whiteSpace: "nowrap",
   });
 
@@ -316,7 +321,7 @@ export default function CarbonoPage() {
 
       <div style={{ width: "100%", background: "var(--c12)", overflow: "hidden" }}>
         {/* Cabeçalho */}
-        <div className="ib-header" style={{ display: "flex", flexWrap: "wrap", rowGap: 10, alignItems: "center", justifyContent: "space-between", padding: "16px 24px 10px", borderBottom: "1px solid var(--c35)", position: "relative", zIndex: 30 }}>
+        <div className="ib-header" style={{ display: "flex", flexWrap: "wrap", rowGap: 10, alignItems: "center", justifyContent: "space-between", padding: "16px 24px 10px", borderTop: `4px solid ${FOLHA}`, borderBottom: "1px solid var(--c35)", position: "relative", zIndex: 30 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <LogoInfobridge height={38} />
@@ -386,15 +391,26 @@ export default function CarbonoPage() {
 
           {!carregando && temDados && t && f && (
             <>
+              {/* Título da tela (visual Folha) */}
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <span style={{ flex: "0 0 40px", width: 40, height: 40, borderRadius: 11, background: FOLHA, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <i className="ti ti-leaf" aria-hidden style={{ fontSize: 22, color: "#FFFFFF" }} />
+                </span>
+                <div style={{ minWidth: 0 }}>
+                  <p style={{ fontSize: 18, fontWeight: 700, color: "var(--c14)", margin: 0 }}>Pegada de carbono da frota</p>
+                  <p style={{ fontSize: 12.5, color: "var(--c10)", margin: "2px 0 0" }}>CO₂ do diesel por veículo, motorista e dia</p>
+                </div>
+              </div>
+
               {fala && <DadoBalao humor="analisando">{fala}</DadoBalao>}
 
               {/* Indicadores do mês */}
               <div className="cb-kpis">
-                <Cartao icone="ti-cloud" cor={VINHO} tint="var(--c25)" valor={co2(t.kgCo2)} rotulo="CO₂ emitido no mês"
+                <Cartao icone="ti-cloud" cor={FOLHA} tint={FOLHA_TINT} valor={co2(t.kgCo2)} rotulo="CO₂ emitido no mês"
                   detalhe={<>{fmt(t.litros, 0)} L de diesel{t.kgCo2Anterior != null && !dados?.parcial
                     ? <><br /><Comparacao atual={t.kgCo2} anterior={t.kgCo2Anterior} /></>
                     : t.kgCo2Anterior != null ? <><br />Mês anterior inteiro: {co2(t.kgCo2Anterior)}</> : null}</>} />
-                <Cartao icone="ti-route" cor={AZUL} tint={TINT.azul}
+                <Cartao icone="ti-route" cor={FOLHA} tint={FOLHA_TINT}
                   valor={t.gCo2PorKm == null ? "—" : `${fmt(t.gCo2PorKm)} g/km`} rotulo="CO₂ por km rodado"
                   detalhe={<>Km/L de {fmt(t.kmL, 2)}{t.kmLAnterior != null && <> · mês anterior {fmt(t.kmLAnterior, 2)}</>}</>} />
                 <Cartao icone="ti-leaf" cor={VERDE} tint={TINT.verde}
@@ -430,7 +446,7 @@ export default function CarbonoPage() {
 
               {/* Compensação: quanto plantar ou comprar para equilibrar o CO₂ do mês */}
               {comp && comp.arvores != null && comp.creditos != null && (
-                <div style={{ background: "var(--c12)", border: "1px solid var(--c15)", borderRadius: 14, padding: 16, boxShadow: "0 1px 3px var(--c48)" }}>
+                <div style={{ background: FOLHA_TINT, border: `1px solid ${FOLHA_BORDA}`, borderRadius: 14, padding: 16 }}>
                   <TituloSecao icone="ti-plant-2">
                     Para compensar o CO₂ de {mesLabel(mesAtivo)}{dados.parcial ? " (até agora)" : ""}
                   </TituloSecao>
@@ -440,16 +456,23 @@ export default function CarbonoPage() {
                       rotulo="Nativas da Mata Atlântica, plantadas em área de restauração"
                       detalhe={<>Retiram juntas cerca de {fmt(comp.tCo2, 2)} t de CO₂ em {comp.anosArvore} anos, pela média de {fmt(comp.kgCo2PorArvore, 0)} kg por árvore.
                         A árvore tira o CO₂ aos poucos, não no mês do plantio.</>} />
-                    <Cartao icone="ti-certificate" cor={AZUL} tint={TINT.azul}
+                    <Cartao icone="ti-certificate" cor={FOLHA} tint={FOLHA_TINT}
                       valor={`${fmt(comp.creditos)} ${comp.creditos === 1 ? "crédito" : "créditos"} de carbono`}
                       rotulo={`Cada crédito vale ${fmt(comp.tCo2PorCredito)} t de CO₂e`}
                       detalhe={<>Vêm de projetos certificados de redução ou remoção de CO₂, como reflorestamento ou energia renovável.
                         O preço varia por projeto e por data, por isso não mostramos valor.</>} />
                   </div>
+                  {/* Uma árvore desenhada por árvore a plantar (até 300; o resto vira "+N") */}
+                  <div role="img" aria-label={`${fmt(comp.arvores)} árvores`} style={{ display: "flex", flexWrap: "wrap", gap: 2, marginTop: 12, lineHeight: 1 }}>
+                    {Array.from({ length: Math.min(comp.arvores, 300) }, (_, i) => (
+                      <i key={i} className="ti ti-tree" aria-hidden style={{ fontSize: 15, color: FOLHA }} />
+                    ))}
+                    {comp.arvores > 300 && <span style={{ fontSize: 12, fontWeight: 600, color: FOLHA, marginLeft: 4, alignSelf: "center" }}>+{fmt(comp.arvores - 300)}</span>}
+                  </div>
                   <p style={{ fontSize: 12, color: "var(--c10)", margin: "10px 2px 0", lineHeight: 1.55 }}>
                     É uma estimativa. Compensar não apaga a emissão: o que mais reduz o CO₂ da frota é gastar menos diesel, com km/L melhor e menos tempo de motor ligado parado.
-                    Fontes: <a href={comp.fonteArvoreUrl} target="_blank" rel="noopener noreferrer" style={{ color: AZUL }}>{comp.fonteArvore}</a>;{" "}
-                    <a href={comp.fonteCreditoUrl} target="_blank" rel="noopener noreferrer" style={{ color: AZUL }}>{comp.fonteCredito}</a>.
+                    Fontes: <a href={comp.fonteArvoreUrl} target="_blank" rel="noopener noreferrer" style={{ color: FOLHA }}>{comp.fonteArvore}</a>;{" "}
+                    <a href={comp.fonteCreditoUrl} target="_blank" rel="noopener noreferrer" style={{ color: FOLHA }}>{comp.fonteCredito}</a>.
                   </p>
                 </div>
               )}
@@ -550,13 +573,13 @@ export default function CarbonoPage() {
 
               {/* Como calculamos */}
               <div role="note" style={{ display: "flex", gap: 10, alignItems: "flex-start", background: "var(--c12)", border: "1px solid var(--c15)", borderRadius: 12, padding: "13px 16px" }}>
-                <i className="ti ti-info-circle" aria-hidden style={{ fontSize: 18, color: AZUL, marginTop: 1 }} />
+                <i className="ti ti-info-circle" aria-hidden style={{ fontSize: 18, color: FOLHA, marginTop: 1 }} />
                 <div style={{ fontSize: 12.5, color: "var(--c24)", lineHeight: 1.6 }}>
                   <b style={{ color: "var(--c18)" }}>Como calculamos:</b> cada litro de diesel queimado emite{" "}
                   <b style={{ color: "var(--c18)" }}>{fmt(f.kgCo2PorLitro, 2)} kg de CO₂ fóssil</b>. É o fator do óleo diesel sem biodiesel
                   ({fmt(f.kgCo2PorKgDieselA, 4)} kg de CO₂ por kg, ou {fmt(f.kgCo2PorLitroDieselA, 2)} kg por litro com densidade de {fmt(f.densidadeKgL, 3)} kg/L),
                   aplicado à parte fóssil do diesel B com {f.percBiodiesel}% de biodiesel. O CO₂ do biodiesel vem da planta e não entra na conta.
-                  Fonte: <a href={f.fonteUrl} target="_blank" rel="noopener noreferrer" style={{ color: AZUL }}>{f.fonte}</a>.
+                  Fonte: <a href={f.fonteUrl} target="_blank" rel="noopener noreferrer" style={{ color: FOLHA }}>{f.fonte}</a>.
                   <br />
                   Os litros vêm do contador de consumo do motor ou, sem ele, da queda do nível do tanque. Entram só veículos com motorista vinculado, a mesma base da Info Análise.
                   “Pelo km/L” compara os litros do mês com os que o mesmo km teria gasto no km/L do mês anterior.
