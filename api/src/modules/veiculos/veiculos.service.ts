@@ -27,7 +27,7 @@ export class VeiculosService {
     const rows = await this.db.query(
       `
       SELECT v.id, v.placa, v.marca, v.modelo, v.frota,
-             lt.latitude, lt.longitude, lt.velocidade, lt.rpm, lt.ignicao,
+             lt.latitude, lt.longitude, lt.velocidade, lt.rpm, lt.ignicao, lt.nivel_combustivel_pct,
              lt.ts AS ultima_comunicacao,
              CASE
                WHEN lt.ts IS NULL              THEN 'MOTOR_DESLIGADO'
