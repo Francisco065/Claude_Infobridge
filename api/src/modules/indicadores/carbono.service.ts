@@ -66,6 +66,8 @@ export type ParIndicador = {
   motoristaId: string; nome: string; veiculoId: string; placa: string; modelo: string | null;
   mes: string; km: number; litros: number | null;
   ociosoS: number; totalS: number;
+  /** Km/L de referência do cadastro do veículo (consumo_referencia_kml). */
+  kmLRef?: number | null;
 };
 export type TaxaOcioso = { veiculoId: string; litros: number; segundos: number };
 
@@ -88,9 +90,22 @@ export function montarCarbono(
   mes: string,
   pares: ParIndicador[],
   taxas: TaxaOcioso[],
-  diario: { dia: string; litros: number }[],
+  diario: { dia: string; litros: number; litrosEstimados?: number }[],
 ) {
   const mesAnt = mesAnteriorDe(mes);
+  // Veículo sem consumo medido no mês (nem contador do motor, nem nível do
+  // tanque com capacidade) mas com km rodado e km/L de referência cadastrado:
+  // litros estimados = km ÷ km/L de referência. Só vale por veículo e por mês
+  // inteiro, para não misturar medido com estimado no mesmo veículo.
+  const medidoNoMes = new Set<string>();
+  for (const p of pares) if (p.litros != null && p.litros > 0) medidoNoMes.add(`${p.veiculoId}|${p.mes}`);
+  const estimadoNoMes = new Set<string>();
+  pares = pares.map((p) => {
+    const ref = p.kmLRef != null && p.kmLRef > 0 ? p.kmLRef : null;
+    if (medidoNoMes.has(`${p.veiculoId}|${p.mes}`) || ref == null || !(p.km > 0)) return p;
+    estimadoNoMes.add(`${p.veiculoId}|${p.mes}`);
+    return { ...p, litros: p.km / ref };
+  });
   const kg = (l: number | null) => (l == null ? null : l * KG_CO2_POR_LITRO);
   const lph = new Map<string, number>();
   for (const t of taxas) {
@@ -119,11 +134,14 @@ export function montarCarbono(
     .map(([id, v]) => {
       const a = v.atual, b = v.ant;
       const litros = a.temLitros ? a.litros : null;
-      const kmL = litros && a.km > 0 ? a.km / litros : null;
-      const kmLAnt = b.temLitros && b.litros > 0 && b.km > 0 ? b.km / b.litros : null;
+      const estimado = estimadoNoMes.has(`${id}|${mes}`);
+      const estimadoAnt = estimadoNoMes.has(`${id}|${mesAnt}`);
+      // Km/L e economia só com consumo medido: o estimado é o próprio km/L de referência.
+      const kmL = !estimado && litros && a.km > 0 ? a.km / litros : null;
+      const kmLAnt = !estimadoAnt && b.temLitros && b.litros > 0 && b.km > 0 ? b.km / b.litros : null;
       // Litros que o mesmo km teria gasto com o km/L do mês anterior, menos os
       // litros reais. Positivo = deixou de queimar; negativo = queimou a mais.
-      const litrosEconomia = litros != null && kmLAnt ? a.km / kmLAnt - litros : null;
+      const litrosEconomia = !estimado && litros != null && kmLAnt ? a.km / kmLAnt - litros : null;
       const taxa = lph.get(id) ?? null;
       const horasOcioso = a.ociosoS / 3600;
       const percOcioso = a.totalS > 0 ? (a.ociosoS / a.totalS) * 100 : null;
@@ -137,6 +155,7 @@ export function montarCarbono(
         placa: v.placa,
         modelo: v.modelo,
         motoristas: [...v.motoristas].sort(),
+        estimado,
         km: r1(a.km)!,
         litros: r1(litros),
         kgCo2: r1(kg(litros)),
@@ -157,10 +176,11 @@ export function montarCarbono(
     .sort((x, y) => (y.kgCo2 ?? -1) - (x.kgCo2 ?? -1) || y.km - x.km);
 
   // ── Por motorista (só o mês) ──────────────────────────────
-  const mot = new Map<string, { nome: string; placas: Set<string>; km: number; litros: number; temLitros: boolean; ociosoS: number; kgOcioso: number; temOcioso: boolean }>();
+  const mot = new Map<string, { nome: string; placas: Set<string>; km: number; litros: number; temLitros: boolean; estimado: boolean; ociosoS: number; kgOcioso: number; temOcioso: boolean }>();
   for (const p of pares.filter((x) => x.mes === mes)) {
-    if (!mot.has(p.motoristaId)) mot.set(p.motoristaId, { nome: p.nome, placas: new Set(), km: 0, litros: 0, temLitros: false, ociosoS: 0, kgOcioso: 0, temOcioso: false });
+    if (!mot.has(p.motoristaId)) mot.set(p.motoristaId, { nome: p.nome, placas: new Set(), km: 0, litros: 0, temLitros: false, estimado: false, ociosoS: 0, kgOcioso: 0, temOcioso: false });
     const m = mot.get(p.motoristaId)!;
+    if (estimadoNoMes.has(`${p.veiculoId}|${mes}`)) m.estimado = true;
     m.placas.add(p.placa);
     m.km += p.km || 0;
     if (p.litros != null && p.litros > 0) { m.litros += p.litros; m.temLitros = true; }
@@ -171,10 +191,10 @@ export function montarCarbono(
   const motoristas = [...mot.entries()].map(([id, m]) => {
     const litros = m.temLitros ? m.litros : null;
     return {
-      motoristaId: id, nome: m.nome, placas: [...m.placas].sort(),
+      motoristaId: id, nome: m.nome, placas: [...m.placas].sort(), estimado: m.estimado,
       km: r1(m.km)!, litros: r1(litros), kgCo2: r1(kg(litros)),
       gCo2PorKm: litros != null && m.km > 0 ? Math.round((kg(litros)! * 1000) / m.km) : null,
-      kmL: litros && m.km > 0 ? r2(m.km / litros) : null,
+      kmL: !m.estimado && litros && m.km > 0 ? r2(m.km / litros) : null,
       horasOcioso: r1(m.ociosoS / 3600)!,
       kgCo2Ocioso: m.temOcioso ? r1(m.kgOcioso) : null,
     };
@@ -188,6 +208,9 @@ export function montarCarbono(
   const kmTotal = veiculos.reduce((s, v) => s + v.km, 0);
   const litrosTotal = somaN(veiculos.map((v) => v.litros));
   const kmComLitros = veiculos.filter((v) => v.litros != null).reduce((s, v) => s + v.km, 0);
+  const medidos = veiculos.filter((v) => v.litros != null && !v.estimado);
+  const litrosMedidos = medidos.reduce((s, v) => s + (v.litros ?? 0), 0);
+  const kmMedidos = medidos.reduce((s, v) => s + v.km, 0);
   const antes = [...veic.values()].map((v) => v.ant);
   const litrosAnt = antes.some((b) => b.temLitros) ? antes.reduce((s, b) => s + (b.temLitros ? b.litros : 0), 0) : null;
   const kmAntComLitros = antes.filter((b) => b.temLitros).reduce((s, b) => s + b.km, 0);
@@ -198,7 +221,10 @@ export function montarCarbono(
   const serie = diario.map((d) => {
     const k = d.litros * KG_CO2_POR_LITRO;
     acum += k;
-    return { dia: d.dia, litros: r1(d.litros)!, kgCo2: r1(k)!, kgCo2Acumulado: r1(acum)! };
+    return {
+      dia: d.dia, litros: r1(d.litros)!, kgCo2: r1(k)!, kgCo2Acumulado: r1(acum)!,
+      kgCo2Estimado: r1((d.litrosEstimados ?? 0) * KG_CO2_POR_LITRO)!,
+    };
   });
 
   return {
@@ -220,7 +246,7 @@ export function montarCarbono(
       litros: r1(litrosTotal),
       kgCo2: r1(kg(litrosTotal)),
       gCo2PorKm: litrosTotal != null && kmComLitros > 0 ? Math.round((kg(litrosTotal)! * 1000) / kmComLitros) : null,
-      kmL: litrosTotal && kmComLitros > 0 ? r2(kmComLitros / litrosTotal) : null,
+      kmL: litrosMedidos > 0 && kmMedidos > 0 ? r2(kmMedidos / litrosMedidos) : null,
       litrosAnterior: r1(litrosAnt),
       kgCo2Anterior: r1(kg(litrosAnt)),
       kmLAnterior: litrosAnt && kmAntComLitros > 0 ? r2(kmAntComLitros / litrosAnt) : null,
@@ -232,6 +258,8 @@ export function montarCarbono(
       kgCo2EvitadoOcioso: ocioso.length ? r1(ocioso.reduce((s, x) => s + x, 0)) : null,
       veiculosComTaxaOcioso: veiculos.filter((v) => v.litrosPorHoraParado != null).length,
       veiculosSemConsumo: veiculos.filter((v) => v.litros == null).map((v) => v.placa),
+      veiculosEstimados: veiculos.filter((v) => v.estimado).map((v) => v.placa),
+      litrosEstimados: r1(veiculos.filter((v) => v.estimado).reduce((s, v) => s + (v.litros ?? 0), 0)),
     },
     compensacao: compensacaoDe(kg(litrosTotal)),
     veiculos,
@@ -291,6 +319,7 @@ export class CarbonoService {
               to_char(ip.periodo_inicio, 'YYYY-MM') AS "mes",
               COALESCE(ip.km_total, 0)::float AS "km",
               ip.consumo_total_litros::float AS "litros",
+              v.consumo_referencia_kml::float AS "kmLRef",
               COALESCE(ip.tempo_motor_ocioso_penalizado_s, 0)::int AS "ociosoS",
               COALESCE(ip.tempo_total_s, 0)::int AS "totalS"
          FROM (
@@ -366,13 +395,35 @@ export class CarbonoService {
           GROUP BY veiculo_id, dia
        ),
        -- Um veículo com contador no mês usa só o contador (não mistura fontes).
-       com_contador AS (SELECT DISTINCT veiculo_id FROM cont WHERE litros > 0)
-       SELECT dia::text AS "dia", ROUND(SUM(litros)::numeric, 2)::float AS "litros"
+       com_contador AS (SELECT DISTINCT veiculo_id FROM cont WHERE litros > 0),
+       com_nivel AS (SELECT DISTINCT veiculo_id FROM niv WHERE litros > 0),
+       -- Sem nenhuma medição no mês: km rodado do dia ÷ km/L de referência.
+       est AS (
+         SELECT k.veiculo_id, k.dia, SUM(k.km) / MAX(v.consumo_referencia_kml) AS litros
+           FROM (SELECT veiculo_id, dia, km FROM (
+                   SELECT lt.veiculo_id, (lt.ts AT TIME ZONE 'America/Sao_Paulo')::date AS dia, lt.km_rodado AS km
+                     FROM leitura_telemetria lt
+                     JOIN veiculos v ON v.id = lt.veiculo_id
+                    WHERE lt.tenant_id = $1
+                      AND lt.ts >= (($2 || '-01')::date AT TIME ZONE 'America/Sao_Paulo')
+                      AND lt.ts <  ((($2 || '-01')::date + interval '1 month') AT TIME ZONE 'America/Sao_Paulo')
+                      AND ($3::uuid IS NULL OR v.empresa_id = $3::uuid)
+                      AND lt.km_rodado > 0) x) k
+           JOIN veiculos v ON v.id = k.veiculo_id
+          WHERE v.consumo_referencia_kml > 0
+            AND k.veiculo_id NOT IN (SELECT veiculo_id FROM com_contador)
+            AND k.veiculo_id NOT IN (SELECT veiculo_id FROM com_nivel)
+          GROUP BY k.veiculo_id, k.dia
+       )
+       SELECT dia::text AS "dia", ROUND(SUM(litros)::numeric, 2)::float AS "litros",
+              ROUND(SUM(CASE WHEN fonte = 'est' THEN litros ELSE 0 END)::numeric, 2)::float AS "litrosEstimados"
          FROM (
-           SELECT veiculo_id, dia, litros FROM cont
+           SELECT veiculo_id, dia, litros, 'med' AS fonte FROM cont
            UNION ALL
-           SELECT n.veiculo_id, n.dia, n.litros FROM niv n
+           SELECT n.veiculo_id, n.dia, n.litros, 'med' FROM niv n
             WHERE n.veiculo_id NOT IN (SELECT veiculo_id FROM com_contador)
+           UNION ALL
+           SELECT veiculo_id, dia, litros, 'est' FROM est
          ) u
         GROUP BY dia
         ORDER BY dia`,
@@ -381,9 +432,9 @@ export class CarbonoService {
 
     const resp = montarCarbono(
       mesAtivo,
-      pares.map((p) => ({ ...p, km: Number(p.km), litros: num(p.litros), ociosoS: Number(p.ociosoS), totalS: Number(p.totalS) })),
+      pares.map((p) => ({ ...p, km: Number(p.km), litros: num(p.litros), kmLRef: num(p.kmLRef), ociosoS: Number(p.ociosoS), totalS: Number(p.totalS) })),
       taxas.map((t) => ({ veiculoId: t.veiculoId, litros: Number(t.litros), segundos: Number(t.segundos) })),
-      diario.map((d) => ({ dia: d.dia, litros: Number(d.litros) })),
+      diario.map((d) => ({ dia: d.dia, litros: Number(d.litros), litrosEstimados: Number(d.litrosEstimados ?? 0) })),
     );
     return { ...resp, mesesDisponiveis, parcial: mesAtivo === this.mesHoje() };
   }

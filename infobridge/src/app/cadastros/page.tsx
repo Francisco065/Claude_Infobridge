@@ -48,6 +48,7 @@ type Veiculo = {
   modelo?: string;
   frota?: string;
   capacidadeTanqueL?: number | null;
+  consumoReferenciaKml?: number | null;
   motoristaId?: string | null;
   motorista?: { id?: string; nome?: string } | null;
 };
@@ -212,6 +213,8 @@ export default function CadastrosPage() {
   const [ocupado, setOcupado] = useState(false);
   const [tanque, setTanque] = useState<Record<string, string>>({}); // edição inline da capacidade
   const [salvandoTanque, setSalvandoTanque] = useState<string | null>(null);
+  const [kmlRef, setKmlRef] = useState<Record<string, string>>({}); // edição inline do km/L de referência
+  const [salvandoKml, setSalvandoKml] = useState<string | null>(null);
 
   const sair = useCallback(() => { limparSessao(); setToken(null); }, []);
 
@@ -383,6 +386,26 @@ export default function CadastrosPage() {
       setErro(e?.message ?? "Erro ao salvar capacidade do tanque");
     } finally {
       setSalvandoTanque(null);
+    }
+  }
+
+  async function salvarKmlRef(veiId: string, placa: string) {
+    if (!token) return;
+    const bruto = (kmlRef[veiId] ?? "").trim();
+    const kml = bruto === "" ? null : Number(bruto.replace(",", "."));
+    if (kml !== null && (!Number.isFinite(kml) || kml <= 0 || kml > 50)) {
+      setErro("Km/L de referência inválido."); return;
+    }
+    setSalvandoKml(veiId); setErro(""); setAviso("");
+    try {
+      await apiPatch(`/veiculos/${veiId}`, token, { consumoReferenciaKml: kml });
+      setAviso(`Km/L de referência de ${placa} salvo${kml ? `: ${String(kml).replace(".", ",")} km/L` : " (removido)"}.`);
+      setKmlRef((t) => { const n = { ...t }; delete n[veiId]; return n; });
+      await carregar(token);
+    } catch (e: any) {
+      setErro(e?.message ?? "Erro ao salvar km/L de referência");
+    } finally {
+      setSalvandoKml(null);
     }
   }
 
@@ -714,6 +737,30 @@ export default function CadastrosPage() {
                           ) : v.capacidadeTanqueL != null ? (
                             <div style={{ fontSize: 11.5, color: "var(--c10)", marginTop: 4 }}>
                               <i className="ti ti-gas-station" aria-hidden="true" style={{ fontSize: 13, marginRight: 4, color: AZUL }} />Tanque: {v.capacidadeTanqueL} L
+                            </div>
+                          ) : null}
+                          {podeEditar ? (
+                            <div style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 6, marginLeft: 10 }} title="Km/L de referência: usado para estimar o diesel e o CO₂ (tela Carbono) quando o veículo não manda consumo">
+                              <i className="ti ti-leaf" aria-hidden="true" style={{ fontSize: 14, color: "var(--c3)" }} />
+                              <input
+                                type="number" min={0} step={0.1} inputMode="decimal"
+                                value={kmlRef[v.id] ?? (v.consumoReferenciaKml != null ? String(v.consumoReferenciaKml) : "")}
+                                onChange={(e) => setKmlRef((t) => ({ ...t, [v.id]: e.target.value }))}
+                                onKeyDown={(e) => { if (e.key === "Enter") salvarKmlRef(v.id, v.placa ?? "veículo"); }}
+                                placeholder="Km/L ref."
+                                style={{ ...inp, width: 96, padding: "5px 8px", fontSize: 12 }}
+                              />
+                              <span style={{ fontSize: 11, color: "var(--c17)" }}>km/L</span>
+                              {(kmlRef[v.id] !== undefined && kmlRef[v.id] !== (v.consumoReferenciaKml != null ? String(v.consumoReferenciaKml) : "")) && (
+                                <button onClick={() => salvarKmlRef(v.id, v.placa ?? "veículo")} disabled={salvandoKml === v.id}
+                                  style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "var(--c46)", border: "none", borderRadius: 7, padding: "5px 9px", color: "#FFFFFF", fontSize: 11, fontWeight: 600, cursor: "pointer", fontFamily: SANS }}>
+                                  <i className="ti ti-device-floppy" aria-hidden="true" style={{ fontSize: 13 }} />{salvandoKml === v.id ? "…" : "Salvar"}
+                                </button>
+                              )}
+                            </div>
+                          ) : v.consumoReferenciaKml != null ? (
+                            <div style={{ fontSize: 11.5, color: "var(--c10)", marginTop: 4 }}>
+                              <i className="ti ti-leaf" aria-hidden="true" style={{ fontSize: 13, marginRight: 4, color: "var(--c3)" }} />Referência: {String(v.consumoReferenciaKml).replace(".", ",")} km/L
                             </div>
                           ) : null}
                         </div>

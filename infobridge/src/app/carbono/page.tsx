@@ -35,16 +35,17 @@ type Totais = {
   kgCo2Evitado: number | null; kgCo2AMais: number | null; veiculosComparados: number;
   horasOcioso: number; kgCo2Ocioso: number | null; kgCo2EvitadoOcioso: number | null;
   veiculosComTaxaOcioso: number; veiculosSemConsumo: string[];
+  veiculosEstimados?: string[]; litrosEstimados?: number | null;
 };
 type LinhaVeiculo = {
-  veiculoId: string; placa: string; modelo: string | null; motoristas: string[];
+  veiculoId: string; placa: string; modelo: string | null; motoristas: string[]; estimado?: boolean;
   km: number; litros: number | null; kgCo2: number | null; gCo2PorKm: number | null;
   kmL: number | null; kmLAnterior: number | null; litrosEconomia: number | null; kgCo2Evitado: number | null;
   horasOcioso: number; percOcioso: number | null; percOciosoAnterior: number | null;
   litrosPorHoraParado: number | null; kgCo2Ocioso: number | null; kgCo2EvitadoOcioso: number | null;
 };
 type LinhaMotorista = {
-  motoristaId: string; nome: string; placas: string[]; km: number; litros: number | null;
+  motoristaId: string; nome: string; placas: string[]; estimado?: boolean; km: number; litros: number | null;
   kgCo2: number | null; gCo2PorKm: number | null; kmL: number | null; horasOcioso: number; kgCo2Ocioso: number | null;
 };
 type Compensacao = {
@@ -247,6 +248,10 @@ export default function CarbonoPage() {
   const motoristas = dados?.motoristas ?? [];
   const temDados = !!dados?.mes && (veiculos.length > 0 || (dados?.diario.length ?? 0) > 0);
   const semConsumo = t?.veiculosSemConsumo ?? [];
+  const estimados = t?.veiculosEstimados ?? [];
+  const marcaEst = (
+    <i className="ti ti-calculator" aria-label="estimado" title="Estimado pelo km rodado e o km/L de referência do veículo" style={{ fontSize: 12, color: AMARELO, marginLeft: 4 }} />
+  );
 
   const atualizadoLabel = atualizadoEm
     ? atualizadoEm.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", "")
@@ -489,7 +494,7 @@ export default function CarbonoPage() {
                             {fmt(v.kmL, 2)}
                             {v.kmLAnterior != null && <span style={{ display: "block", fontSize: 11, color: "var(--c17)" }}>antes {fmt(v.kmLAnterior, 2)}</span>}
                           </span>
-                          <span className="cb-num" style={{ fontWeight: 700 }}>{co2(v.kgCo2)}</span>
+                          <span className="cb-num" style={{ fontWeight: 700 }}>{co2(v.kgCo2)}{v.estimado && v.kgCo2 != null && marcaEst}</span>
                           <span className="cb-num cb-extra2">{fmt(v.gCo2PorKm)}</span>
                           <span className="cb-num"><Saldo kg={v.kgCo2Evitado} /></span>
                           <span className="cb-num cb-extra">{horas(v.horasOcioso)}</span>
@@ -520,7 +525,7 @@ export default function CarbonoPage() {
                           </span>
                           <span className="cb-num cb-extra">{fmt(m.km)}</span>
                           <span className="cb-num cb-extra">{fmt(m.kmL, 2)}</span>
-                          <span className="cb-num" style={{ fontWeight: 700 }}>{co2(m.kgCo2)}</span>
+                          <span className="cb-num" style={{ fontWeight: 700 }}>{co2(m.kgCo2)}{m.estimado && m.kgCo2 != null && marcaEst}</span>
                           <span className="cb-num">{fmt(m.gCo2PorKm)}</span>
                           <span className="cb-num cb-extra">{horas(m.horasOcioso)}</span>
                           <span className="cb-num cb-extra">{co2(m.kgCo2Ocioso)}</span>
@@ -529,10 +534,16 @@ export default function CarbonoPage() {
                     </>
                   )}
                 </div>
+                {estimados.length > 0 && (
+                  <p style={{ fontSize: 12, color: "var(--c10)", margin: "8px 2px 0" }}>
+                    <i className="ti ti-calculator" aria-hidden style={{ color: AMARELO, marginRight: 5 }} />
+                    Estimado pelo km rodado ÷ km/L de referência do cadastro: {estimados.join(", ")}. Esses veículos não mandam o consumo de combustível.
+                  </p>
+                )}
                 {semConsumo.length > 0 && (
                   <p style={{ fontSize: 12, color: "var(--c10)", margin: "8px 2px 0" }}>
                     <i className="ti ti-alert-triangle" aria-hidden style={{ color: AMARELO, marginRight: 5 }} />
-                    Sem litros medidos no mês: {semConsumo.join(", ")}. O equipamento não envia o contador de consumo e o veículo não tem nível de tanque com capacidade cadastrada.
+                    Sem CO₂ no mês: {semConsumo.join(", ")}. Não mandam o consumo e não têm km/L de referência; dá para cadastrar o km/L na tela Cadastros, em Veículos.
                   </p>
                 )}
               </div>
