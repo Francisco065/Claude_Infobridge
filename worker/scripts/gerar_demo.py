@@ -243,22 +243,57 @@ def _componentes(vel, rpm, acel, odo, litros_tot, litros_inst, nivel, ign, pilot
 
 ANCORA = date(2026, 1, 1)
 
+# Turnos: para o mapa ao vivo ter caminhão rodando a qualquer hora, alguns
+# veículos trabalham deslocados no relógio (tarde e noite). A partir de
+# INICIO_TURNOS o "dia" desses veículos começa X horas depois da meia-noite.
+# Desde essa data a frota também roda mais por dia (rotas em dupla), com mais
+# paradas, e os turnos da tarde e da noite folgam menos no domingo.
+TURNO_H = {1: 7, 2: 2, 3: 14, 4: 4, 5: 9, 6: 16, 8: 12, 9: 19}
+INICIO_TURNOS = date(2026, 12, 17)
 
-def _plano_dia(r: random.Random, dia: date) -> tuple[bool, bool, float, float, float]:
+
+def inicio_janela(idx: int, dia: date) -> datetime:
+    """Começo do trecho de tempo gerado para o veículo no `dia`. No dia da
+    troca a janela começa à meia-noite (emenda com o dia anterior, que ainda
+    era no horário normal) e só a saída é deslocada."""
+    base = datetime.combine(dia, time(0, 0), TZ)
+    if dia > INICIO_TURNOS:
+        base += timedelta(hours=TURNO_H.get(idx, 0))
+    return base
+
+
+def inicio_turno(idx: int, dia: date) -> datetime:
+    base = datetime.combine(dia, time(0, 0), TZ)
+    if dia >= INICIO_TURNOS:
+        base += timedelta(hours=TURNO_H.get(idx, 0))
+    return base
+
+
+def dia_da_leitura(idx: int, ts: datetime) -> date:
+    """Dia (no sentido da janela do veículo) a que pertence uma leitura."""
+    d = ts.astimezone(TZ).date()
+    while inicio_janela(idx, d) > ts:
+        d -= timedelta(days=1)
+    return d
+
+
+def _plano_dia(r: random.Random, dia: date, idx: int | None = None) -> tuple[bool, bool, float, float, float]:
     """Sorteios do dia, sempre na mesma ordem: folga, meio período, fator de
     km/L, hora de saída e km do dia. Domingo: 85% de chance de folga."""
-    folga = dia.weekday() == 6 and r.random() < 0.85
+    novo = dia >= INICIO_TURNOS
+    p_folga_dom = 0.35 if novo and TURNO_H.get(idx, 0) else 0.85
+    folga = dia.weekday() == 6 and r.random() < p_folga_dom
     if r.random() < 0.04:
         folga = True
     meio = dia.weekday() == 5
     f_kml = r.uniform(0.96, 1.04)
     saida_h = r.uniform(5.2, 7.4)
-    km = r.uniform(430, 620) * (0.5 if meio else 1.0)
+    km = r.uniform(430, 620) * (0.5 if meio else 1.0) * (1.5 if novo else 1.0)
     return folga, meio, f_kml, saida_h, (0.0 if folga else km)
 
 
 def km_do_dia(idx: int, dia: date) -> float:
-    return _plano_dia(_rng('dia', FROTA[idx][0], dia.isoformat()), dia)[4]
+    return _plano_dia(_rng('dia', FROTA[idx][0], dia.isoformat()), dia, idx)[4]
 
 
 def km_acumulado(idx: int, ate: date) -> float:
@@ -295,7 +330,8 @@ def gerar_dia(idx: int, dia: date, est: Estado) -> DiaGerado:
     r = _rng('dia', placa, dia.isoformat())
     out = DiaGerado()
     intervalo = int(os.getenv('DEMO_INTERVALO_S', '60'))
-    folga, meio_periodo, f_kml, saida_h, km_dia = _plano_dia(r, dia)
+    folga, meio_periodo, f_kml, saida_h, km_dia = _plano_dia(r, dia, idx)
+    novo = dia >= INICIO_TURNOS
     kml_dia = kml_ref * p.fator_kml * f_kml
     # posição na rota no começo do dia (determinística, não depende do banco)
     est.km_na_rota, est.sentido = posicao_na_rota(idx, dia)
@@ -405,28 +441,46 @@ def gerar_dia(idx: int, dia: date, est: Estado) -> DiaGerado:
             t += timedelta(seconds=intervalo)
         return t
 
-    def abastecer_se_preciso():
-        if est.nivel_pct < 30:
+    def abastecer_se_preciso(km_prox: float = 0.0):
+        # Abastece se está abaixo de 30% ou se o próximo trecho deixaria o
+        # tanque abaixo de 20% (o mapa marca risco de pane seca abaixo de 15%).
+        gasto = km_prox / kml_dia * 1.15 / tanque * 100
+        if est.nivel_pct < 30 or est.nivel_pct - gasto < 20:
             est.nivel_pct = r.uniform(92, 99)
 
-    meia_noite = datetime.combine(dia, time(0, 0), TZ)
-    fim_dia = meia_noite + timedelta(days=1)
+    meia_noite = inicio_janela(idx, dia)
+    fim_dia = inicio_janela(idx, dia + timedelta(days=1))
     if folga:
         parado(meia_noite, fim_dia)
         return out
 
-    saida = meia_noite + timedelta(hours=saida_h)
-    pernas = [0.38, 0.34, 0.28] if not meio_periodo else [0.55, 0.45]
+    saida = inicio_turno(idx, dia) + timedelta(hours=saida_h)
+    if novo:
+        pernas = [0.27, 0.25, 0.25, 0.23] if not meio_periodo else [0.36, 0.34, 0.30]
+    else:
+        pernas = [0.38, 0.34, 0.28] if not meio_periodo else [0.55, 0.45]
     parado(meia_noite, saida - timedelta(minutes=8))
+    if novo:
+        abastecer_se_preciso(km_dia * pernas[0])
     parado(saida - timedelta(minutes=8), saida, ocioso_min=8 if perfil_nome in ('atencao', 'critico') else 3)
     t = saida
     for i, frac in enumerate(pernas):
         t = dirigir(t, km_dia * frac)
         if i < len(pernas) - 1:
-            dur = r.randint(25, 45) if i == 0 else r.randint(55, 80)   # café / almoço
+            if novo:
+                dur = (r.randint(25, 45), r.randint(55, 80), r.randint(20, 35))[min(i, 2)]
+            else:
+                dur = r.randint(25, 45) if i == 0 else r.randint(55, 80)   # café / almoço
             ocioso = r.randint(*p.ocioso_min)
-            parado(t, t + timedelta(minutes=dur), ocioso_min=min(ocioso, dur))
-            abastecer_se_preciso()
+            if novo:
+                # antes de seguir viagem: motor ligado alguns minutos (checklist)
+                aquece = r.randint(4, 9)
+                parado(t, t + timedelta(minutes=dur - aquece), ocioso_min=min(ocioso, dur - aquece))
+                parado(t + timedelta(minutes=dur - aquece), t + timedelta(minutes=dur), ocioso_min=aquece)
+                abastecer_se_preciso(km_dia * pernas[i + 1])
+            else:
+                parado(t, t + timedelta(minutes=dur), ocioso_min=min(ocioso, dur))
+                abastecer_se_preciso()
             t += timedelta(minutes=dur)
     # chegada: descarga
     ocioso = r.randint(*p.ocioso_min)
@@ -632,19 +686,19 @@ async def auto() -> None:
                    ORDER BY ts DESC LIMIT 1""", tid, v['vid'])
             # Recomeça do início do dia da última leitura (o dia é determinístico,
             # e o ON CONFLICT ignora o que já está gravado), ou do corte da retenção.
-            dia0 = ult['ts'].astimezone(TZ).date() if ult else corte.date()
+            dia0 = dia_da_leitura(idx, ult['ts']) if ult else corte.date()
             est = estado_no_dia(idx, dia0)
             ant = await db.fetchrow(
                 """SELECT odometro_km, consumo_total_l, nivel_combustivel_pct
                    FROM leitura_telemetria WHERE tenant_id = $1::uuid AND veiculo_id = $2::uuid
                      AND ts < $3 ORDER BY ts DESC LIMIT 1""",
-                tid, v['vid'], datetime.combine(dia0, time(0, 0), TZ))
+                tid, v['vid'], inicio_janela(idx, dia0))
             if ant and ant['odometro_km'] is not None:
                 est.odometro_km = float(ant['odometro_km'])
                 est.consumo_total_l = float(ant['consumo_total_l'] or est.consumo_total_l)
                 est.nivel_pct = float(ant['nivel_combustivel_pct'] or est.nivel_pct)
             d = dia0
-            while d <= hoje:
+            while inicio_janela(idx, d) <= agora:
                 g = gerar_dia(idx, d, est)
                 regs = []
                 for pos in g.posicoes:
@@ -656,6 +710,25 @@ async def auto() -> None:
                     if r:
                         regs.append(_tupla(r) + (pos['_km'],))
                 if regs:
+                    # Antes de gravar, tira o que estiver gravado nesse trecho e
+                    # não bate com o dia gerado (ex.: pontos do horário antigo
+                    # quando um veículo muda de turno). Só desta empresa demo e
+                    # deste veículo; no dia a dia não apaga nada.
+                    apag = await db.execute(
+                        """DELETE FROM leitura_telemetria l
+                           WHERE l.tenant_id = $1::uuid AND l.veiculo_id = $2::uuid
+                             AND l.ts >= $3 AND l.ts < $4
+                             AND NOT EXISTS (
+                                 SELECT 1 FROM unnest($5::float8[], $6::int[], $7::int[]) AS u(ts, vel, rpm)
+                                 WHERE to_timestamp(u.ts) = l.ts
+                                   AND u.vel IS NOT DISTINCT FROM l.velocidade
+                                   AND u.rpm IS NOT DISTINCT FROM l.rpm)""",
+                        tid, v['vid'], inicio_janela(idx, d),
+                        min(inicio_janela(idx, d + timedelta(days=1)), agora + timedelta(seconds=1)),
+                        [x[3] for x in regs], [x[14] for x in regs], [x[15] for x in regs])
+                    n_apag = int(apag.split()[-1])
+                    if n_apag:
+                        print(f'{v["placa"]} {d}: {n_apag} pontos do horário antigo trocados')
                     await db.executemany(INSERT_SQL, regs)
                     total += len(regs)
                 d += timedelta(days=1)
