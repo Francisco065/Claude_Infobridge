@@ -95,9 +95,6 @@ export class PropostaComercial {
   totalUnico: number;
 
   // ── Condições ─────────────────────────────────────────────
-  @Column({ name: 'fidelidade_meses', type: 'int', default: 12 })
-  fidelidadeMeses: number;
-
   @Column({ name: 'validade_dias', type: 'int', default: 15 })
   validadeDias: number;
 

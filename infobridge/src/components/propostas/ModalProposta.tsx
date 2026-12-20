@@ -4,7 +4,7 @@ import { useState } from "react";
 import { type Empresa } from "@/lib/api";
 import {
   type Proposta, type ItemProposta, type TipoItem,
-  totalItem, totais, valorContrato, brl, numeroProposta, fmtCnpj, MODELOS_ITEM, PADROES,
+  totalItem, totais, brl, numeroProposta, fmtCnpj, MODELOS_ITEM, PADROES,
 } from "@/lib/propostas";
 
 // ── Paleta / tipografia ───────────────────────────────────────
@@ -64,7 +64,6 @@ export default function ModalProposta({
   const [clienteUf, setClienteUf] = useState(editando?.clienteUf ?? "");
   const [qtdVeiculos, setQtdVeiculos] = useState(String(editando?.quantidadeVeiculos ?? 10));
   const [itens, setItens] = useState<ItemForm[]>(() => (editando?.itens ?? []).map(itemParaForm));
-  const [fidelidade, setFidelidade] = useState(String(editando?.fidelidadeMeses ?? PADROES.fidelidadeMeses));
   const [validade, setValidade] = useState(String(editando?.validadeDias ?? PADROES.validadeDias));
   const [formaPagamento, setFormaPagamento] = useState(editando ? (editando.formaPagamento ?? "") : PADROES.formaPagamento);
   const [prazoImplantacao, setPrazoImplantacao] = useState(editando ? (editando.prazoImplantacao ?? "") : PADROES.prazoImplantacao);
@@ -89,10 +88,9 @@ export default function ModalProposta({
   const qtd = Math.max(1, parseInt(qtdVeiculos, 10) || 1);
   const itensCalc = itens.map(formParaItem);
   const t = totais(itensCalc.map((i) => ({ ...i, quantidade: i.quantidade || 0, valorUnitario: i.valorUnitario || 0, descontoPerc: i.descontoPerc || 0 })));
-  const fid = parseInt(fidelidade, 10) || 0;
 
   function adicionar(modelo?: (typeof MODELOS_ITEM)[number]) {
-    const porVeiculo = !modelo || /por ve[ií]culo|comodato/i.test(modelo.item.descricao);
+    const porVeiculo = !modelo || /por ve[ií]culo/i.test(modelo.item.descricao);
     setItens((xs) => [...xs, {
       descricao: modelo?.item.descricao ?? "", tipo: modelo?.item.tipo ?? "mensal",
       quantidade: String(porVeiculo ? qtd : 1), valorUnitario: "", descontoPerc: "0",
@@ -116,7 +114,6 @@ export default function ModalProposta({
     }
     const val = parseInt(validade, 10);
     if (!(val >= 1 && val <= 365)) return setErro("A validade vai de 1 a 365 dias.");
-    if (!(fid >= 0 && fid <= 120)) return setErro("A fidelidade vai de 0 a 120 meses.");
     setErro("");
     onSalvar({
       empresaId: empresaId || null,
@@ -124,7 +121,7 @@ export default function ModalProposta({
       clienteContato, clienteEmail, clienteTelefone, clienteCidade, clienteUf: clienteUf.trim().toUpperCase(),
       quantidadeVeiculos: qtd,
       itens: itensCalc.map((i) => ({ ...i, valorUnitario: Math.round(i.valorUnitario * 100) / 100, quantidade: Math.round(i.quantidade * 100) / 100 })),
-      fidelidadeMeses: fid, validadeDias: val,
+      validadeDias: val,
       formaPagamento, prazoImplantacao, observacoes,
     });
   }
@@ -217,7 +214,6 @@ export default function ModalProposta({
               <div style={{ display: "flex", gap: 18, flexWrap: "wrap", justifyContent: "flex-end", fontSize: 13, color: "var(--c18)" }}>
                 <span>Mensal: <b style={{ fontFamily: MONO }}>{brl(t.totalMensal)}</b></span>
                 <span>Valor único: <b style={{ fontFamily: MONO }}>{brl(t.totalUnico)}</b></span>
-                <span>Contrato em {Math.max(fid, 1)} {Math.max(fid, 1) === 1 ? "mês" : "meses"}: <b style={{ fontFamily: MONO, color: VINHO }}>{brl(valorContrato(t.totalMensal, t.totalUnico, fid))}</b></span>
               </div>
             )}
           </div>
@@ -225,10 +221,7 @@ export default function ModalProposta({
           {/* Condições */}
           <div style={caixa}>
             <h3 style={tituloCaixa}>Condições</h3>
-            <div style={grade("1fr 1fr")}>
-              <div><label style={labelBase}>Fidelidade (meses, 0 = sem fidelidade)</label><input inputMode="numeric" value={fidelidade} onChange={(e) => setFidelidade(e.target.value.replace(/\D/g, ""))} style={inputBase} /></div>
-              <div><label style={labelBase}>Validade da proposta (dias)</label><input inputMode="numeric" value={validade} onChange={(e) => setValidade(e.target.value.replace(/\D/g, ""))} style={inputBase} /></div>
-            </div>
+            <div><label style={labelBase}>Validade da proposta (dias)</label><input inputMode="numeric" value={validade} onChange={(e) => setValidade(e.target.value.replace(/\D/g, ""))} style={inputBase} /></div>
             <div><label style={labelBase}>Forma de pagamento</label><textarea value={formaPagamento} onChange={(e) => setFormaPagamento(e.target.value)} rows={2} style={{ ...inputBase, resize: "vertical" }} maxLength={1000} /></div>
             <div><label style={labelBase}>Prazo de implantação</label><textarea value={prazoImplantacao} onChange={(e) => setPrazoImplantacao(e.target.value)} rows={2} style={{ ...inputBase, resize: "vertical" }} maxLength={1000} /></div>
             <div><label style={labelBase}>Observações (aparecem na proposta)</label><textarea value={observacoes} onChange={(e) => setObservacoes(e.target.value)} rows={3} style={{ ...inputBase, resize: "vertical" }} maxLength={4000} /></div>

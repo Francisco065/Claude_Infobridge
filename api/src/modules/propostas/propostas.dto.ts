@@ -74,10 +74,6 @@ export class CriarPropostaDto {
   @ValidateNested({ each: true }) @Type(() => ItemPropostaDto)
   itens: ItemPropostaDto[];
 
-  @ApiProperty({ example: 12 })
-  @IsInt() @Min(0) @Max(120)
-  fidelidadeMeses: number;
-
   @ApiProperty({ example: 15 })
   @IsInt() @Min(1) @Max(365)
   validadeDias: number;

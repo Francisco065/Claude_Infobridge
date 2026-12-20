@@ -30,7 +30,6 @@ export type Proposta = {
   itens: ItemProposta[];
   totalMensal: number;
   totalUnico: number;
-  fidelidadeMeses: number;
   validadeDias: number;
   dataEmissao: string;
   formaPagamento: string | null;
@@ -81,11 +80,6 @@ export function totais(itens: ItemProposta[]) {
   return { totalMensal: arred(mensal), totalUnico: arred(unico) };
 }
 
-/** Valor do contrato no prazo de fidelidade (mensal × meses + valores únicos). */
-export function valorContrato(totalMensal: number, totalUnico: number, fidelidadeMeses: number) {
-  return arred(totalMensal * Math.max(fidelidadeMeses, 1) + totalUnico);
-}
-
 export const brl = (v: number) =>
   (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -112,14 +106,12 @@ export const fmtCnpj = (c?: string | null) =>
 
 /** Modelos de item para adicionar com um clique (valores ficam em branco para preencher). */
 export const MODELOS_ITEM: { label: string; item: Omit<ItemProposta, "quantidade" | "valorUnitario"> }[] = [
-  { label: "Plataforma por veículo", item: { descricao: "Plataforma Infobridge por veículo (painel de gestão + app do motorista)", tipo: "mensal", descontoPerc: 0 } },
-  { label: "Rastreador em comodato", item: { descricao: "Rastreador com leitura da rede CAN em comodato, com chip de dados", tipo: "mensal", descontoPerc: 0 } },
+  { label: "Plataforma por veículo", item: { descricao: "Plataforma Infobridge por veículo: painel de gestão, app do motorista e rastreador com chip de dados inclusos", tipo: "mensal", descontoPerc: 0 } },
   { label: "Instalação", item: { descricao: "Instalação do rastreador, por veículo", tipo: "unico", descontoPerc: 0 } },
   { label: "Implantação", item: { descricao: "Implantação: cadastro da frota, configuração e treinamento dos gestores", tipo: "unico", descontoPerc: 0 } },
 ];
 
 export const PADROES = {
-  fidelidadeMeses: 12,
   validadeDias: 15,
   formaPagamento: "Mensalidade por boleto, com vencimento no dia 10 de cada mês. Valores únicos na primeira fatura.",
   prazoImplantacao: "Até 15 dias após a assinatura, conforme agenda de instalação dos veículos.",

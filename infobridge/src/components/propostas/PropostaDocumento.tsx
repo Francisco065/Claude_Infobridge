@@ -5,7 +5,7 @@
 // Cores fixas (não seguem o tema escuro).
 
 import {
-  type Proposta, totalItem, valorContrato, brl, numeroProposta, dataBR, validoAte, fmtCnpj,
+  type Proposta, totalItem, brl, numeroProposta, dataBR, validoAte, fmtCnpj,
   SOLUCOES, EMPRESA_EMISSORA,
 } from "@/lib/propostas";
 
@@ -40,7 +40,6 @@ export default function PropostaDocumento({ p }: { p: Proposta }) {
   const mensais = p.itens.filter((i) => i.tipo === "mensal");
   const unicos = p.itens.filter((i) => i.tipo === "unico");
   const vence = validoAte(p.dataEmissao, p.validadeDias);
-  const contrato = valorContrato(Number(p.totalMensal), Number(p.totalUnico), p.fidelidadeMeses);
   const temDesconto = p.itens.some((i) => Number(i.descontoPerc) > 0);
   const local = [p.clienteCidade, p.clienteUf].filter(Boolean).join("/");
 
@@ -83,7 +82,6 @@ export default function PropostaDocumento({ p }: { p: Proposta }) {
   );
 
   const condicoes: [string, string][] = [
-    ["Fidelidade", p.fidelidadeMeses > 0 ? `${p.fidelidadeMeses} ${p.fidelidadeMeses === 1 ? "mês" : "meses"}` : "Sem fidelidade"],
     ["Validade da proposta", `${p.validadeDias} dias, até ${dataBR(vence)}`],
   ];
   if (p.formaPagamento) condicoes.push(["Pagamento", p.formaPagamento]);
@@ -139,15 +137,14 @@ export default function PropostaDocumento({ p }: { p: Proposta }) {
 
         <div style={{ padding: "8mm 16mm 0" }}>
           {/* Resumo executivo */}
-          <div className="pc-bloco pc-secao" style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr 1fr 1fr", gap: 8 }}>
+          <div className="pc-bloco pc-secao" style={{ display: "grid", gridTemplateColumns: Number(p.totalUnico) > 0 ? "2fr 1fr 1fr" : "2fr 1fr", gap: 8 }}>
             <div style={{ fontSize: "10pt", lineHeight: 1.5, color: TEXTO, paddingRight: 6 }}>
               Gestão da frota de <b>{p.quantidadeVeiculos} {p.quantidadeVeiculos === 1 ? "veículo" : "veículos"}</b> com a plataforma Infobridge:
               dados do motor transformados em indicadores, nota do motorista e ações pra reduzir custo e risco na estrada.
             </div>
             {[
               ["Mensal", brl(p.totalMensal)],
-              ["Valor único", brl(p.totalUnico)],
-              [p.fidelidadeMeses > 0 ? `Total em ${p.fidelidadeMeses} meses` : "Primeiro mês", brl(contrato)],
+              ...(Number(p.totalUnico) > 0 ? [["Valor único", brl(p.totalUnico)]] : []),
             ].map(([r, v]) => (
               <div key={r} style={{ background: FUNDO, borderRadius: 8, padding: "8px 10px", borderTop: `3px solid ${r === "Mensal" ? VINHO : AMBAR}` }}>
                 <div style={{ fontSize: "7.5pt", textTransform: "uppercase", letterSpacing: 0.8, color: CINZA, fontWeight: 600 }}>{r}</div>
@@ -176,12 +173,6 @@ export default function PropostaDocumento({ p }: { p: Proposta }) {
             {secao("Investimento")}
             {mensais.length > 0 && tabela(mensais, "Total mensal", Number(p.totalMensal))}
             {unicos.length > 0 && tabela(unicos, "Total de valores únicos", Number(p.totalUnico))}
-            {p.fidelidadeMeses > 0 && (
-              <div style={{ display: "flex", justifyContent: "flex-end", fontSize: "9.5pt", color: TEXTO, gap: 10 }}>
-                <span>Valor total no período de fidelidade ({p.fidelidadeMeses} × mensal + valores únicos):</span>
-                <b style={{ fontFamily: MONO, color: VINHO }}>{brl(contrato)}</b>
-              </div>
-            )}
           </div>
 
           {/* Condições */}

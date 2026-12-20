@@ -93,7 +93,7 @@ O PDF é a página `/propostas/imprimir?id=...` do painel (Baixar PDF → impres
 |--------|----------------------------|---------------|-----------|
 | GET    | /propostas                 | admin interno | Lista (sem os itens), mais nova primeiro |
 | GET    | /propostas/:id             | admin interno | Proposta completa |
-| POST   | /propostas                 | admin interno | Emite (cliente cadastrado ou prospect, itens mensal/único com desconto %, condições) |
+| POST   | /propostas                 | admin interno | Emite (cliente cadastrado ou prospect, itens mensal/único com desconto %, condições; só valores mensais e únicos, sem fidelidade nem total anual) |
 | PATCH  | /propostas/:id             | admin interno | Altera dados, valores ou status (emitida, aceita, recusada, cancelada) |
 | POST   | /propostas/:id/duplicar    | admin interno | Nova proposta, número novo, copiando outra |
 

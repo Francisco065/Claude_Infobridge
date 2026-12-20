@@ -262,7 +262,6 @@ export default function PropostasPage() {
                           <div style={{ fontSize: 12, color: "var(--c17)", marginTop: 4 }}>
                             {p.quantidadeVeiculos} veículos · {brl(p.totalMensal)}/mês
                             {Number(p.totalUnico) > 0 ? ` + ${brl(p.totalUnico)} único` : ""}
-                            {p.fidelidadeMeses > 0 ? ` · ${p.fidelidadeMeses} meses` : " · sem fidelidade"}
                           </div>
                           <div style={{ fontSize: 12, color: "var(--c10)", marginTop: 3 }}>
                             Emitida em {dataBR(p.dataEmissao)}{p.emitidoPor ? ` por ${p.emitidoPor}` : ""} · válida até {dataBR(vence)}

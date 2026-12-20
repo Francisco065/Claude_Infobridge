@@ -57,7 +57,7 @@ export class PropostasService {
       order: { ano: 'DESC', numero: 'DESC' },
       select: {
         id: true, ano: true, numero: true, empresaId: true, clienteNome: true, clienteCnpj: true,
-        quantidadeVeiculos: true, totalMensal: true, totalUnico: true, fidelidadeMeses: true,
+        quantidadeVeiculos: true, totalMensal: true, totalUnico: true,
         validadeDias: true, dataEmissao: true, status: true, emitidoPor: true, criadoEm: true,
       },
     });
@@ -107,7 +107,6 @@ export class PropostasService {
         clienteUf: dto.clienteUf ?? null,
         quantidadeVeiculos: dto.quantidadeVeiculos,
         itens, ...totais(itens),
-        fidelidadeMeses: dto.fidelidadeMeses,
         validadeDias: dto.validadeDias,
         dataEmissao,
         formaPagamento: dto.formaPagamento ?? null,
@@ -138,7 +137,6 @@ export class PropostasService {
       clienteUf: pega('clienteUf', atual.clienteUf),
       quantidadeVeiculos: dto.quantidadeVeiculos ?? atual.quantidadeVeiculos,
       itens, ...totais(itens),
-      fidelidadeMeses: dto.fidelidadeMeses ?? atual.fidelidadeMeses,
       validadeDias: dto.validadeDias ?? atual.validadeDias,
       formaPagamento: pega('formaPagamento', atual.formaPagamento),
       prazoImplantacao: pega('prazoImplantacao', atual.prazoImplantacao),
@@ -159,7 +157,7 @@ export class PropostasService {
       empresaId: o.empresaId, clienteNome: o.clienteNome, clienteCnpj: o.clienteCnpj,
       clienteContato: o.clienteContato, clienteEmail: o.clienteEmail, clienteTelefone: o.clienteTelefone,
       clienteCidade: o.clienteCidade, clienteUf: o.clienteUf, quantidadeVeiculos: o.quantidadeVeiculos,
-      itens: o.itens, fidelidadeMeses: o.fidelidadeMeses, validadeDias: o.validadeDias,
+      itens: o.itens, validadeDias: o.validadeDias,
       formaPagamento: o.formaPagamento, prazoImplantacao: o.prazoImplantacao, observacoes: o.observacoes,
     });
   }
