@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { podeAcessar, ehAdminTotal } from "@/lib/api";
+import { ehAdminInterno } from "@/lib/propostas";
 
 const VINHO = "var(--c2)";
 const AZUL = "var(--c4)";
 const SANS = "'IBM Plex Sans', system-ui, sans-serif";
 
-type Chave = "cadastros" | "empresas" | "usuarios" | "mapa-ao-vivo" | "info-analise" | "performance" | "ranking" | "carbono" | "app-motorista";
+type Chave = "cadastros" | "empresas" | "usuarios" | "mapa-ao-vivo" | "info-analise" | "performance" | "ranking" | "carbono" | "app-motorista" | "propostas";
 
 const pill = (ativo: boolean): React.CSSProperties => ({
   display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13,
@@ -88,6 +89,9 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
 
       {/* 9. App do motorista (convites, justificativas e metas) */}
       {podeAcessar("app-motorista") && <Item chave="app-motorista" href="/app-motorista" icone="ti-device-mobile" label="App do motorista" />}
+
+      {/* 10. Propostas comerciais — só a administração interna da Infobridge */}
+      {ehAdminInterno() && <Item chave="propostas" href="/propostas" icone="ti-file-invoice" label="Propostas" />}
     </nav>
   );
 }

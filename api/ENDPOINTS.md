@@ -83,6 +83,22 @@ Parâmetros de filtro em GET /motoristas:
 
 ---
 
+## Propostas comerciais (administração interna Infobridge)
+Prefixo: `/propostas` — só admin com acesso total e sem empresa vinculada (AdminInternoGuard).
+Usuário de cliente nunca acessa. Tudo filtrado por tenant; empresa vinculada precisa ser do mesmo tenant.
+Número sequencial por ano dentro do tenant (0001/2026), nunca reaproveitado: proposta não se apaga, só se cancela.
+O PDF é a página `/propostas/imprimir?id=...` do painel (Baixar PDF → impressão do navegador).
+
+| Método | Endpoint                   | Perfil mínimo | Descrição |
+|--------|----------------------------|---------------|-----------|
+| GET    | /propostas                 | admin interno | Lista (sem os itens), mais nova primeiro |
+| GET    | /propostas/:id             | admin interno | Proposta completa |
+| POST   | /propostas                 | admin interno | Emite (cliente cadastrado ou prospect, itens mensal/único com desconto %, condições) |
+| PATCH  | /propostas/:id             | admin interno | Altera dados, valores ou status (emitida, aceita, recusada, cancelada) |
+| POST   | /propostas/:id/duplicar    | admin interno | Nova proposta, número novo, copiando outra |
+
+---
+
 ## (Próximos módulos a implementar)
 
 ### Telemetria
