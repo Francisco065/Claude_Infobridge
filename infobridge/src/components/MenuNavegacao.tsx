@@ -37,10 +37,7 @@ const itemDrop = (atual: boolean): React.CSSProperties => ({
 export default function MenuNavegacao({ atual }: { atual: Chave }) {
   const [aberto, setAberto] = useState<string | null>(null);
   const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
-  const [local, setLocal] = useState("");
   const botoes = useRef<Record<string, HTMLButtonElement | null>>({});
-
-  useEffect(() => { setLocal(window.location.pathname + window.location.search); }, []);
 
   // Fecha com Esc (devolvendo o foco ao grupo), ao rolar a página ou ao redimensionar.
   useEffect(() => {
@@ -96,6 +93,7 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
   // Item da tela atual: a chave diz o grupo; o endereço separa telas com a mesma chave (Motoristas x Veículos, Margem).
   const ehAtual = (it: ItemMenu, irmaos: ItemMenu[]) => {
     if (it.chave !== atual) return false;
+    const local = typeof window === "undefined" ? "" : window.location.pathname + window.location.search;
     const mesmos = irmaos.filter((x) => x.chave === atual);
     if (mesmos.length < 2) return true;
     if (local && mesmos.some((x) => x.href === local)) return it.href === local;
