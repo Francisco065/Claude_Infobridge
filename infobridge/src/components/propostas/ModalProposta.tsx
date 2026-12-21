@@ -46,23 +46,38 @@ const formParaItem = (i: ItemForm): ItemProposta => ({
 
 // ── Modal: nova proposta / edição ─────────────────────────────
 export default function ModalProposta({
-  editando, empresas, salvando, onSalvar, onFechar,
+  editando, empresas, empresaInicialId, salvando, onSalvar, onFechar,
 }: {
   editando: Proposta | null;
   empresas: Empresa[];
+  /** Nova proposta já com o cliente escolhido (vindo do cadastro de Empresas). */
+  empresaInicialId?: string;
   salvando: boolean;
   onSalvar: (dados: Record<string, unknown>) => void;
   onFechar: () => void;
 }) {
-  const [empresaId, setEmpresaId] = useState(editando?.empresaId ?? "");
-  const [clienteNome, setClienteNome] = useState(editando?.clienteNome ?? "");
-  const [clienteCnpj, setClienteCnpj] = useState(fmtCnpj(editando?.clienteCnpj));
-  const [clienteContato, setClienteContato] = useState(editando?.clienteContato ?? "");
-  const [clienteEmail, setClienteEmail] = useState(editando?.clienteEmail ?? "");
-  const [clienteTelefone, setClienteTelefone] = useState(editando?.clienteTelefone ?? "");
-  const [clienteCidade, setClienteCidade] = useState(editando?.clienteCidade ?? "");
-  const [clienteUf, setClienteUf] = useState(editando?.clienteUf ?? "");
-  const [qtdVeiculos, setQtdVeiculos] = useState(String(editando?.quantidadeVeiculos ?? 10));
+  const [ini] = useState(() => {
+    if (editando) return {
+      empresaId: editando.empresaId ?? "", nome: editando.clienteNome, cnpj: fmtCnpj(editando.clienteCnpj),
+      contato: editando.clienteContato ?? "", email: editando.clienteEmail ?? "", telefone: editando.clienteTelefone ?? "",
+      cidade: editando.clienteCidade ?? "", uf: editando.clienteUf ?? "", qtd: String(editando.quantidadeVeiculos),
+    };
+    const e = empresaInicialId ? empresas.find((x) => x.id === empresaInicialId) : undefined;
+    const r = e?.responsaveis?.[0];
+    return {
+      empresaId: e?.id ?? "", nome: e?.nome ?? "", cnpj: fmtCnpj(e?.cnpj), contato: r?.nome ?? "", email: r?.email ?? "",
+      telefone: r?.telefone ?? "", cidade: e?.cidade ?? "", uf: e?.uf ?? "", qtd: String(e?.totalVeiculos || 10),
+    };
+  });
+  const [empresaId, setEmpresaId] = useState(ini.empresaId);
+  const [clienteNome, setClienteNome] = useState(ini.nome);
+  const [clienteCnpj, setClienteCnpj] = useState(ini.cnpj);
+  const [clienteContato, setClienteContato] = useState(ini.contato);
+  const [clienteEmail, setClienteEmail] = useState(ini.email);
+  const [clienteTelefone, setClienteTelefone] = useState(ini.telefone);
+  const [clienteCidade, setClienteCidade] = useState(ini.cidade);
+  const [clienteUf, setClienteUf] = useState(ini.uf);
+  const [qtdVeiculos, setQtdVeiculos] = useState(ini.qtd);
   const [itens, setItens] = useState<ItemForm[]>(() => (editando?.itens ?? []).map(itemParaForm));
   const [validade, setValidade] = useState(String(editando?.validadeDias ?? PADROES.validadeDias));
   const [formaPagamento, setFormaPagamento] = useState(editando ? (editando.formaPagamento ?? "") : PADROES.formaPagamento);

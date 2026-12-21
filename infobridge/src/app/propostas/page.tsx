@@ -49,6 +49,8 @@ export default function PropostasPage() {
   const [editando, setEditando] = useState<Proposta | null>(null);
   const [busca, setBusca] = useState("");
   const [filtroStatus, setFiltroStatus] = useState<"" | StatusProposta>("");
+  const [filtroEmpresa, setFiltroEmpresa] = useState("");
+  const [empresaNova, setEmpresaNova] = useState("");
 
   const carregar = useCallback(async (tk: string) => {
     setCarregando(true); setErro("");
@@ -67,6 +69,11 @@ export default function PropostasPage() {
   }, []);
 
   useEffect(() => {
+    // Vindo do cadastro de Empresas: ?empresa=ID filtra; ?nova=ID abre a proposta nova já com o cliente.
+    const q = new URLSearchParams(window.location.search);
+    const uuid = /^[0-9a-f-]{36}$/i;
+    if (uuid.test(q.get("empresa") ?? "")) setFiltroEmpresa(q.get("empresa")!);
+    if (uuid.test(q.get("nova") ?? "")) { setEmpresaNova(q.get("nova")!); setModalAberto(true); }
     const sessao = carregarSessao();
     if (sessao?.token) {
       setToken(sessao.token);
@@ -82,7 +89,7 @@ export default function PropostasPage() {
     if (ehAdminInterno()) carregar(tk);
   }
 
-  function abrirNova() { setEditando(null); setModalAberto(true); setAviso(""); setErro(""); }
+  function abrirNova() { setEditando(null); setEmpresaNova(""); setModalAberto(true); setAviso(""); setErro(""); }
 
   async function abrirEdicao(p: Proposta) {
     if (!token) return;
@@ -106,7 +113,7 @@ export default function PropostasPage() {
         setAviso(`Proposta ${numeroProposta(p)} emitida para ${p.clienteNome}.`);
         setAvisoLink(`/propostas/imprimir?id=${p.id}`);
       }
-      setModalAberto(false); setEditando(null);
+      setModalAberto(false); setEditando(null); setEmpresaNova("");
       await carregar(token);
     } catch (e) { setErro((e as Error)?.message ?? "Não deu para salvar a proposta."); }
     finally { setSalvando(false); }
@@ -135,13 +142,17 @@ export default function PropostasPage() {
 
   const filtradas = useMemo(() => propostas.filter((p) => {
     if (filtroStatus && p.status !== filtroStatus) return false;
+    if (filtroEmpresa && p.empresaId !== filtroEmpresa) return false;
     const b = busca.trim().toLowerCase();
     if (!b) return true;
     const dig = b.replace(/\D/g, "");
     return p.clienteNome.toLowerCase().includes(b)
       || numeroProposta(p).includes(b)
       || (dig !== "" && (p.clienteCnpj ?? "").includes(dig));
-  }), [propostas, busca, filtroStatus]);
+  }), [propostas, busca, filtroStatus, filtroEmpresa]);
+  const nomeFiltroEmpresa = filtroEmpresa
+    ? (empresas.find((e) => e.id === filtroEmpresa)?.nome ?? propostas.find((p) => p.empresaId === filtroEmpresa)?.clienteNome ?? "cliente")
+    : "";
 
   const resumo = useMemo(() => {
     const abertas = propostas.filter((p) => p.status === "emitida");
@@ -223,7 +234,14 @@ export default function PropostasPage() {
 
           <div style={{ background: "var(--c12)", border: "1px solid var(--c15)", borderRadius: 14, padding: 18 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
-              <h2 style={tituloCaixa}>Propostas ({filtradas.length})</h2>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <h2 style={tituloCaixa}>Propostas ({filtradas.length})</h2>
+                {filtroEmpresa && (
+                  <button onClick={() => { setFiltroEmpresa(""); window.history.replaceState(null, "", "/propostas"); }} title="Ver todas as propostas" style={{ ...botaoSecundario, padding: "4px 9px", fontSize: 12 }}>
+                    {nomeFiltroEmpresa}<i className="ti ti-x" aria-hidden="true" style={{ fontSize: 13 }} />
+                  </button>
+                )}
+              </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <select value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value as "" | StatusProposta)} style={{ ...inputBase, width: 150, padding: "8px 10px", fontSize: 12 }}>
                   <option value="">Todas as situações</option>
@@ -293,12 +311,13 @@ export default function PropostasPage() {
 
       {modalAberto && (
         <ModalProposta
-          key={editando?.id ?? "nova"}
+          key={editando?.id ?? `nova-${empresaNova}-${empresas.length}`}
           editando={editando}
           empresas={empresas}
+          empresaInicialId={editando ? undefined : empresaNova || undefined}
           salvando={salvando}
           onSalvar={onSalvar}
-          onFechar={() => { setModalAberto(false); setEditando(null); }}
+          onFechar={() => { setModalAberto(false); setEditando(null); setEmpresaNova(""); }}
         />
       )}
     </div>

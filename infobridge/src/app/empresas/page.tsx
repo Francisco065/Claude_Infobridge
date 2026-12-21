@@ -13,6 +13,7 @@ import BotaoTrocarSenha from "@/components/BotaoTrocarSenha";
 import SeletorTema from "@/components/SeletorTema";
 import LogoInfobridge from "@/components/LogoInfobridge";
 import MenuNavegacao from "@/components/MenuNavegacao";
+import { type Proposta, ehAdminInterno, statusInfo, brl, numeroProposta } from "@/lib/propostas";
 
 // ── Paleta / tipografia ───────────────────────────────────────
 const VINHO = "var(--c2)";
@@ -31,6 +32,34 @@ const inputBase: React.CSSProperties = {
   borderRadius: 10, padding: "10px 12px", fontSize: 13, color: "var(--c14)", fontFamily: SANS, outline: "none",
 };
 const labelBase: React.CSSProperties = { fontSize: 12, color: "var(--c24)", display: "block", marginBottom: 5 };
+
+// ── Resumo comercial no cartão da empresa ────────────────────
+// Valor mensal da proposta aceita mais recente (ou da última emitida), com
+// acesso ao PDF, às propostas do cliente e a uma proposta nova já preenchida.
+function ResumoComercial({ empresaId, propostas }: { empresaId: string; propostas: Proposta[] }) {
+  const doCliente = propostas.filter((p) => p.empresaId === empresaId && p.status !== "cancelada");
+  const destaque = doCliente.find((p) => p.status === "aceita") ?? doCliente[0];
+  const link: React.CSSProperties = { color: VINHO, fontWeight: 600, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 };
+  return (
+    <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", fontSize: 12, background: "var(--c21)", border: "1px solid var(--c15)", borderRadius: 9, padding: "7px 10px" }}>
+      <i className="ti ti-file-invoice" aria-hidden="true" style={{ fontSize: 15, color: VINHO }} />
+      {destaque ? (
+        <>
+          <span style={{ color: "var(--c14)" }}>
+            <b style={{ fontFamily: MONO }}>{brl(destaque.totalMensal)}</b>/mês
+            {Number(destaque.totalUnico) > 0 ? ` + ${brl(destaque.totalUnico)} único` : ""}
+          </span>
+          <span style={{ color: "var(--c10)" }}>Proposta {numeroProposta(destaque)} · <span style={{ color: statusInfo(destaque.status).cor, fontWeight: 600 }}>{statusInfo(destaque.status).label}</span></span>
+          <a href={`/propostas/imprimir?id=${destaque.id}`} target="_blank" rel="noopener" style={link}><i className="ti ti-file-type-pdf" aria-hidden="true" />PDF</a>
+          {doCliente.length > 1 && <a href={`/propostas?empresa=${empresaId}`} style={link}>Ver as {doCliente.length}</a>}
+        </>
+      ) : (
+        <span style={{ color: "var(--c10)" }}>Nenhuma proposta comercial</span>
+      )}
+      <a href={`/propostas?nova=${empresaId}`} style={link}><i className="ti ti-plus" aria-hidden="true" />Nova proposta</a>
+    </div>
+  );
+}
 
 // ── Modal de cadastro/edição de empresa ───────────────────────
 function ModalEmpresa({
@@ -292,6 +321,7 @@ export default function EmpresasPage() {
   const [modalAberto, setModalAberto] = useState(false);
   const [editando, setEditando] = useState<Empresa | null>(null);
   const [busca, setBusca] = useState("");
+  const [propostas, setPropostas] = useState<Proposta[]>([]);
   const [menuAberto, setMenuAberto] = useState(false);
 
   const carregar = useCallback(async (tk: string) => {
@@ -303,6 +333,11 @@ export default function EmpresasPage() {
       ]);
       setEmpresas(Array.isArray(emp) ? emp : []);
       setVeiculos(vei.dados ?? []);
+      // Propostas comerciais (só a administração interna da Infobridge vê).
+      if (ehAdminInterno()) {
+        const ps = await apiFetch<Proposta[]>("/propostas", tk).catch(() => [] as Proposta[]);
+        setPropostas(Array.isArray(ps) ? ps : []);
+      }
     } catch (e: any) {
       const msg = e?.message ?? "Erro ao carregar empresas";
       if (/401|403/.test(msg)) { limparSessao(); setToken(null); }
@@ -472,6 +507,7 @@ export default function EmpresasPage() {
                           <span><i className="ti ti-id-badge-2" aria-hidden="true" style={{ fontSize: 13, marginRight: 4, color: VINHO }} />{e.totalMotoristas ?? 0} motoristas</span>
                           {(e.responsaveis?.length ?? 0) > 0 && <span><i className="ti ti-user-check" aria-hidden="true" style={{ fontSize: 13, marginRight: 4 }} />{e.responsaveis.length} responsável(is)</span>}
                         </div>
+                        {ehAdminInterno() && <ResumoComercial empresaId={e.id} propostas={propostas} />}
                       </div>
                       <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
                         <button onClick={() => abrirEdicao(e)} title="Editar" style={{ background: "var(--c12)", border: "1px solid var(--c19)", borderRadius: 8, padding: "7px 9px", color: "var(--c24)", cursor: "pointer" }}>
