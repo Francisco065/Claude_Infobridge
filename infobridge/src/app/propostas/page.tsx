@@ -315,6 +315,7 @@ export default function PropostasPage() {
           editando={editando}
           empresas={empresas}
           empresaInicialId={editando ? undefined : empresaNova || undefined}
+          nomeUsuario={nomeUsuario}
           salvando={salvando}
           onSalvar={onSalvar}
           onFechar={() => { setModalAberto(false); setEditando(null); setEmpresaNova(""); }}

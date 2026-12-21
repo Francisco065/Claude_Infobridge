@@ -113,9 +113,24 @@ export class PropostaComercial {
   @Column({ type: 'varchar', length: 20, default: 'emitida' })
   status: StatusProposta;
 
-  /** Nome de quem emitiu (aparece na assinatura da Infobridge). */
+  /** Quem emitiu a proposta (padrão: o usuário logado; pode ser trocado). */
   @Column({ name: 'emitido_por', length: 200, nullable: true })
   emitidoPor: string | null;
+
+  // ── Quem assina (nem sempre é quem emite ou o contato) ─────
+  /** Vazio = assina quem emitiu. */
+  @Column({ name: 'assina_infobridge_nome', length: 200, nullable: true })
+  assinaInfobridgeNome: string | null;
+
+  @Column({ name: 'assina_infobridge_cargo', length: 120, nullable: true })
+  assinaInfobridgeCargo: string | null;
+
+  /** Vazio = linha em branco para o cliente preencher. */
+  @Column({ name: 'assina_cliente_nome', length: 200, nullable: true })
+  assinaClienteNome: string | null;
+
+  @Column({ name: 'assina_cliente_cargo', length: 120, nullable: true })
+  assinaClienteCargo: string | null;
 
   @CreateDateColumn({ name: 'criado_em', type: 'timestamptz' })
   criadoEm: Date;

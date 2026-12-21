@@ -121,6 +121,7 @@ export default function PropostaDocumento({ p }: { p: Proposta }) {
               <div style={{ fontSize: "8pt", letterSpacing: 2.4, textTransform: "uppercase", color: AMBAR, fontWeight: 700 }}>Proposta comercial</div>
               <div style={{ fontSize: "18pt", fontWeight: 700, fontFamily: MONO, marginTop: 2 }}>Nº {numeroProposta(p)}</div>
               <div style={{ fontSize: "9pt", opacity: 0.85, marginTop: 2 }}>Emitida em {dataBR(p.dataEmissao)} · válida até {dataBR(vence)}</div>
+              {p.emitidoPor && <div style={{ fontSize: "9pt", opacity: 0.85 }}>Emitida por {p.emitidoPor}</div>}
             </div>
           </div>
           <div style={{ marginTop: "9mm", position: "relative" }}>
@@ -199,15 +200,27 @@ export default function PropostaDocumento({ p }: { p: Proposta }) {
           {/* Aceite */}
           <div className="pc-bloco" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12mm", paddingTop: "12mm", paddingBottom: "4mm" }}>
             <div>
-              <div style={{ borderTop: `1px solid ${TEXTO}`, paddingTop: 5, fontSize: "9pt" }}>
-                <b>{p.emitidoPor || "Infobridge"}</b><br />
-                <span style={{ color: CINZA }}>{EMPRESA_EMISSORA.razaoSocial}</span>
+              <div style={{ borderTop: `1px solid ${TEXTO}`, paddingTop: 5, fontSize: "9pt", lineHeight: 1.5 }}>
+                <b>{p.assinaInfobridgeNome || p.emitidoPor || "Infobridge"}</b>
+                {p.assinaInfobridgeCargo && <><br /><span>{p.assinaInfobridgeCargo}</span></>}
+                <br /><span style={{ color: CINZA }}>{EMPRESA_EMISSORA.razaoSocial}</span>
               </div>
             </div>
             <div>
-              <div style={{ borderTop: `1px solid ${TEXTO}`, paddingTop: 5, fontSize: "9pt" }}>
-                <b>De acordo</b>: {p.clienteNome}<br />
-                <span style={{ color: CINZA }}>Nome, cargo e data</span>
+              <div style={{ borderTop: `1px solid ${TEXTO}`, paddingTop: 5, fontSize: "9pt", lineHeight: 1.5 }}>
+                {p.assinaClienteNome ? (
+                  <>
+                    <b>{p.assinaClienteNome}</b>
+                    {p.assinaClienteCargo && <><br /><span>{p.assinaClienteCargo}</span></>}
+                    <br /><span style={{ color: CINZA }}>{p.clienteNome}</span>
+                  </>
+                ) : (
+                  <>
+                    <b>De acordo</b>: {p.clienteNome}<br />
+                    <span style={{ color: CINZA }}>Nome e cargo</span>
+                  </>
+                )}
+                <br /><span style={{ color: CINZA }}>Data: ____/____/______</span>
               </div>
             </div>
           </div>

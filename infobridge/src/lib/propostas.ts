@@ -37,6 +37,10 @@ export type Proposta = {
   observacoes: string | null;
   status: StatusProposta;
   emitidoPor: string | null;
+  assinaInfobridgeNome: string | null;
+  assinaInfobridgeCargo: string | null;
+  assinaClienteNome: string | null;
+  assinaClienteCargo: string | null;
   criadoEm: string;
 };
 

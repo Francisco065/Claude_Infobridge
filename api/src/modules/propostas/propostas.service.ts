@@ -84,7 +84,7 @@ export class PropostasService {
   async criar(tenantId: string, userId: string | undefined, dto: CriarPropostaDto) {
     await this.conferirEmpresa(tenantId, dto.empresaId);
     const itens = limparItens(dto.itens);
-    const emitidoPor = await this.nomeDoUsuario(tenantId, userId);
+    const emitidoPor = dto.emitidoPor?.trim() || await this.nomeDoUsuario(tenantId, userId);
     const dataEmissao = hojeBrasil();
     const ano = Number(dataEmissao.slice(0, 4));
 
@@ -114,6 +114,10 @@ export class PropostasService {
         observacoes: dto.observacoes ?? null,
         status: 'emitida',
         emitidoPor,
+        assinaInfobridgeNome: dto.assinaInfobridgeNome ?? null,
+        assinaInfobridgeCargo: dto.assinaInfobridgeCargo ?? null,
+        assinaClienteNome: dto.assinaClienteNome ?? null,
+        assinaClienteCargo: dto.assinaClienteCargo ?? null,
       });
       const salvo = await this.repo(m).save(nova);
       return salvo.id;
@@ -142,6 +146,11 @@ export class PropostasService {
       prazoImplantacao: pega('prazoImplantacao', atual.prazoImplantacao),
       observacoes: pega('observacoes', atual.observacoes),
       status: dto.status ?? atual.status,
+      emitidoPor: dto.emitidoPor !== undefined ? (dto.emitidoPor?.trim() || null) : atual.emitidoPor,
+      assinaInfobridgeNome: pega('assinaInfobridgeNome', atual.assinaInfobridgeNome),
+      assinaInfobridgeCargo: pega('assinaInfobridgeCargo', atual.assinaInfobridgeCargo),
+      assinaClienteNome: pega('assinaClienteNome', atual.assinaClienteNome),
+      assinaClienteCargo: pega('assinaClienteCargo', atual.assinaClienteCargo),
     });
     return this.buscar(tenantId, id);
   }
@@ -159,6 +168,8 @@ export class PropostasService {
       clienteCidade: o.clienteCidade, clienteUf: o.clienteUf, quantidadeVeiculos: o.quantidadeVeiculos,
       itens: o.itens, validadeDias: o.validadeDias,
       formaPagamento: o.formaPagamento, prazoImplantacao: o.prazoImplantacao, observacoes: o.observacoes,
+      assinaInfobridgeNome: o.assinaInfobridgeNome, assinaInfobridgeCargo: o.assinaInfobridgeCargo,
+      assinaClienteNome: o.assinaClienteNome, assinaClienteCargo: o.assinaClienteCargo,
     });
   }
 }

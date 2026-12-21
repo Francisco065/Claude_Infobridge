@@ -46,12 +46,14 @@ const formParaItem = (i: ItemForm): ItemProposta => ({
 
 // ── Modal: nova proposta / edição ─────────────────────────────
 export default function ModalProposta({
-  editando, empresas, empresaInicialId, salvando, onSalvar, onFechar,
+  editando, empresas, empresaInicialId, nomeUsuario, salvando, onSalvar, onFechar,
 }: {
   editando: Proposta | null;
   empresas: Empresa[];
   /** Nova proposta já com o cliente escolhido (vindo do cadastro de Empresas). */
   empresaInicialId?: string;
+  /** Quem está logado: padrão de "Emitida por" numa proposta nova. */
+  nomeUsuario?: string;
   salvando: boolean;
   onSalvar: (dados: Record<string, unknown>) => void;
   onFechar: () => void;
@@ -83,6 +85,11 @@ export default function ModalProposta({
   const [formaPagamento, setFormaPagamento] = useState(editando ? (editando.formaPagamento ?? "") : PADROES.formaPagamento);
   const [prazoImplantacao, setPrazoImplantacao] = useState(editando ? (editando.prazoImplantacao ?? "") : PADROES.prazoImplantacao);
   const [observacoes, setObservacoes] = useState(editando?.observacoes ?? "");
+  const [emitidoPor, setEmitidoPor] = useState(editando ? (editando.emitidoPor ?? "") : (nomeUsuario ?? ""));
+  const [assinaInfNome, setAssinaInfNome] = useState(editando?.assinaInfobridgeNome ?? "");
+  const [assinaInfCargo, setAssinaInfCargo] = useState(editando?.assinaInfobridgeCargo ?? "");
+  const [assinaCliNome, setAssinaCliNome] = useState(editando?.assinaClienteNome ?? "");
+  const [assinaCliCargo, setAssinaCliCargo] = useState(editando?.assinaClienteCargo ?? "");
   const [erro, setErro] = useState("");
 
   function escolherEmpresa(id: string) {
@@ -138,6 +145,9 @@ export default function ModalProposta({
       itens: itensCalc.map((i) => ({ ...i, valorUnitario: Math.round(i.valorUnitario * 100) / 100, quantidade: Math.round(i.quantidade * 100) / 100 })),
       validadeDias: val,
       formaPagamento, prazoImplantacao, observacoes,
+      emitidoPor: emitidoPor.trim(),
+      assinaInfobridgeNome: assinaInfNome.trim(), assinaInfobridgeCargo: assinaInfCargo.trim(),
+      assinaClienteNome: assinaCliNome.trim(), assinaClienteCargo: assinaCliCargo.trim(),
     });
   }
 
@@ -174,7 +184,7 @@ export default function ModalProposta({
               <div><label style={labelBase}>CNPJ</label><input value={clienteCnpj} onChange={(e) => setClienteCnpj(e.target.value)} style={{ ...inputBase, fontFamily: MONO }} placeholder="00.000.000/0000-00" /></div>
             </div>
             <div style={grade("1.4fr 1.4fr 1fr")}>
-              <div><label style={labelBase}>Contato</label><input value={clienteContato} onChange={(e) => setClienteContato(e.target.value)} style={inputBase} maxLength={200} /></div>
+              <div><label style={labelBase}>Contato (A/C)</label><input value={clienteContato} onChange={(e) => setClienteContato(e.target.value)} style={inputBase} maxLength={200} /></div>
               <div><label style={labelBase}>E-mail</label><input type="email" value={clienteEmail} onChange={(e) => setClienteEmail(e.target.value)} style={inputBase} maxLength={200} /></div>
               <div><label style={labelBase}>Telefone</label><input value={clienteTelefone} onChange={(e) => setClienteTelefone(e.target.value)} style={inputBase} maxLength={30} /></div>
             </div>
@@ -240,6 +250,21 @@ export default function ModalProposta({
             <div><label style={labelBase}>Forma de pagamento</label><textarea value={formaPagamento} onChange={(e) => setFormaPagamento(e.target.value)} rows={2} style={{ ...inputBase, resize: "vertical" }} maxLength={1000} /></div>
             <div><label style={labelBase}>Prazo de implantação</label><textarea value={prazoImplantacao} onChange={(e) => setPrazoImplantacao(e.target.value)} rows={2} style={{ ...inputBase, resize: "vertical" }} maxLength={1000} /></div>
             <div><label style={labelBase}>Observações (aparecem na proposta)</label><textarea value={observacoes} onChange={(e) => setObservacoes(e.target.value)} rows={3} style={{ ...inputBase, resize: "vertical" }} maxLength={4000} /></div>
+          </div>
+
+          {/* Quem emite e quem assina */}
+          <div style={caixa}>
+            <h3 style={tituloCaixa}>Quem emite e quem assina</h3>
+            <p style={{ fontSize: 12, color: "var(--c10)", margin: 0 }}>Podem ser pessoas diferentes do contato. Deixe a assinatura em branco para usar quem emitiu (Infobridge) ou uma linha para o cliente preencher.</p>
+            <div><label style={labelBase}>Emitida por</label><input value={emitidoPor} onChange={(e) => setEmitidoPor(e.target.value)} style={inputBase} maxLength={200} /></div>
+            <div style={grade("1.4fr 1fr")}>
+              <div><label style={labelBase}>Assina pela Infobridge</label><input value={assinaInfNome} onChange={(e) => setAssinaInfNome(e.target.value)} placeholder={emitidoPor || "Nome"} style={inputBase} maxLength={200} /></div>
+              <div><label style={labelBase}>Cargo</label><input value={assinaInfCargo} onChange={(e) => setAssinaInfCargo(e.target.value)} style={inputBase} maxLength={120} /></div>
+            </div>
+            <div style={grade("1.4fr 1fr")}>
+              <div><label style={labelBase}>Assina pelo cliente</label><input value={assinaCliNome} onChange={(e) => setAssinaCliNome(e.target.value)} placeholder="Em branco: linha para preencher" style={inputBase} maxLength={200} /></div>
+              <div><label style={labelBase}>Cargo</label><input value={assinaCliCargo} onChange={(e) => setAssinaCliCargo(e.target.value)} style={inputBase} maxLength={120} /></div>
+            </div>
           </div>
 
           {erro && <div role="alert" style={{ background: "var(--c28)", border: "1px solid var(--c36)", borderRadius: 10, padding: 12, color: VERMELHO, fontSize: 13 }}>{erro}</div>}

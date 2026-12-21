@@ -86,6 +86,24 @@ export class CriarPropostaDto {
 
   @ApiPropertyOptional() @IsOptional() @vazioParaNull() @IsString() @Length(1, 4000)
   observacoes?: string | null;
+
+  @ApiPropertyOptional({ description: 'Quem emite (vazio na criação = usuário logado)' })
+  @IsOptional() @vazioParaNull() @IsString() @Length(1, 200)
+  emitidoPor?: string | null;
+
+  @ApiPropertyOptional({ description: 'Quem assina pela Infobridge (vazio = quem emitiu)' })
+  @IsOptional() @vazioParaNull() @IsString() @Length(1, 200)
+  assinaInfobridgeNome?: string | null;
+
+  @ApiPropertyOptional() @IsOptional() @vazioParaNull() @IsString() @Length(1, 120)
+  assinaInfobridgeCargo?: string | null;
+
+  @ApiPropertyOptional({ description: 'Quem assina pelo cliente (vazio = linha em branco)' })
+  @IsOptional() @vazioParaNull() @IsString() @Length(1, 200)
+  assinaClienteNome?: string | null;
+
+  @ApiPropertyOptional() @IsOptional() @vazioParaNull() @IsString() @Length(1, 120)
+  assinaClienteCargo?: string | null;
 }
 
 export class AtualizarPropostaDto extends PartialType(CriarPropostaDto) {
