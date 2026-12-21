@@ -97,6 +97,20 @@ O PDF é a página `/propostas/imprimir?id=...` do painel (Baixar PDF → impres
 | PATCH  | /propostas/:id             | admin interno | Altera dados, valores ou status (emitida, aceita, recusada, cancelada) |
 | POST   | /propostas/:id/duplicar    | admin interno | Nova proposta, número novo, copiando outra |
 
+## Margem (administração interna Infobridge)
+Prefixo: `/margem` — só admin com acesso total e sem empresa vinculada (AdminInternoGuard).
+Usuário de cliente nunca acessa, mesmo com acesso total à própria empresa.
+Os cálculos (margem, payback, lucro, simulação) ficam no painel: `infobridge/src/lib/margem.ts`.
+
+| Método | Endpoint                | Perfil mínimo  | Descrição                                                  |
+|--------|-------------------------|----------------|------------------------------------------------------------|
+| GET    | /margem/config          | admin interno  | Custos: variáveis por veículo (chip...), fixos por mês (servidores, pessoal...), faixas e mínimo da plataforma, equipamentos (compra e aluguel), impostos, meta de payback |
+| PUT    | /margem/config          | admin interno  | Salva os custos (tabela margem_config, uma linha por tenant) |
+| GET    | /margem/contratos       | admin interno  | Contratos dos clientes + veículos ativos cadastrados por empresa |
+| POST   | /margem/contratos       | admin interno  | Cadastra contrato (modelo comodato, venda ou so_plataforma; no comodato, aparelho comprado ou alugado) |
+| PATCH  | /margem/contratos/:id   | admin interno  | Atualiza contrato                                          |
+| DELETE | /margem/contratos/:id   | admin interno  | Remove contrato                                            |
+
 ---
 
 ## (Próximos módulos a implementar)

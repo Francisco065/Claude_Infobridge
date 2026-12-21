@@ -8,7 +8,7 @@ const VINHO = "var(--c2)";
 const AZUL = "var(--c4)";
 const SANS = "'IBM Plex Sans', system-ui, sans-serif";
 
-type Chave = "cadastros" | "empresas" | "usuarios" | "mapa-ao-vivo" | "info-analise" | "performance" | "ranking" | "carbono" | "app-motorista" | "propostas";
+type Chave = "cadastros" | "empresas" | "usuarios" | "mapa-ao-vivo" | "info-analise" | "performance" | "ranking" | "carbono" | "app-motorista" | "propostas" | "margem";
 
 const pill = (ativo: boolean): React.CSSProperties => ({
   display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13,
@@ -24,11 +24,12 @@ const itemDrop: React.CSSProperties = {
 
 /**
  * Menu de navegação padrão — mesma ordem e estilo em todas as telas:
- * Cadastros (dropdown) · Empresas · Usuários · Mapa ao vivo · Info Análise · Performance · Ranking · Carbono · App do motorista.
+ * Cadastros (dropdown) · Empresas · Margem (dropdown, só admin interno) · Usuários · Mapa ao vivo · Info Análise · Performance · Ranking · Carbono · App do motorista.
  * Cada item só aparece conforme a permissão do usuário; o item atual fica destacado.
  */
 export default function MenuNavegacao({ atual }: { atual: Chave }) {
   const [cadAberto, setCadAberto] = useState(false);
+  const [margemAberto, setMargemAberto] = useState(false);
 
   const Item = ({ chave, href, icone, label }: { chave: Chave; href: string; icone: string; label: string }) =>
     atual === chave ? (
@@ -68,6 +69,36 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
 
       {/* 2. Empresas */}
       {ehAdminTotal() && <Item chave="empresas" href="/empresas" icone="ti-building-warehouse" label="Empresas" />}
+
+      {/* 2b. Margem — dado interno da Infobridge: só admin sem empresa vinculada */}
+      {ehAdminInterno() && (
+        <div style={{ position: "relative" }}>
+          <button
+            onClick={() => setMargemAberto((v) => !v)}
+            aria-haspopup="menu" aria-expanded={margemAberto}
+            style={{ ...pill(atual === "margem"), background: margemAberto ? "var(--c101)" : (atual === "margem" ? "var(--c50)" : "transparent") }}
+          >
+            <i className="ti ti-coin" aria-hidden="true" style={{ fontSize: 16 }} />Margem
+            <i className={`ti ${margemAberto ? "ti-chevron-up" : "ti-chevron-down"}`} aria-hidden="true" style={{ fontSize: 14, opacity: 0.7 }} />
+          </button>
+          {margemAberto && (
+            <>
+              <div onClick={() => setMargemAberto(false)} style={{ position: "fixed", inset: 0, zIndex: 25, background: "transparent" }} />
+              <div role="menu" style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, zIndex: 40, width: 230, background: "var(--c12)", border: "1px solid var(--c15)", borderRadius: 12, boxShadow: "0 14px 38px var(--c88)", padding: 6 }}>
+                <a href="/margem" role="menuitem" style={itemDrop}>
+                  <i className="ti ti-building-store" aria-hidden="true" style={{ fontSize: 16, color: VINHO }} />Margem por cliente
+                </a>
+                <a href="/margem/simulador" role="menuitem" style={itemDrop}>
+                  <i className="ti ti-calculator" aria-hidden="true" style={{ fontSize: 16, color: AZUL }} />Simulador de retorno
+                </a>
+                <a href="/margem/custos" role="menuitem" style={itemDrop}>
+                  <i className="ti ti-coin" aria-hidden="true" style={{ fontSize: 16, color: "var(--c3)" }} />Custos e equipamentos
+                </a>
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {/* 3. Usuários */}
       {podeAcessar("usuarios") && <Item chave="usuarios" href="/usuarios" icone="ti-users" label="Usuários" />}

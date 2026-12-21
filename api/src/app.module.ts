@@ -22,6 +22,7 @@ import { PerformanceModule } from './modules/performance/performance.module';
 import { HealthModule }     from './modules/health/health.module';
 import { MotoristaAppModule } from './modules/motorista-app/motorista-app.module';
 import { PropostasModule }  from './modules/propostas/propostas.module';
+import { MargemModule }     from './modules/margem/margem.module';
 
 @Module({
   imports: [
@@ -69,6 +70,7 @@ import { PropostasModule }  from './modules/propostas/propostas.module';
     HealthModule,
     MotoristaAppModule,
     PropostasModule,
+    MargemModule,
   ],
   providers: [
     { provide: APP_GUARD,  useClass: JwtAuthGuard },

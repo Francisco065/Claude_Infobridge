@@ -81,7 +81,7 @@ export function telasEfetivas(perfil: string | undefined, telas: string[] | unde
   return Array.from(t);
 }
 
-export type Permissoes = { id?: string; acessoTotal: boolean; telas: string[]; perfil?: string; nome?: string };
+export type Permissoes = { id?: string; acessoTotal: boolean; telas: string[]; perfil?: string; nome?: string; empresaId?: string | null };
 
 export function permissoesDaSessao(): Permissoes {
   const s = carregarSessao();
@@ -101,6 +101,7 @@ export function permissoesDaSessao(): Permissoes {
       telas: Array.isArray(p.telas) ? p.telas : [],
       perfil: p.perfil,
       nome: p.nome,
+      empresaId: p.empresaId ?? null,
     };
   } catch {
     return { acessoTotal: false, telas: [] };
@@ -177,6 +178,14 @@ export function ehGestorOuAdmin(): boolean {
 export function ehAdminTotal(): boolean {
   const p = permissoesDaSessao();
   return p.perfil === "admin" && p.acessoTotal;
+}
+
+// Administração interna da Infobridge: admin, acesso total e SEM empresa vinculada.
+// Única condição para ver Margem e Simulador (custos, contratos e retorno são dados
+// internos). A API aplica a mesma regra (AdminInternoGuard).
+export function ehAdminInterno(): boolean {
+  const p = permissoesDaSessao();
+  return p.perfil === "admin" && p.acessoTotal && !p.empresaId;
 }
 
 // ── Tipos de Empresa (cliente) ────────────────────────────────

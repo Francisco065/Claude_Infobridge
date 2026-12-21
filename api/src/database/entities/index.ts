@@ -31,6 +31,8 @@ export { GrupoMetaRegra }          from './grupo-meta-regra.entity';
 export { GrupoMetaMotorista }      from './grupo-meta-motorista.entity';
 export { FechamentoMeta }          from './fechamento-meta.entity';
 export { PropostaComercial }       from './proposta-comercial.entity';
+export { MargemConfig }            from './margem-config.entity';
+export { ContratoCliente }         from './contrato-cliente.entity';
 
 // ── Lista para TypeOrmModule.forFeature() ─────────────────────────
 import { Tenant }                  from './tenant.entity';
@@ -54,6 +56,8 @@ import { GrupoMetaRegra }          from './grupo-meta-regra.entity';
 import { GrupoMetaMotorista }      from './grupo-meta-motorista.entity';
 import { FechamentoMeta }          from './fechamento-meta.entity';
 import { PropostaComercial }       from './proposta-comercial.entity';
+import { MargemConfig }            from './margem-config.entity';
+import { ContratoCliente }         from './contrato-cliente.entity';
 
 export const ALL_ENTITIES = [
   Tenant,
@@ -79,4 +83,6 @@ export const ALL_ENTITIES = [
   GrupoMetaMotorista,
   FechamentoMeta,
   PropostaComercial,
+  MargemConfig,
+  ContratoCliente,
 ];
