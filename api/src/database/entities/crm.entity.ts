@@ -346,3 +346,61 @@ export class CrmMensagemWhatsapp {
   @CreateDateColumn({ name: 'criado_em', type: 'timestamptz' })
   criadoEm: Date;
 }
+
+/**
+ * Ligação do WhatsApp feita pelo próprio CRM (app da Infobridge na Meta,
+ * cadastro incorporado com coexistência). Segredos ficam cifrados
+ * (AES-256-GCM); a API nunca devolve o segredo nem o token.
+ */
+@Entity('crm_whatsapp_config')
+export class CrmWhatsappConfig {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ name: 'tenant_id', type: 'uuid', unique: true })
+  tenantId: string;
+
+  /** Id do app na Meta (público). */
+  @Column({ name: 'app_id', length: 40, nullable: true })
+  appId: string | null;
+
+  /** Id da configuração do cadastro incorporado (público). */
+  @Column({ name: 'config_id', length: 40, nullable: true })
+  configId: string | null;
+
+  @Column({ name: 'app_secret_enc', type: 'text', nullable: true })
+  appSecretEnc: string | null;
+
+  /** Texto combinado com a Meta na verificação do webhook (gerado aqui). */
+  @Column({ name: 'verify_token', length: 80 })
+  verifyToken: string;
+
+  @Column({ name: 'waba_id', length: 40, nullable: true })
+  wabaId: string | null;
+
+  @Column({ name: 'phone_number_id', length: 40, nullable: true })
+  phoneNumberId: string | null;
+
+  @Column({ name: 'numero_exibicao', length: 40, nullable: true })
+  numeroExibicao: string | null;
+
+  @Column({ name: 'nome_verificado', length: 200, nullable: true })
+  nomeVerificado: string | null;
+
+  @Column({ name: 'token_enc', type: 'text', nullable: true })
+  tokenEnc: string | null;
+
+  @Column({ name: 'conectado_em', type: 'timestamptz', nullable: true })
+  conectadoEm: Date | null;
+
+  /** Responder pelo CRM. Só o Francisco liga, na tela do WhatsApp. */
+  @Column({ name: 'envio_ativo', default: false })
+  envioAtivo: boolean;
+
+  /** Resultado dos pedidos de sincronização (contatos e histórico). */
+  @Column({ type: 'text', nullable: true })
+  sincronizacao: string | null;
+
+  @UpdateDateColumn({ name: 'atualizado_em', type: 'timestamptz' })
+  atualizadoEm: Date;
+}

@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe,
+  Controller, Get, Post, Patch, Put, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard, RolesGuard } from '../../common/guards/guards';
@@ -11,6 +11,7 @@ import { WhatsappService }          from './whatsapp.service';
 import {
   FiltroContasDto, CriarContaDto, AtualizarContaDto, ContatoDto, AtividadeDto, AtualizarAtividadeDto,
   WhatsappManualDto, ImportarDto, EnviarWhatsappDto, AtualizarMensagemDto, VincularConversaDto,
+  ConfigWhatsappDto, ConectarWhatsappDto, EnvioWhatsappDto,
 } from './crm.dto';
 import { IsUUID } from 'class-validator';
 
@@ -115,6 +116,26 @@ export class CrmController {
   // ── WhatsApp ──────────────────────────────────────────────
   @Get('whatsapp/status')
   whatsappStatus(@TenantId() t: string) { return this.wa.status(t); }
+
+  @Get('whatsapp/config')
+  @ApiOperation({ summary: '[Admin interno] Ligação do WhatsApp pelo app próprio (sem segredos)' })
+  verConfig(@TenantId() t: string) { return this.wa.verConfig(t); }
+
+  @Put('whatsapp/config')
+  @ApiOperation({ summary: '[Admin interno] Salva App ID, ID da configuração e chave secreta (cifrada)' })
+  salvarConfig(@TenantId() t: string, @Body() dto: ConfigWhatsappDto) { return this.wa.salvarConfig(t, dto); }
+
+  @Post('whatsapp/conectar')
+  @ApiOperation({ summary: '[Admin interno] Fim do cadastro incorporado: troca o código, assina os avisos e pede a sincronização' })
+  conectar(@TenantId() t: string, @Body() dto: ConectarWhatsappDto) { return this.wa.conectar(t, dto.codigo, dto.wabaId, dto.phoneNumberId); }
+
+  @Post('whatsapp/envio')
+  @ApiOperation({ summary: '[Admin interno] Liga ou desliga responder pelo CRM' })
+  envio(@TenantId() t: string, @Body() dto: EnvioWhatsappDto) { return this.wa.ligarEnvio(t, dto.ativo); }
+
+  @Post('whatsapp/desconectar')
+  @ApiOperation({ summary: '[Admin interno] Desliga o número do CRM (o app do celular continua igual)' })
+  desconectar(@TenantId() t: string) { return this.wa.desconectar(t); }
 
   @Get('whatsapp/conversas')
   conversas(@TenantId() t: string) { return this.wa.conversas(t); }

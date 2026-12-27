@@ -161,3 +161,20 @@ export class VincularConversaDto {
   @ApiProperty() @IsString() @Matches(/^\d{10,15}$/) telefone: string;
   @ApiProperty() @IsUUID() contaId: string;
 }
+
+export class ConfigWhatsappDto {
+  @ApiPropertyOptional() @IsOptional() @vazioParaNull() @Matches(/^\d{5,30}$/, { message: 'App ID tem só números' }) appId?: string | null;
+  @ApiPropertyOptional() @IsOptional() @vazioParaNull() @Matches(/^\d{5,30}$/, { message: 'ID da configuração tem só números' }) configId?: string | null;
+  /** Chave secreta do app (só gravação; nunca volta na resposta). */
+  @ApiPropertyOptional() @IsOptional() @vazioParaNull() @Matches(/^[A-Za-z0-9]{16,64}$/, { message: 'Chave secreta inválida' }) appSecret?: string | null;
+}
+
+export class ConectarWhatsappDto {
+  @ApiProperty() @IsString() @IsNotEmpty() @Length(10, 2000) codigo: string;
+  @ApiProperty() @Matches(/^\d{5,30}$/) wabaId: string;
+  @ApiPropertyOptional() @IsOptional() @vazioParaNull() @Matches(/^\d{5,30}$/) phoneNumberId?: string | null;
+}
+
+export class EnvioWhatsappDto {
+  @ApiProperty() @IsBoolean() ativo: boolean;
+}

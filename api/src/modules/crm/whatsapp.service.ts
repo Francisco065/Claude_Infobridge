@@ -1,8 +1,8 @@
 import { Injectable, Logger, BadRequestException, ServiceUnavailableException, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { createHmac, timingSafeEqual } from 'crypto';
-import { CrmConta, CrmMensagemWhatsapp, CrmAtividade, ClasseWhatsapp } from '../../database/entities/crm.entity';
+import { createHmac, timingSafeEqual, createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypto';
+import { CrmConta, CrmMensagemWhatsapp, CrmAtividade, ClasseWhatsapp, CrmWhatsappConfig } from '../../database/entities/crm.entity';
 import {
   classificarMensagem, pediuParaParar, chaveTelefone, normalizarTelefone, telefonesBR, hojeBrasil,
 } from './crm.util';
@@ -12,7 +12,13 @@ import {
  * da Meta (WhatsApp Cloud API), com o mesmo número também no app do celular
  * (coexistência).
  *
- * Configuração (variáveis do serviço da API no Railway; nunca no código):
+ * Ligação pelo próprio CRM (caminho escolhido): o Francisco cria o app na Meta,
+ * cola App ID, ID da configuração e chave secreta na tela do WhatsApp, e clica em
+ * "Conectar WhatsApp" (cadastro incorporado da Meta com coexistência). O CRM
+ * troca o código pelo token, assina os avisos da conta e pede a sincronização de
+ * contatos e histórico. Fica tudo em crm_whatsapp_config, com segredos cifrados.
+ *
+ * Alternativa (variáveis do serviço da API no Railway; têm prioridade se existirem):
  *  - WHATSAPP_TENANT_ID       tenant da Infobridge que recebe as mensagens
  *  - WHATSAPP_VERIFY_TOKEN    texto combinado com a Meta na verificação do webhook
  *  - WHATSAPP_APP_SECRET      chave secreta do app Meta (confere a assinatura)
@@ -44,41 +50,193 @@ export class WhatsappService {
       phoneNumberId: e.WHATSAPP_PHONE_NUMBER_ID?.trim() || null,
       provedor: (e.WHATSAPP_PROVEDOR?.trim().toLowerCase() === '360dialog' ? '360dialog' : 'meta') as 'meta' | '360dialog',
       envioAtivo: e.WHATSAPP_ENVIO_ATIVO?.trim().toLowerCase() === 'true',
-      versao: e.WHATSAPP_GRAPH_VERSION?.trim() || 'v21.0',
+      versao: e.WHATSAPP_GRAPH_VERSION?.trim() || 'v24.0',
     };
   }
 
-  /** Situação da ligação, sem expor segredo nenhum. */
-  status(tenantId: string) {
-    const c = this.cfg;
-    const recebe = !!(c.tenantId && ((c.verifyToken && c.appSecret) || c.chaveWebhook));
+
+  // ── Segredos cifrados ─────────────────────────────────────
+  private chaveCripto() {
+    const base = process.env.WHATSAPP_CHAVE_CRIPTO || process.env.JWT_SECRET || '';
+    if (!base) throw new ServiceUnavailableException('Servidor sem chave para guardar segredos (JWT_SECRET).');
+    return createHash('sha256').update(`${base}:crm-whatsapp`).digest();
+  }
+  private cifrar(texto: string): string {
+    const iv = randomBytes(12);
+    const c = createCipheriv('aes-256-gcm', this.chaveCripto(), iv);
+    const corpo = Buffer.concat([c.update(texto, 'utf8'), c.final()]);
+    return Buffer.concat([iv, c.getAuthTag(), corpo]).toString('base64');
+  }
+  private decifrar(enc?: string | null): string | null {
+    if (!enc) return null;
+    try {
+      const b = Buffer.from(enc, 'base64');
+      const d = createDecipheriv('aes-256-gcm', this.chaveCripto(), b.subarray(0, 12));
+      d.setAuthTag(b.subarray(12, 28));
+      return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8');
+    } catch { return null; }
+  }
+
+  private repoConfig() { return this.db.getRepository(CrmWhatsappConfig); }
+
+  /** Configuração do tenant (cria a linha com um token de verificação novo na primeira vez). */
+  async config(tenantId: string): Promise<CrmWhatsappConfig> {
+    const atual = await this.repoConfig().findOne({ where: { tenantId } });
+    if (atual) return atual;
+    return this.repoConfig().save(this.repoConfig().create({ tenantId, verifyToken: `ib-${randomBytes(18).toString('hex')}` }));
+  }
+
+  /** Visão da configuração para a tela, sem segredo nenhum. */
+  async verConfig(tenantId: string) {
+    const c = await this.config(tenantId);
     return {
-      recebimento: recebe ? 'ligado' : 'desligado',
-      envio: c.envioAtivo && c.token && (c.provedor === '360dialog' || c.phoneNumberId) ? 'ligado' : 'desligado',
-      provedor: c.provedor,
+      appId: c.appId, configId: c.configId, temChaveSecreta: !!c.appSecretEnc, verifyToken: c.verifyToken,
+      caminhoWebhook: '/api/v1/whatsapp/webhook',
+      // Endereço público da API (o Railway preenche RAILWAY_PUBLIC_DOMAIN sozinho).
+      urlWebhook: process.env.WHATSAPP_URL_PUBLICA_API
+        ? `${process.env.WHATSAPP_URL_PUBLICA_API.replace(/\/$/, '')}/api/v1/whatsapp/webhook`
+        : process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}/api/v1/whatsapp/webhook` : null,
+      conectado: !!(c.tokenEnc && c.phoneNumberId),
+      wabaId: c.wabaId, phoneNumberId: c.phoneNumberId, numeroExibicao: c.numeroExibicao, nomeVerificado: c.nomeVerificado,
+      conectadoEm: c.conectadoEm, envioAtivo: c.envioAtivo, sincronizacao: c.sincronizacao, versaoGraph: this.cfg.versao,
+    };
+  }
+
+  async salvarConfig(tenantId: string, dados: { appId?: string | null; configId?: string | null; appSecret?: string | null }) {
+    const c = await this.config(tenantId);
+    const mudar: Partial<CrmWhatsappConfig> = {};
+    if (dados.appId !== undefined) mudar.appId = dados.appId?.trim() || null;
+    if (dados.configId !== undefined) mudar.configId = dados.configId?.trim() || null;
+    if (dados.appSecret) mudar.appSecretEnc = this.cifrar(dados.appSecret.trim());
+    if (Object.keys(mudar).length) await this.repoConfig().update({ id: c.id }, mudar);
+    return this.verConfig(tenantId);
+  }
+
+  private async graph(caminho: string, token: string | null, metodo = 'GET', corpo?: unknown) {
+    const res = await fetch(`https://graph.facebook.com/${this.cfg.versao}/${caminho}`, {
+      method: metodo,
+      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
+      body: corpo ? JSON.stringify(corpo) : undefined,
+    });
+    const j: any = await res.json().catch(() => ({}));
+    if (!res.ok) throw new BadRequestException(`A Meta recusou (${caminho.split('?')[0]}): ${j?.error?.message ?? res.status}`);
+    return j;
+  }
+
+  /**
+   * Fim do cadastro incorporado: troca o código pelo token da empresa, acha o
+   * número, assina os avisos da conta do WhatsApp e pede a sincronização de
+   * contatos e histórico (a Meta só deixa nas primeiras 24h, uma vez).
+   */
+  async conectar(tenantId: string, codigo: string, wabaId: string, phoneNumberId?: string | null) {
+    const c = await this.config(tenantId);
+    const segredo = this.decifrar(c.appSecretEnc);
+    if (!c.appId || !segredo) throw new BadRequestException('Salve o App ID e a chave secreta do app antes de conectar.');
+    const troca = await this.graph(
+      `oauth/access_token?client_id=${encodeURIComponent(c.appId)}&client_secret=${encodeURIComponent(segredo)}&code=${encodeURIComponent(codigo)}`, null,
+    );
+    const token: string | undefined = troca?.access_token;
+    if (!token) throw new BadRequestException('A Meta não devolveu o token. Tente conectar de novo.');
+
+    let numero = phoneNumberId || null;
+    let exibicao: string | null = null; let nome: string | null = null;
+    const nums = await this.graph(`${encodeURIComponent(wabaId)}/phone_numbers?fields=id,display_phone_number,verified_name`, token).catch(() => null);
+    const lista: any[] = nums?.data ?? [];
+    const achado = lista.find((n) => n.id === numero) ?? lista[0];
+    if (achado) { numero = achado.id; exibicao = achado.display_phone_number ?? null; nome = achado.verified_name ?? null; }
+    if (!numero) throw new BadRequestException('Não achei o número na conta do WhatsApp conectada.');
+
+    await this.graph(`${encodeURIComponent(wabaId)}/subscribed_apps`, token, 'POST');
+
+    const notas: string[] = [];
+    for (const tipo of ['smb_app_state_sync', 'history']) {
+      try {
+        const r = await this.graph(`${encodeURIComponent(numero)}/smb_app_data`, token, 'POST', { messaging_product: 'whatsapp', sync_type: tipo });
+        notas.push(`${tipo === 'history' ? 'Histórico' : 'Contatos'}: pedido ${r?.request_id ?? 'aceito'}`);
+      } catch (e) { notas.push(`${tipo === 'history' ? 'Histórico' : 'Contatos'}: ${(e as Error).message}`); }
+    }
+
+    await this.repoConfig().update({ id: c.id }, {
+      wabaId, phoneNumberId: numero, numeroExibicao: exibicao, nomeVerificado: nome,
+      tokenEnc: this.cifrar(token), conectadoEm: new Date(), sincronizacao: `${new Date().toISOString()} · ${notas.join(' · ')}`,
+    });
+    return this.verConfig(tenantId);
+  }
+
+  async ligarEnvio(tenantId: string, ativo: boolean) {
+    const c = await this.config(tenantId);
+    if (ativo && !(c.tokenEnc && c.phoneNumberId) && !this.cfg.token) throw new BadRequestException('Conecte o número antes de ligar o envio.');
+    await this.repoConfig().update({ id: c.id }, { envioAtivo: ativo });
+    return this.verConfig(tenantId);
+  }
+
+  /** Desliga do CRM (o número segue no app do celular normalmente). */
+  async desconectar(tenantId: string) {
+    const c = await this.config(tenantId);
+    await this.repoConfig().update({ id: c.id }, { tokenEnc: null, phoneNumberId: null, wabaId: null, numeroExibicao: null, nomeVerificado: null, conectadoEm: null, envioAtivo: false });
+    return this.verConfig(tenantId);
+  }
+
+  /** Credenciais de envio: variáveis do servidor têm prioridade; senão, a ligação feita pela tela. */
+  private async credenciaisEnvio(tenantId: string) {
+    const e = this.cfg;
+    if (e.token) return { token: e.token, phoneNumberId: e.phoneNumberId, provedor: e.provedor, envioAtivo: e.envioAtivo };
+    const c = await this.repoConfig().findOne({ where: { tenantId } });
+    return { token: this.decifrar(c?.tokenEnc), phoneNumberId: c?.phoneNumberId ?? null, provedor: 'meta' as const, envioAtivo: !!c?.envioAtivo };
+  }
+
+  /** Situação da ligação, sem expor segredo nenhum. */
+  async status(tenantId: string) {
+    const c = this.cfg;
+    const db = await this.repoConfig().findOne({ where: { tenantId } });
+    const pelaTela = !!(db?.tokenEnc && db?.phoneNumberId && db?.appSecretEnc);
+    const pelasVariaveis = !!(c.tenantId === tenantId && ((c.verifyToken && c.appSecret) || c.chaveWebhook));
+    const envio = await this.credenciaisEnvio(tenantId);
+    return {
+      recebimento: pelaTela || pelasVariaveis ? 'ligado' : 'desligado',
+      envio: envio.envioAtivo && envio.token && (envio.provedor === '360dialog' || envio.phoneNumberId) ? 'ligado' : 'desligado',
+      provedor: c.token ? c.provedor : 'meta',
       tenantConfere: c.tenantId ? c.tenantId === tenantId : null,
       seuTenantId: tenantId,
-      faltando: [
-        !c.tenantId && 'WHATSAPP_TENANT_ID',
-        !c.chaveWebhook && !c.verifyToken && 'WHATSAPP_VERIFY_TOKEN',
-        !c.chaveWebhook && !c.appSecret && 'WHATSAPP_APP_SECRET',
-        !c.token && 'WHATSAPP_TOKEN',
-        c.provedor === 'meta' && !c.phoneNumberId && 'WHATSAPP_PHONE_NUMBER_ID',
-      ].filter(Boolean),
+      faltando: pelaTela || pelasVariaveis ? [] : ['conectar o número na configuração do WhatsApp'],
       caminhoWebhook: '/api/v1/whatsapp/webhook',
+      numero: db?.numeroExibicao ?? null,
     };
   }
 
   // ── Webhook (público, chamado pela Meta) ──────────────────
 
-  verificar(modo?: string, token?: string, desafio?: string): string | null {
+  async verificar(modo?: string, token?: string, desafio?: string): Promise<string | null> {
+    if (modo !== 'subscribe' || !token || !desafio) return null;
     const c = this.cfg;
-    if (modo === 'subscribe' && c.verifyToken && token === c.verifyToken && desafio) return desafio;
+    if (c.verifyToken && token === c.verifyToken) return desafio;
+    const db = await this.repoConfig().findOne({ where: { verifyToken: token } });
+    return db ? desafio : null;
+  }
+
+  /**
+   * Confere de quem é o aviso e se é verdadeiro. Pela tela: acha a ligação pela
+   * conta do WhatsApp (entry.id) ou pelo número, e confere a assinatura com a
+   * chave secreta daquele app. Pelas variáveis: assinatura ou chave do endereço.
+   * Devolve o tenant, ou null se não for confiável.
+   */
+  async origemDoAviso(corpo: Buffer | undefined, assinatura: string | undefined, chave: string | undefined, payload: any): Promise<string | null> {
+    const e = this.cfg;
+    if (e.tenantId && (this.assinaturaCom(e.appSecret, corpo, assinatura) || this.chaveValida(chave))) return e.tenantId;
+    const ids = new Set<string>();
+    for (const entry of payload?.entry ?? []) {
+      if (entry?.id) ids.add(String(entry.id));
+      for (const ch of entry?.changes ?? []) if (ch?.value?.metadata?.phone_number_id) ids.add(String(ch.value.metadata.phone_number_id));
+    }
+    if (ids.size === 0) return null;
+    const lista = Array.from(ids);
+    const linhas = await this.repoConfig().createQueryBuilder('c')
+      .where('c.waba_id IN (:...lista) OR c.phone_number_id IN (:...lista)', { lista }).getMany();
+    for (const l of linhas) if (this.assinaturaCom(this.decifrar(l.appSecretEnc), corpo, assinatura)) return l.tenantId;
     return null;
   }
 
-  assinaturaValida(corpo: Buffer | undefined, assinatura?: string): boolean {
-    const segredo = this.cfg.appSecret;
+  private assinaturaCom(segredo: string | null, corpo: Buffer | undefined, assinatura?: string): boolean {
     if (!segredo || !corpo || !assinatura?.startsWith('sha256=')) return false;
     const esperado = createHmac('sha256', segredo).update(corpo).digest('hex');
     const a = Buffer.from(assinatura.slice(7), 'hex');
@@ -95,13 +253,11 @@ export class WhatsappService {
   }
 
   /** Processa o aviso da Meta. Erros só vão para o log: a Meta precisa de 200 rápido. */
-  async receber(payload: any) {
-    const c = this.cfg;
-    if (!c.tenantId) { this.log.warn('Webhook recebido sem WHATSAPP_TENANT_ID: ignorado'); return; }
+  async receber(tenantId: string, payload: any) {
+    const c = { tenantId };
     for (const entry of payload?.entry ?? []) {
       for (const change of entry?.changes ?? []) {
         const v = change?.value ?? {};
-        if (c.phoneNumberId && v?.metadata?.phone_number_id && v.metadata.phone_number_id !== c.phoneNumberId) continue;
         try {
           if (change.field === 'messages') {
             const nomes = new Map<string, string>();
@@ -309,10 +465,9 @@ export class WhatsappService {
 
   /** Resposta pelo CRM. Só com o envio ligado, dentro de 24h e para quem não pediu para parar. */
   async enviar(tenantId: string, telefone: string, texto: string) {
-    const c = this.cfg;
+    const c = { ...(await this.credenciaisEnvio(tenantId)), versao: this.cfg.versao };
     if (!c.envioAtivo) throw new ServiceUnavailableException('O envio pelo CRM está desligado. Responda pelo app do celular por enquanto.');
-    if (!c.token || (c.provedor === 'meta' && !c.phoneNumberId)) throw new ServiceUnavailableException('WhatsApp ainda não está configurado no servidor.');
-    if (c.tenantId && c.tenantId !== tenantId) throw new BadRequestException('Este login não é o da caixa de WhatsApp configurada.');
+    if (!c.token || (c.provedor === 'meta' && !c.phoneNumberId)) throw new ServiceUnavailableException('O número ainda não está conectado ao CRM.');
 
     const repo = this.db.getRepository(CrmMensagemWhatsapp);
     const ultimaEntrada = await repo.findOne({ where: { tenantId, telefone, direcao: 'entrada' }, order: { enviadaEm: 'DESC' } });
@@ -329,7 +484,7 @@ export class WhatsappService {
       ? 'https://waba-v2.360dialog.io/messages'
       : `https://graph.facebook.com/${c.versao}/${c.phoneNumberId}/messages`;
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (c.provedor === '360dialog') headers['D360-API-KEY'] = c.token; else headers.Authorization = `Bearer ${c.token}`;
+    if (c.provedor === '360dialog') headers['D360-API-KEY'] = c.token!; else headers.Authorization = `Bearer ${c.token}`;
     const res = await fetch(url, {
       method: 'POST', headers,
       body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: telefone, type: 'text', text: { body: texto, preview_url: false } }),

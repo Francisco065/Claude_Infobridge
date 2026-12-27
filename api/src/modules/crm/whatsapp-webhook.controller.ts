@@ -4,9 +4,9 @@ import { Public } from '../../common/decorators/decorators';
 import { WhatsappService } from './whatsapp.service';
 
 /**
- * Endereço que a Meta chama (sem login). A verificação usa WHATSAPP_VERIFY_TOKEN
- * e cada aviso só é aceito com a assinatura X-Hub-Signature-256 feita com
- * WHATSAPP_APP_SECRET. Parceiro que repassa sem a assinatura (ex.: 360dialog) usa
+ * Endereço que a Meta chama (sem login). A verificação usa o token mostrado na
+ * tela de configuração do WhatsApp (ou WHATSAPP_VERIFY_TOKEN), e cada aviso só é
+ * aceito com a assinatura X-Hub-Signature-256 feita com a chave secreta do app. Parceiro que repassa sem a assinatura (ex.: 360dialog) usa
  * ?chave=WHATSAPP_WEBHOOK_CHAVE no endereço. Sem nenhuma das duas, nada entra.
  */
 @ApiExcludeController()
@@ -17,8 +17,8 @@ export class WhatsappWebhookController {
   constructor(private readonly wa: WhatsappService) {}
 
   @Get()
-  verificar(@Query() q: Record<string, string>, @Res() res: any) {
-    const desafio = this.wa.verificar(q['hub.mode'], q['hub.verify_token'], q['hub.challenge']);
+  async verificar(@Query() q: Record<string, string>, @Res() res: any) {
+    const desafio = await this.wa.verificar(q['hub.mode'], q['hub.verify_token'], q['hub.challenge']);
     if (desafio == null) return res.status(403).send('Forbidden');
     return res.status(200).type('text/plain').send(desafio);
   }
@@ -26,13 +26,13 @@ export class WhatsappWebhookController {
   @Post()
   @HttpCode(200)
   async receber(@Req() req: any, @Query('chave') chave?: string) {
-    const ok = this.wa.assinaturaValida(req.rawBody, req.headers['x-hub-signature-256']) || this.wa.chaveValida(chave);
-    if (!ok) {
-      this.log.warn('Aviso do WhatsApp com assinatura inválida: ignorado');
+    const tenantId = await this.wa.origemDoAviso(req.rawBody, req.headers['x-hub-signature-256'], chave, req.body);
+    if (!tenantId) {
+      this.log.warn('Aviso do WhatsApp sem assinatura válida ou de conta desconhecida: ignorado');
       return { ok: false };
     }
     // Responde logo; o processamento segue sem segurar a Meta.
-    void this.wa.receber(req.body).catch((e) => this.log.error((e as Error).message));
+    void this.wa.receber(tenantId, req.body).catch((e) => this.log.error((e as Error).message));
     return { ok: true };
   }
 }

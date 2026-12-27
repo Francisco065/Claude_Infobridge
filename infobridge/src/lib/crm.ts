@@ -97,7 +97,7 @@ export type Conversa = {
 
 export type StatusWhatsapp = {
   recebimento: "ligado" | "desligado"; envio: "ligado" | "desligado"; provedor: string;
-  tenantConfere: boolean | null; seuTenantId: string; faltando: string[]; caminhoWebhook: string;
+  tenantConfere: boolean | null; seuTenantId: string; faltando: string[]; caminhoWebhook: string; numero?: string | null;
 };
 
 // ── Etapas e rótulos ─────────────────────────────────────────

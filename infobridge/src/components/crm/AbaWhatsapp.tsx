@@ -10,6 +10,7 @@ import {
   CLASSES, RESPOSTAS_SUGERIDAS, dataHoraBR, fmtTelefone, linkWaMe, quandoRelativo,
 } from "@/lib/crm";
 import { painel, inputBase, botaoPrimario, botaoSecundario, botaoWhats, Aviso, Vazio, SeloClasse, SeloEtapa, SelosAlerta, MONO, VINHO } from "./ui";
+import ConfigWhatsapp from "./ConfigWhatsapp";
 
 export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar: () => void }) {
   const [status, setStatus] = useState<StatusWhatsapp | null>(null);
@@ -22,6 +23,7 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
   const [enviando, setEnviando] = useState(false);
   const [buscaConta, setBuscaConta] = useState("");
   const [achadas, setAchadas] = useState<ContaResumo[]>([]);
+  const [configurar, setConfigurar] = useState(false);
   const fim = useRef<HTMLDivElement>(null);
   const [agora, setAgora] = useState(() => Date.now());
 
@@ -91,12 +93,19 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        <button onClick={() => setConfigurar(true)} style={botaoSecundario}>
+          <i className="ti ti-plug-connected" aria-hidden style={{ fontSize: 15 }} />
+          {status?.recebimento === "ligado" ? `Conexão do WhatsApp${status.numero ? ` · ${status.numero}` : ""}` : "Conectar o WhatsApp"}
+        </button>
+      </div>
       {status && status.recebimento === "desligado" && (
         <Aviso tipo="info">
-          <b>A caixa ainda não está ligada ao número do Infobridge.</b> Ela começa a receber quando a conta Meta Business e a API estiverem prontas
-          (passo a passo na tarefa do CRM). Faltam no servidor: {status.faltando.join(", ")}.
+          <b>A caixa ainda não está ligada ao número do Infobridge.</b> Depois de criar o app na Meta (passo a passo na tarefa do CRM),
+          clique em &quot;Conectar o WhatsApp&quot;: são três passos e o número continua funcionando no app do celular.
         </Aviso>
       )}
+      {configurar && <ConfigWhatsapp token={token} onFechar={() => { setConfigurar(false); carregar(); }} onMudou={carregar} />}
       {status && status.recebimento === "ligado" && status.envio === "desligado" && (
         <Aviso tipo="info">Recebendo mensagens. A resposta pelo CRM está desligada: use o botão &quot;Abrir no WhatsApp&quot; ou responda pelo app do celular.</Aviso>
       )}
