@@ -19,6 +19,8 @@ import {
  *  - WHATSAPP_TOKEN           token de acesso permanente (usuário do sistema)
  *  - WHATSAPP_PHONE_NUMBER_ID id do número na Meta
  *  - WHATSAPP_PROVEDOR        "meta" (padrão) ou "360dialog"
+ *  - WHATSAPP_WEBHOOK_CHAVE   chave longa no endereço do webhook (?chave=...), para
+ *                             parceiros que repassam o aviso sem a assinatura da Meta
  *  - WHATSAPP_ENVIO_ATIVO     "true" libera responder pelo CRM (desligado por padrão)
  *
  * Regras de envio: só responde quem escreveu para a Infobridge nas últimas 24h
@@ -36,6 +38,7 @@ export class WhatsappService {
     return {
       tenantId: e.WHATSAPP_TENANT_ID?.trim() || null,
       verifyToken: e.WHATSAPP_VERIFY_TOKEN?.trim() || null,
+      chaveWebhook: e.WHATSAPP_WEBHOOK_CHAVE?.trim() || null,
       appSecret: e.WHATSAPP_APP_SECRET?.trim() || null,
       token: e.WHATSAPP_TOKEN?.trim() || null,
       phoneNumberId: e.WHATSAPP_PHONE_NUMBER_ID?.trim() || null,
@@ -48,7 +51,7 @@ export class WhatsappService {
   /** Situação da ligação, sem expor segredo nenhum. */
   status(tenantId: string) {
     const c = this.cfg;
-    const recebe = !!(c.tenantId && c.verifyToken && c.appSecret);
+    const recebe = !!(c.tenantId && ((c.verifyToken && c.appSecret) || c.chaveWebhook));
     return {
       recebimento: recebe ? 'ligado' : 'desligado',
       envio: c.envioAtivo && c.token && (c.provedor === '360dialog' || c.phoneNumberId) ? 'ligado' : 'desligado',
@@ -57,8 +60,8 @@ export class WhatsappService {
       seuTenantId: tenantId,
       faltando: [
         !c.tenantId && 'WHATSAPP_TENANT_ID',
-        !c.verifyToken && 'WHATSAPP_VERIFY_TOKEN',
-        !c.appSecret && 'WHATSAPP_APP_SECRET',
+        !c.chaveWebhook && !c.verifyToken && 'WHATSAPP_VERIFY_TOKEN',
+        !c.chaveWebhook && !c.appSecret && 'WHATSAPP_APP_SECRET',
         !c.token && 'WHATSAPP_TOKEN',
         c.provedor === 'meta' && !c.phoneNumberId && 'WHATSAPP_PHONE_NUMBER_ID',
       ].filter(Boolean),
@@ -83,6 +86,14 @@ export class WhatsappService {
     return a.length === b.length && timingSafeEqual(a, b);
   }
 
+  /** Parceiro que não assina o aviso: aceita a chave combinada no endereço. */
+  chaveValida(chave?: string): boolean {
+    const certa = this.cfg.chaveWebhook;
+    if (!certa || !chave) return false;
+    const a = Buffer.from(chave); const b = Buffer.from(certa);
+    return a.length === b.length && timingSafeEqual(a, b);
+  }
+
   /** Processa o aviso da Meta. Erros só vão para o log: a Meta precisa de 200 rápido. */
   async receber(payload: any) {
     const c = this.cfg;
@@ -100,6 +111,9 @@ export class WhatsappService {
           } else if (change.field === 'smb_message_echoes') {
             // Respostas dadas pelo app WhatsApp Business do celular (coexistência).
             for (const msg of v.message_echoes ?? []) await this.gravarEco(c.tenantId, msg);
+          } else if (change.field === 'history') {
+            // Histórico de até 6 meses que o app compartilha uma vez, na ligação do número.
+            await this.gravarHistorico(c.tenantId, v);
           }
         } catch (e) {
           this.log.error(`Falha ao processar ${change.field}: ${(e as Error).message}`);
@@ -188,6 +202,32 @@ export class WhatsappService {
       enviadaEm: this.quando(msg.timestamp),
     });
     if (conta) await this.db.getRepository(CrmConta).update({ id: conta.id, tenantId }, { ultimoContatoEm: new Date() });
+  }
+
+  /**
+   * Histórico enviado pela Meta na coexistência: cada conversa (thread) é um
+   * cliente; mensagens dele entram como recebidas, as da empresa como respostas
+   * pelo app. Tudo já lido e sem mexer na etapa (é passado).
+   */
+  private async gravarHistorico(tenantId: string, v: any) {
+    const repo = this.db.getRepository(CrmMensagemWhatsapp);
+    for (const lote of v?.history ?? []) {
+      for (const thread of lote?.threads ?? []) {
+        const cliente = thread?.id ? normalizarTelefone(String(thread.id)) : null;
+        if (!cliente) continue;
+        const conta = await this.contaPeloTelefone(tenantId, cliente);
+        for (const msg of thread?.messages ?? []) {
+          if (!msg?.id || await this.jaExiste(msg.id)) continue;
+          const doCliente = normalizarTelefone(String(msg.from ?? '')) === cliente;
+          const { texto, tipo } = this.textoDe(msg);
+          await repo.save(repo.create({
+            tenantId, contaId: conta?.id ?? null, telefone: cliente, direcao: doCliente ? 'entrada' : 'saida',
+            origem: doCliente ? 'cliente' : 'app', texto, tipoMidia: tipo, waMessageId: msg.id,
+            status: 'historico', classificacao: null, lida: true, enviadaEm: this.quando(msg.timestamp),
+          }));
+        }
+      }
+    }
   }
 
   private async atualizarStatus(tenantId: string, st: any) {

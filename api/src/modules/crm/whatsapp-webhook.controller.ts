@@ -6,7 +6,8 @@ import { WhatsappService } from './whatsapp.service';
 /**
  * Endereço que a Meta chama (sem login). A verificação usa WHATSAPP_VERIFY_TOKEN
  * e cada aviso só é aceito com a assinatura X-Hub-Signature-256 feita com
- * WHATSAPP_APP_SECRET. Sem as duas variáveis, nada entra.
+ * WHATSAPP_APP_SECRET. Parceiro que repassa sem a assinatura (ex.: 360dialog) usa
+ * ?chave=WHATSAPP_WEBHOOK_CHAVE no endereço. Sem nenhuma das duas, nada entra.
  */
 @ApiExcludeController()
 @Public()
@@ -24,8 +25,9 @@ export class WhatsappWebhookController {
 
   @Post()
   @HttpCode(200)
-  async receber(@Req() req: any) {
-    if (!this.wa.assinaturaValida(req.rawBody, req.headers['x-hub-signature-256'])) {
+  async receber(@Req() req: any, @Query('chave') chave?: string) {
+    const ok = this.wa.assinaturaValida(req.rawBody, req.headers['x-hub-signature-256']) || this.wa.chaveValida(chave);
+    if (!ok) {
       this.log.warn('Aviso do WhatsApp com assinatura inválida: ignorado');
       return { ok: false };
     }
