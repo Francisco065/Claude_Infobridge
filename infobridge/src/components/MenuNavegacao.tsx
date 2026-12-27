@@ -7,9 +7,9 @@ import { ehAdminInterno } from "@/lib/propostas";
 const VINHO = "var(--c2)";
 const SANS = "'IBM Plex Sans', system-ui, sans-serif";
 
-type Chave = "cadastros" | "empresas" | "usuarios" | "mapa-ao-vivo" | "info-analise" | "performance" | "ranking" | "carbono" | "app-motorista" | "propostas" | "margem";
+type Chave = "cadastros" | "empresas" | "usuarios" | "mapa-ao-vivo" | "info-analise" | "performance" | "ranking" | "carbono" | "app-motorista" | "propostas" | "margem" | "crm";
 
-type ItemMenu = { chave: Chave; href: string; icone: string; label: string; ver: boolean };
+type ItemMenu = { chave: Chave; href: string; icone: string; label: string; ver: boolean; secao?: string };
 type GrupoMenu = { id: string; label: string; icone: string; itens: ItemMenu[] };
 
 const pill = (ativo: boolean, aberto = false): React.CSSProperties => ({
@@ -28,8 +28,8 @@ const itemDrop = (atual: boolean): React.CSSProperties => ({
 /**
  * Menu de navegação padrão, igual em todas as telas, em grupos:
  * Mapa ao vivo · Análises (Info Análise, Carbono) · Performance (Performance, Ranking, App do motorista)
- * · Cadastros (Motoristas, Veículos, Usuários) · Comercial (só admin interno: Empresas, Propostas, Margem,
- * Simulador, Custos e equipamentos).
+ * · Cadastros (Motoristas, Veículos, Usuários) · Comercial (só admin interno: CRM — painel, funil, agenda,
+ * WhatsApp e pós-venda —, Empresas, Propostas, Margem, Simulador, Custos e equipamentos).
  *
  * Cada item mantém a MESMA regra de acesso de antes (o menu só esconde; quem barra de verdade é a API e
  * cada tela). Um grupo sem item visível some; com um item só, vira link direto. Os endereços não mudaram.
@@ -82,7 +82,14 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
     ] },
     // Dados internos da Infobridge: só admin sem empresa vinculada.
     { id: "comercial", label: "Comercial", icone: "ti-briefcase", itens: [
-      { chave: "empresas", href: "/empresas", icone: "ti-building-warehouse", label: "Empresas", ver: interno && ehAdminTotal() },
+      // CRM: prospecção, funil de vendas, follow-ups, WhatsApp e pós-venda.
+      { chave: "crm", href: "/crm", icone: "ti-layout-dashboard", label: "Painel do CRM", ver: interno, secao: "CRM" },
+      { chave: "crm", href: "/crm?aba=funil", icone: "ti-layout-kanban", label: "Funil de vendas", ver: interno },
+      { chave: "crm", href: "/crm?aba=empresas", icone: "ti-list-search", label: "Prospecção (lista)", ver: interno },
+      { chave: "crm", href: "/crm?aba=agenda", icone: "ti-calendar-event", label: "Agenda de follow-ups", ver: interno },
+      { chave: "crm", href: "/crm?aba=whatsapp", icone: "ti-brand-whatsapp", label: "Caixa de WhatsApp", ver: interno },
+      { chave: "crm", href: "/crm?aba=pos-venda", icone: "ti-heart-handshake", label: "Pós-venda", ver: interno },
+      { chave: "empresas", href: "/empresas", icone: "ti-building-warehouse", label: "Empresas", ver: interno && ehAdminTotal(), secao: "Clientes e contratos" },
       { chave: "propostas", href: "/propostas", icone: "ti-file-invoice", label: "Propostas", ver: interno },
       { chave: "margem", href: "/margem", icone: "ti-building-store", label: "Margem por cliente", ver: interno },
       { chave: "margem", href: "/margem/simulador", icone: "ti-calculator", label: "Simulador de retorno", ver: interno },
@@ -144,13 +151,20 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
             {estaAberto && pos && (
               <>
                 <div onClick={() => setAberto(null)} style={{ position: "fixed", inset: 0, zIndex: 25, background: "transparent" }} />
-                <div role="menu" aria-label={g.label} style={{ position: "fixed", top: pos.top, left: pos.left, width: pos.width, zIndex: 40, background: "var(--c12)", border: "1px solid var(--c15)", borderRadius: 12, boxShadow: "0 14px 38px var(--c88)", padding: 6 }}>
-                  {visiveis.map((it) => {
+                <div role="menu" aria-label={g.label} style={{ position: "fixed", top: pos.top, left: pos.left, width: pos.width, zIndex: 40, background: "var(--c12)", border: "1px solid var(--c15)", borderRadius: 12, boxShadow: "0 14px 38px var(--c88)", padding: 6, maxHeight: `calc(100vh - ${pos.top + 12}px)`, overflowY: "auto" }}>
+                  {visiveis.map((it, i) => {
                     const at = ehAtual(it, visiveis);
                     return (
-                      <a key={it.href} href={it.href} role="menuitem" aria-current={at ? "page" : undefined} style={itemDrop(at)}>
-                        <i className={`ti ${it.icone}`} aria-hidden="true" style={{ fontSize: 16, color: VINHO }} />{it.label}
-                      </a>
+                      <div key={it.href}>
+                        {it.secao && (
+                          <div role="presentation" style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1.2, textTransform: "uppercase", color: "var(--c10)", padding: i === 0 ? "6px 10px 4px" : "12px 10px 4px", borderTop: i === 0 ? "none" : "1px solid var(--c35)", marginTop: i === 0 ? 0 : 4 }}>
+                            {it.secao}
+                          </div>
+                        )}
+                        <a href={it.href} role="menuitem" aria-current={at ? "page" : undefined} style={itemDrop(at)}>
+                          <i className={`ti ${it.icone}`} aria-hidden="true" style={{ fontSize: 16, color: VINHO }} />{it.label}
+                        </a>
+                      </div>
                     );
                   })}
                 </div>

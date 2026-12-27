@@ -33,6 +33,7 @@ export { FechamentoMeta }          from './fechamento-meta.entity';
 export { PropostaComercial }       from './proposta-comercial.entity';
 export { MargemConfig }            from './margem-config.entity';
 export { ContratoCliente }         from './contrato-cliente.entity';
+export { CrmConta, CrmContato, CrmAtividade, CrmMensagemWhatsapp } from './crm.entity';
 
 // ── Lista para TypeOrmModule.forFeature() ─────────────────────────
 import { Tenant }                  from './tenant.entity';
@@ -58,6 +59,7 @@ import { FechamentoMeta }          from './fechamento-meta.entity';
 import { PropostaComercial }       from './proposta-comercial.entity';
 import { MargemConfig }            from './margem-config.entity';
 import { ContratoCliente }         from './contrato-cliente.entity';
+import { CrmConta, CrmContato, CrmAtividade, CrmMensagemWhatsapp } from './crm.entity';
 
 export const ALL_ENTITIES = [
   Tenant,
@@ -85,4 +87,9 @@ export const ALL_ENTITIES = [
   PropostaComercial,
   MargemConfig,
   ContratoCliente,
+  // CRM comercial (só admin interno)
+  CrmConta,
+  CrmContato,
+  CrmAtividade,
+  CrmMensagemWhatsapp,
 ];

@@ -1,0 +1,139 @@
+import {
+  Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard, RolesGuard } from '../../common/guards/guards';
+import { AdminInternoGuard }        from '../../common/guards/admin-interno.guard';
+import { TenantId, UserId, Roles }  from '../../common/decorators/decorators';
+import { UsuarioPerfil }            from '../../database/entities/enums';
+import { CrmService }               from './crm.service';
+import { WhatsappService }          from './whatsapp.service';
+import {
+  FiltroContasDto, CriarContaDto, AtualizarContaDto, ContatoDto, AtividadeDto, AtualizarAtividadeDto,
+  WhatsappManualDto, ImportarDto, EnviarWhatsappDto, AtualizarMensagemDto, VincularConversaDto,
+} from './crm.dto';
+import { IsUUID } from 'class-validator';
+
+class LigarPropostaDto { @IsUUID() propostaId: string; }
+
+/**
+ * CRM comercial da Infobridge. Dado interno: só admin com acesso total e sem
+ * empresa vinculada (AdminInternoGuard), como Propostas e Margem.
+ */
+@ApiTags('CRM')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard, RolesGuard, AdminInternoGuard)
+@Roles(UsuarioPerfil.ADMIN)
+@Controller('crm')
+export class CrmController {
+  constructor(private readonly crm: CrmService, private readonly wa: WhatsappService) {}
+
+  @Get('painel')
+  @ApiOperation({ summary: '[Admin interno] Números do funil, follow-ups e pós-venda' })
+  painel(@TenantId() t: string) { return this.crm.painel(t); }
+
+  @Get('agenda')
+  @ApiOperation({ summary: '[Admin interno] Follow-ups atrasados, de hoje e dos próximos 7 dias' })
+  agenda(@TenantId() t: string) { return this.crm.agenda(t, 7); }
+
+  @Get('pos-venda')
+  @ApiOperation({ summary: '[Admin interno] Pilotos e clientes' })
+  posVenda(@TenantId() t: string) { return this.crm.posVenda(t); }
+
+  @Get('empresas-sistema')
+  @ApiOperation({ summary: '[Admin interno] Empresas do sistema, para ligar uma conta que virou cliente' })
+  empresasSistema(@TenantId() t: string) { return this.crm.empresasDoSistema(t); }
+
+  @Get('contas')
+  @ApiOperation({ summary: '[Admin interno] Empresas do CRM, com filtros e páginas' })
+  listar(@TenantId() t: string, @Query() f: FiltroContasDto) { return this.crm.listar(t, f); }
+
+  @Get('contas/:id')
+  @ApiOperation({ summary: '[Admin interno] Ficha completa: contatos, atividades, WhatsApp e propostas' })
+  buscar(@TenantId() t: string, @Param('id', ParseUUIDPipe) id: string) { return this.crm.buscar(t, id); }
+
+  @Post('contas')
+  @ApiOperation({ summary: '[Admin interno] Cadastra uma empresa no CRM' })
+  criar(@TenantId() t: string, @UserId() u: string, @Body() dto: CriarContaDto) { return this.crm.criar(t, u, dto); }
+
+  @Patch('contas/:id')
+  @ApiOperation({ summary: '[Admin interno] Altera dados, etapa, pós-venda ou "Não abordar"' })
+  atualizar(@TenantId() t: string, @UserId() u: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: AtualizarContaDto) {
+    return this.crm.atualizar(t, u, id, dto);
+  }
+
+  @Delete('contas/:id')
+  @ApiOperation({ summary: '[Admin interno] Apaga a empresa do CRM (com contatos e histórico)' })
+  remover(@TenantId() t: string, @Param('id', ParseUUIDPipe) id: string) { return this.crm.remover(t, id); }
+
+  @Post('contas/:id/contatos')
+  criarContato(@TenantId() t: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ContatoDto) {
+    return this.crm.criarContato(t, id, dto);
+  }
+
+  @Patch('contas/:id/contatos/:contatoId')
+  atualizarContato(
+    @TenantId() t: string, @Param('id', ParseUUIDPipe) id: string,
+    @Param('contatoId', ParseUUIDPipe) contatoId: string, @Body() dto: ContatoDto,
+  ) { return this.crm.atualizarContato(t, id, contatoId, dto); }
+
+  @Delete('contas/:id/contatos/:contatoId')
+  removerContato(@TenantId() t: string, @Param('id', ParseUUIDPipe) id: string, @Param('contatoId', ParseUUIDPipe) contatoId: string) {
+    return this.crm.removerContato(t, id, contatoId);
+  }
+
+  @Post('contas/:id/atividades')
+  @ApiOperation({ summary: '[Admin interno] Registra atividade ou agenda follow-up' })
+  criarAtividade(@TenantId() t: string, @UserId() u: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: AtividadeDto) {
+    return this.crm.criarAtividade(t, u, id, dto);
+  }
+
+  @Patch('atividades/:id')
+  atualizarAtividade(@TenantId() t: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: AtualizarAtividadeDto) {
+    return this.crm.atualizarAtividade(t, id, dto);
+  }
+
+  @Delete('atividades/:id')
+  removerAtividade(@TenantId() t: string, @Param('id', ParseUUIDPipe) id: string) { return this.crm.removerAtividade(t, id); }
+
+  @Post('contas/:id/whatsapp-manual')
+  @ApiOperation({ summary: '[Admin interno] Registra mensagem mandada pelo WhatsApp do celular (link wa.me). Não envia nada.' })
+  whatsappManual(@TenantId() t: string, @UserId() u: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: WhatsappManualDto) {
+    return this.crm.registrarWhatsappManual(t, u, id, dto);
+  }
+
+  @Post('contas/:id/proposta')
+  @ApiOperation({ summary: '[Admin interno] Liga uma proposta emitida à empresa e leva para a etapa Proposta' })
+  ligarProposta(@TenantId() t: string, @UserId() u: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: LigarPropostaDto) {
+    return this.crm.ligarProposta(t, u, id, dto.propostaId);
+  }
+
+  @Post('importar')
+  @ApiOperation({ summary: '[Admin interno] Importa um lote (até 300 linhas) da planilha de prospecção' })
+  importar(@TenantId() t: string, @UserId() u: string, @Body() dto: ImportarDto) { return this.crm.importar(t, u, dto); }
+
+  // ── WhatsApp ──────────────────────────────────────────────
+  @Get('whatsapp/status')
+  whatsappStatus(@TenantId() t: string) { return this.wa.status(t); }
+
+  @Get('whatsapp/conversas')
+  conversas(@TenantId() t: string) { return this.wa.conversas(t); }
+
+  @Get('whatsapp/conversas/:telefone')
+  conversa(@TenantId() t: string, @Param('telefone') tel: string) { return this.wa.conversa(t, tel.replace(/\D/g, '')); }
+
+  @Post('whatsapp/conversas/:telefone/lidas')
+  lidas(@TenantId() t: string, @Param('telefone') tel: string) { return this.wa.marcarLidas(t, tel.replace(/\D/g, '')); }
+
+  @Post('whatsapp/vincular')
+  vincular(@TenantId() t: string, @Body() dto: VincularConversaDto) { return this.wa.vincular(t, dto.telefone, dto.contaId); }
+
+  @Patch('whatsapp/mensagens/:id')
+  reclassificar(@TenantId() t: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: AtualizarMensagemDto) {
+    return this.wa.reclassificar(t, id, dto.classificacao ?? null);
+  }
+
+  @Post('whatsapp/enviar')
+  @ApiOperation({ summary: '[Admin interno] Responde uma conversa pela API (só dentro de 24h, envio precisa estar ligado)' })
+  enviar(@TenantId() t: string, @Body() dto: EnviarWhatsappDto) { return this.wa.enviar(t, dto.telefone, dto.texto); }
+}

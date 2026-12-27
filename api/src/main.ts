@@ -1,4 +1,5 @@
 import { NestFactory }         from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe }      from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import helmet                  from 'helmet';
@@ -66,7 +67,10 @@ async function aplicarFuncoesSql(app: any) {
 
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // rawBody: o webhook do WhatsApp confere a assinatura da Meta sobre o corpo original.
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
+  // Lotes da importação do CRM passam de 100 KB (padrão do Express).
+  app.useBodyParser('json', { limit: '2mb' });
 
   // ── Segurança ─────────────────────────────────────────────
   app.use(helmet());

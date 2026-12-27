@@ -23,6 +23,7 @@ import { HealthModule }     from './modules/health/health.module';
 import { MotoristaAppModule } from './modules/motorista-app/motorista-app.module';
 import { PropostasModule }  from './modules/propostas/propostas.module';
 import { MargemModule }     from './modules/margem/margem.module';
+import { CrmModule }        from './modules/crm/crm.module';
 
 @Module({
   imports: [
@@ -71,6 +72,7 @@ import { MargemModule }     from './modules/margem/margem.module';
     MotoristaAppModule,
     PropostasModule,
     MargemModule,
+    CrmModule,
   ],
   providers: [
     { provide: APP_GUARD,  useClass: JwtAuthGuard },
@@ -82,7 +84,7 @@ export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer
       .apply(TenantMiddleware)
-      .exclude('/api/v1/auth/(.*)', '/health', '/api/v1/admin/tenants/setup')
+      .exclude('/api/v1/auth/(.*)', '/health', '/api/v1/admin/tenants/setup', '/api/v1/whatsapp/webhook')
       .forRoutes('*');
   }
 }

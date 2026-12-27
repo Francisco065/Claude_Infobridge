@@ -35,8 +35,10 @@ export const painel: React.CSSProperties = {
   background: "var(--c12)", border: "1px solid var(--c15)", borderRadius: 14, padding: 16, boxShadow: "0 1px 3px var(--c48)",
 };
 
-export function Cabecalho({ titulo, nomeUsuario, token, onSair }: {
+export function Cabecalho({ titulo, nomeUsuario, token, onSair, atual = "margem" }: {
   titulo: string; nomeUsuario: string; token: string | null; onSair: () => void;
+  /** Tela atual no menu (padrão: Margem). */
+  atual?: React.ComponentProps<typeof MenuNavegacao>["atual"];
 }) {
   return (
     <div className="ib-header" style={{ display: "flex", flexWrap: "wrap", rowGap: 10, alignItems: "center", justifyContent: "space-between", padding: "16px 24px 10px", borderBottom: "1px solid var(--c35)", position: "relative", zIndex: 30 }}>
@@ -61,7 +63,7 @@ export function Cabecalho({ titulo, nomeUsuario, token, onSair }: {
           <i className="ti ti-logout" aria-hidden style={{ fontSize: 15 }} /> Sair
         </button>
       </div>
-      <div className="ib-menu-linha"><MenuNavegacao atual="margem" /></div>
+      <div className="ib-menu-linha"><MenuNavegacao atual={atual} /></div>
     </div>
   );
 }
@@ -78,13 +80,13 @@ export function Rodape({ texto }: { texto: string }) {
 }
 
 /** Tela para quem não é da administração interna (inclui usuários de clientes). */
-export function SemAcessoInterno() {
+export function SemAcessoInterno({ texto = "Margem e simulação de retorno são exclusivas da administração interna da Infobridge." }: { texto?: string }) {
   return (
     <div style={{ minHeight: "100vh", background: "var(--c33)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: SANS, padding: 24 }}>
       <div style={{ background: "var(--c12)", border: "1px solid var(--c13)", borderRadius: 16, padding: 32, maxWidth: 420, textAlign: "center", boxShadow: "0 12px 40px var(--c34)" }}>
         <i className="ti ti-lock" aria-hidden="true" style={{ fontSize: 32, color: VINHO }} />
         <h1 style={{ fontSize: 18, fontWeight: 700, color: "var(--c14)", margin: "12px 0 6px" }}>Sem acesso</h1>
-        <p style={{ fontSize: 14, color: "var(--c24)", margin: "0 0 16px" }}>Margem e simulação de retorno são exclusivas da administração interna da Infobridge.</p>
+        <p style={{ fontSize: 14, color: "var(--c24)", margin: "0 0 16px" }}>{texto}</p>
         <a href="/info-analise" style={{ color: VINHO, fontWeight: 600, fontSize: 14, textDecoration: "none" }}>Voltar ao painel</a>
       </div>
     </div>

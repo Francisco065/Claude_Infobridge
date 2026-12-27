@@ -14,7 +14,7 @@ import BotaoTrocarSenha from "@/components/BotaoTrocarSenha";
 import SeletorTema from "@/components/SeletorTema";
 import LogoInfobridge from "@/components/LogoInfobridge";
 import MenuNavegacao from "@/components/MenuNavegacao";
-import ModalProposta from "@/components/propostas/ModalProposta";
+import ModalProposta, { type PreenchimentoProposta } from "@/components/propostas/ModalProposta";
 
 // ── Paleta / tipografia ───────────────────────────────────────
 const VINHO = "var(--c2)";
@@ -51,6 +51,8 @@ export default function PropostasPage() {
   const [filtroStatus, setFiltroStatus] = useState<"" | StatusProposta>("");
   const [filtroEmpresa, setFiltroEmpresa] = useState("");
   const [empresaNova, setEmpresaNova] = useState("");
+  // Vindo da ficha do CRM (?crm=ID): proposta nova já com os dados do prospect, ligada à ficha ao emitir.
+  const [crm, setCrm] = useState<{ id: string; nome: string; preenchimento: PreenchimentoProposta } | null>(null);
 
   const carregar = useCallback(async (tk: string) => {
     setCarregando(true); setErro("");
@@ -78,7 +80,24 @@ export default function PropostasPage() {
     if (sessao?.token) {
       setToken(sessao.token);
       setNomeUsuario(sessao.nome);
-      if (ehAdminInterno()) carregar(sessao.token);
+      if (ehAdminInterno()) {
+        carregar(sessao.token);
+        const crmId = q.get("crm") ?? "";
+        if (uuid.test(crmId)) {
+          type ContaCrm = { id: string; nome: string; razaoSocial: string | null; cnpj: string | null; email: string | null; whatsapp: string | null;
+            telefones: string | null; cidade: string | null; uf: string | null; frotaEstimada: number | null; empresaId: string | null;
+            contatos: { nome: string; email: string | null; whatsapp: string | null; telefone: string | null; principal: boolean }[] };
+          apiFetch<ContaCrm>(`/crm/contas/${crmId}`, sessao.token).then((c) => {
+            const k = c.contatos.find((x) => x.principal) ?? c.contatos[0];
+            setCrm({ id: c.id, nome: c.nome, preenchimento: {
+              empresaId: c.empresaId, nome: c.razaoSocial || c.nome, cnpj: c.cnpj, contato: k?.nome ?? null,
+              email: k?.email ?? c.email, telefone: k?.whatsapp ?? k?.telefone ?? c.whatsapp ?? c.telefones?.split("/")[0]?.trim() ?? null,
+              cidade: c.cidade, uf: c.uf, qtd: c.frotaEstimada,
+            } });
+            setEditando(null); setModalAberto(true);
+          }).catch((e) => setErro((e as Error)?.message ?? "Não deu para abrir a empresa do CRM."));
+        }
+      }
     }
     setSessaoConferida(true);
   }, [carregar]);
@@ -112,6 +131,14 @@ export default function PropostasPage() {
         const p = await apiPost<Proposta>("/propostas", token, dados);
         setAviso(`Proposta ${numeroProposta(p)} emitida para ${p.clienteNome}.`);
         setAvisoLink(`/propostas/imprimir?id=${p.id}`);
+        if (crm) {
+          // Liga a proposta à ficha do CRM e leva a empresa para a etapa Proposta.
+          await apiPost(`/crm/contas/${crm.id}/proposta`, token, { propostaId: p.id })
+            .then(() => setAviso(`Proposta ${numeroProposta(p)} emitida para ${p.clienteNome} e ligada à ficha de ${crm.nome} no CRM.`))
+            .catch(() => setAviso(`Proposta ${numeroProposta(p)} emitida, mas não deu para ligar à ficha do CRM.`));
+          setCrm(null);
+          window.history.replaceState(null, "", "/propostas");
+        }
       }
       setModalAberto(false); setEditando(null); setEmpresaNova("");
       await carregar(token);
@@ -311,14 +338,15 @@ export default function PropostasPage() {
 
       {modalAberto && (
         <ModalProposta
-          key={editando?.id ?? `nova-${empresaNova}-${empresas.length}`}
+          key={editando?.id ?? `nova-${empresaNova}-${empresas.length}-${crm?.id ?? ""}`}
           editando={editando}
           empresas={empresas}
           empresaInicialId={editando ? undefined : empresaNova || undefined}
+          preenchimento={editando ? undefined : crm?.preenchimento}
           nomeUsuario={nomeUsuario}
           salvando={salvando}
           onSalvar={onSalvar}
-          onFechar={() => { setModalAberto(false); setEditando(null); setEmpresaNova(""); }}
+          onFechar={() => { setModalAberto(false); setEditando(null); setEmpresaNova(""); setCrm(null); }}
         />
       )}
     </div>

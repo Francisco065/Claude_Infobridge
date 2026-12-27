@@ -45,13 +45,21 @@ const formParaItem = (i: ItemForm): ItemProposta => ({
 });
 
 // ── Modal: nova proposta / edição ─────────────────────────────
+/** Dados para abrir uma proposta nova já preenchida (ex.: vindo da ficha do CRM). */
+export type PreenchimentoProposta = {
+  empresaId?: string | null; nome: string; cnpj?: string | null; contato?: string | null; email?: string | null;
+  telefone?: string | null; cidade?: string | null; uf?: string | null; qtd?: number | null;
+};
+
 export default function ModalProposta({
-  editando, empresas, empresaInicialId, nomeUsuario, salvando, onSalvar, onFechar,
+  editando, empresas, empresaInicialId, preenchimento, nomeUsuario, salvando, onSalvar, onFechar,
 }: {
   editando: Proposta | null;
   empresas: Empresa[];
   /** Nova proposta já com o cliente escolhido (vindo do cadastro de Empresas). */
   empresaInicialId?: string;
+  /** Nova proposta já com os dados de um prospect do CRM. */
+  preenchimento?: PreenchimentoProposta;
   /** Quem está logado: padrão de "Emitida por" numa proposta nova. */
   nomeUsuario?: string;
   salvando: boolean;
@@ -64,6 +72,13 @@ export default function ModalProposta({
       contato: editando.clienteContato ?? "", email: editando.clienteEmail ?? "", telefone: editando.clienteTelefone ?? "",
       cidade: editando.clienteCidade ?? "", uf: editando.clienteUf ?? "", qtd: String(editando.quantidadeVeiculos),
     };
+    if (preenchimento) {
+      const pe = preenchimento;
+      return {
+        empresaId: pe.empresaId ?? "", nome: pe.nome, cnpj: fmtCnpj(pe.cnpj), contato: pe.contato ?? "", email: pe.email ?? "",
+        telefone: pe.telefone ?? "", cidade: pe.cidade ?? "", uf: pe.uf ?? "", qtd: String(pe.qtd || 10),
+      };
+    }
     const e = empresaInicialId ? empresas.find((x) => x.id === empresaInicialId) : undefined;
     const r = e?.responsaveis?.[0];
     return {
