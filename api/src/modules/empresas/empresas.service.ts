@@ -17,13 +17,14 @@ export class EmpresasService {
     return new TenantAwareRepository(Empresa, this.db, tenantId);
   }
 
-  async listar(tenantId: string, busca?: string) {
+  async listar(tenantId: string, busca?: string, empresaScope?: string) {
     const qb = this.repo(tenantId)
       .createQueryBuilder('e')
       .loadRelationCountAndMap('e.totalVeiculos', 'e.veiculos')
       .loadRelationCountAndMap('e.totalMotoristas', 'e.motoristas')
       .orderBy('e.nome', 'ASC');
 
+    if (empresaScope) qb.andWhere('e.id = :empresaScope', { empresaScope });
     if (busca) {
       qb.andWhere('(e.nome ILIKE :b OR e.nome_fantasia ILIKE :b OR e.cnpj ILIKE :b)', { b: `%${busca}%` });
     }

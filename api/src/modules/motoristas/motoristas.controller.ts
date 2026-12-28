@@ -1,7 +1,6 @@
 import {
   Controller, Get, Post, Patch, Delete, Body, Param, Query,
-  UseGuards, HttpCode, HttpStatus,
-} from '@nestjs/common';
+  UseGuards, HttpCode, HttpStatus, ForbiddenException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard, RolesGuard } from '../../common/guards/guards';
 import { TenantId, Roles, EmpresaScope } from '../../common/decorators/decorators';
@@ -54,7 +53,9 @@ export class MotoristasController {
   @Patch(':id/empresa')
   @Roles(UsuarioPerfil.ADMIN)
   @ApiOperation({ summary: '[Admin] Vincula (ou desvincula) o motorista a uma empresa' })
-  vincularEmpresa(@TenantId() t: string, @Param('id') id: string, @Body() dto: VincularEmpresaDto) {
+  vincularEmpresa(@TenantId() t: string, @Param('id') id: string, @Body() dto: VincularEmpresaDto, @EmpresaScope() empresaId?: string) {
+    // Mudar o motorista de empresa é da equipe Infobridge (sem empresa vinculada).
+    if (empresaId) throw new ForbiddenException('Só a equipe Infobridge muda o motorista de empresa.');
     return this.motoService.vincularEmpresa(t, id, dto.empresaId ?? null);
   }
 
@@ -77,7 +78,7 @@ export class MotoristasController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @Roles(UsuarioPerfil.ADMIN)
   @ApiOperation({ summary: '[Admin] Desativa motorista (soft delete)' })
-  async desativar(@TenantId() t: string, @Param('id') id: string) {
-    await this.motoService.atualizar(t, id, { ativo: false });
+  async desativar(@TenantId() t: string, @Param('id') id: string, @EmpresaScope() empresaId?: string) {
+    await this.motoService.atualizar(t, id, { ativo: false }, empresaId);
   }
 }

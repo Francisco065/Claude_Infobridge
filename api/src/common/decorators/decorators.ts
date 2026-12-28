@@ -53,17 +53,16 @@ export const UserId = createParamDecorator(
 /**
  * Empresa (cliente) à qual as consultas devem ser restritas.
  *
- * Retorna `undefined` (= sem restrição, vê todas as empresas do tenant) quando:
- *  - o usuário é admin, OU
- *  - o usuário não está vinculado a nenhuma empresa (legado/irrestrito).
+ * Retorna `undefined` (= sem restrição, vê todas as empresas do tenant) só
+ * quando o usuário não está vinculado a nenhuma empresa (equipe Infobridge).
  *
- * Caso contrário, retorna o `empresaId` do usuário — os serviços aplicam
- * `WHERE empresa_id = :empresaId` para isolar os dados do cliente.
- * "Acesso total" libera todas as TELAS, mas não as empresas: quem tem
- * empresa vinculada continua vendo só os dados dela.
+ * Quem tem empresa vinculada vê só os dados dela, QUALQUER que seja o perfil:
+ * admin de cliente também. Antes o admin pulava o filtro, e um admin ligado a
+ * um cliente via todas as empresas e podia criar um admin interno.
+ * "Acesso total" libera todas as TELAS, mas não as empresas.
+ * O empresaId vem do banco a cada chamada (JwtStrategy), não do token.
  */
 export function escopoEmpresa(req: any): string | undefined {
-  if (req?.['perfil'] === 'admin') return undefined;
   return req?.['empresaId'] || undefined;
 }
 
