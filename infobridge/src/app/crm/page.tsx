@@ -14,6 +14,7 @@ import AbaEmpresas from "@/components/crm/AbaEmpresas";
 import AbaAgenda from "@/components/crm/AbaAgenda";
 import AbaWhatsapp from "@/components/crm/AbaWhatsapp";
 import AbaPosVenda from "@/components/crm/AbaPosVenda";
+import AbaCustos from "@/components/crm/AbaCustos";
 
 const ABAS = [
   { id: "painel", label: "Painel", icone: "ti-layout-dashboard" },
@@ -22,6 +23,7 @@ const ABAS = [
   { id: "agenda", label: "Agenda", icone: "ti-calendar-event" },
   { id: "whatsapp", label: "WhatsApp", icone: "ti-brand-whatsapp" },
   { id: "pos-venda", label: "Pós-venda", icone: "ti-heart-handshake" },
+  { id: "custos", label: "Custo WhatsApp", icone: "ti-receipt" },
 ] as const;
 type Aba = typeof ABAS[number]["id"];
 
@@ -91,6 +93,7 @@ export default function CrmPage() {
           {aba === "agenda" && <AbaAgenda token={sessao.token} aoMudar={atualizarPainel} />}
           {aba === "whatsapp" && <AbaWhatsapp token={sessao.token} aoMudar={atualizarPainel} />}
           {aba === "pos-venda" && <AbaPosVenda token={sessao.token} aoMudar={atualizarPainel} />}
+          {aba === "custos" && <AbaCustos token={sessao.token} />}
         </div>
         <Rodape texto="CRM comercial · prospecção um a um, sem envio em massa" />
       </div>

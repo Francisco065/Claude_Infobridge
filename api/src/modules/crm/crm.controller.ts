@@ -11,7 +11,7 @@ import { WhatsappService }          from './whatsapp.service';
 import {
   FiltroContasDto, CriarContaDto, AtualizarContaDto, ContatoDto, AtividadeDto, AtualizarAtividadeDto,
   WhatsappManualDto, ImportarDto, EnviarWhatsappDto, AtualizarMensagemDto, VincularConversaDto,
-  ConfigWhatsappDto, ConectarWhatsappDto, EnvioWhatsappDto,
+  ConfigWhatsappDto, ConectarWhatsappDto, EnvioWhatsappDto, CustosConfigDto,
 } from './crm.dto';
 import { IsUUID } from 'class-validator';
 
@@ -136,6 +136,14 @@ export class CrmController {
   @Post('whatsapp/desconectar')
   @ApiOperation({ summary: '[Admin interno] Desliga o número do CRM (o app do celular continua igual)' })
   desconectar(@TenantId() t: string) { return this.wa.desconectar(t); }
+
+  @Get('whatsapp/custos')
+  @ApiOperation({ summary: '[Admin interno] Custo estimado da API do WhatsApp no mês (AAAA-MM)' })
+  custos(@TenantId() t: string, @Query('mes') mes?: string) { return this.wa.custos(t, mes); }
+
+  @Put('whatsapp/custos/config')
+  @ApiOperation({ summary: '[Admin interno] Preços por categoria (R$), franquia de serviço, limite mensal e ação no limite' })
+  custosConfig(@TenantId() t: string, @Body() dto: CustosConfigDto) { return this.wa.salvarCustosConfig(t, dto as any); }
 
   @Get('whatsapp/conversas')
   conversas(@TenantId() t: string) { return this.wa.conversas(t); }

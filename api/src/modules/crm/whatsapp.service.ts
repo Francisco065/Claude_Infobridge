@@ -388,7 +388,102 @@ export class WhatsappService {
 
   private async atualizarStatus(tenantId: string, st: any) {
     if (!st?.id || !st?.status) return;
-    await this.db.getRepository(CrmMensagemWhatsapp).update({ tenantId, waMessageId: st.id }, { status: String(st.status).slice(0, 20) });
+    const dados: Partial<CrmMensagemWhatsapp> = { status: String(st.status).slice(0, 20) };
+    // A Meta diz no aviso de entrega se a mensagem é cobrada e em qual categoria.
+    const p = st?.pricing;
+    if (p) {
+      if (typeof p.billable === 'boolean') dados.cobravel = p.billable;
+      if (p.category) dados.categoriaPreco = String(p.category).slice(0, 30).toLowerCase();
+      if (p.type) dados.tipoPreco = String(p.type).slice(0, 40).toLowerCase();
+    }
+    await this.db.getRepository(CrmMensagemWhatsapp).update({ tenantId, waMessageId: st.id }, dados);
+  }
+
+  // ── Custos ────────────────────────────────────────────────
+
+  /** Primeiro e último instante de um mês (AAAA-MM) no horário de Brasília. */
+  private limitesDoMes(mes: string) {
+    const [a, m] = mes.split('-').map(Number);
+    const ini = new Date(Date.UTC(a, m - 1, 1, 3));
+    const fim = new Date(Date.UTC(a, m, 1, 3));
+    return { ini, fim };
+  }
+
+  /**
+   * Custo do mês, mensagem a mensagem. Usa o que a Meta informou no aviso de
+   * entrega (cobrada ou não, e a categoria); sem essa informação, estima:
+   * resposta livre é "serviço" e as primeiras da franquia do mês são grátis.
+   * Mensagem que falhou não conta (a Meta só cobra o que foi entregue).
+   * Valores em R$ pelos preços que o Francisco cadastrou da tabela da Meta.
+   */
+  async custos(tenantId: string, mes?: string) {
+    const hoje = hojeBrasil();
+    const ref = mes && /^\d{4}-\d{2}$/.test(mes) ? mes : hoje.slice(0, 7);
+    const c = await this.config(tenantId);
+    const precos = c.precos ?? {};
+    const franquia = c.franquiaServico ?? 1000;
+    const { ini, fim } = this.limitesDoMes(ref);
+    const msgs = await this.db.getRepository(CrmMensagemWhatsapp).createQueryBuilder('m')
+      .select(['m.id', 'm.enviadaEm', 'm.status', 'm.cobravel', 'm.categoriaPreco', 'm.tipoPreco'])
+      .where('m.tenant_id = :t AND m.direcao = :d AND m.origem = :o AND m.enviada_em >= :ini AND m.enviada_em < :fim', { t: tenantId, d: 'saida', o: 'crm', ini, fim })
+      .orderBy('m.enviada_em', 'ASC').getMany();
+
+    const CATS = ['service', 'utility', 'marketing', 'authentication'];
+    const porCat: Record<string, { enviadas: number; falhas: number; gratis: number; cobradas: number; estimadas: number }> = {};
+    for (const k of CATS) porCat[k] = { enviadas: 0, falhas: 0, gratis: 0, cobradas: 0, estimadas: 0 };
+    const porDia = new Map<string, { enviadas: number; cobradas: number; custo: number }>();
+    let servicoUsado = 0;
+
+    for (const m of msgs) {
+      const cat = CATS.includes(m.categoriaPreco ?? '') ? m.categoriaPreco! : 'service';
+      const linha = porCat[cat];
+      linha.enviadas++;
+      const dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(m.enviadaEm));
+      const d = porDia.get(dia) ?? { enviadas: 0, cobradas: 0, custo: 0 };
+      d.enviadas++;
+      if (m.status === 'failed') { linha.falhas++; porDia.set(dia, d); continue; }
+      let cobrada: boolean;
+      if (m.cobravel === false) cobrada = false;
+      else if (m.cobravel === true) cobrada = true;
+      else { cobrada = cat === 'service' ? servicoUsado >= franquia : true; linha.estimadas++; }
+      if (cat === 'service') servicoUsado++;
+      if (cobrada) { linha.cobradas++; d.cobradas++; d.custo += Number(precos[cat] ?? 0); } else linha.gratis++;
+      porDia.set(dia, d);
+    }
+
+    const categorias = CATS.map((k) => ({
+      categoria: k, ...porCat[k], preco: precos[k] ?? null,
+      custo: Math.round(porCat[k].cobradas * Number(precos[k] ?? 0) * 100) / 100,
+    }));
+    const total = Math.round(categorias.reduce((s, x) => s + x.custo, 0) * 100) / 100;
+    const limite = c.limiteMensal ?? null;
+    return {
+      mes: ref, franquiaServico: franquia, servicoUsado, servicoRestante: Math.max(franquia - servicoUsado, 0),
+      categorias, porDia: Array.from(porDia.entries()).map(([dia, v]) => ({ dia, ...v, custo: Math.round(v.custo * 100) / 100 })),
+      total, limiteMensal: limite, acaoLimite: c.acaoLimite ?? 'avisar',
+      percentualLimite: limite ? Math.round((total / limite) * 1000) / 10 : null,
+      pausadoPorLimite: !!(limite && c.acaoLimite === 'pausar' && total >= limite),
+      precosFaltando: CATS.filter((k) => porCat[k].cobradas > 0 && !(Number(precos[k]) > 0)),
+      configurado: CATS.some((k) => Number(precos[k]) > 0),
+    };
+  }
+
+  async salvarCustosConfig(tenantId: string, dados: { precos?: Record<string, number | null>; franquiaServico?: number; limiteMensal?: number | null; acaoLimite?: 'avisar' | 'pausar' }) {
+    const c = await this.config(tenantId);
+    const mudar: Partial<CrmWhatsappConfig> = {};
+    if (dados.precos) {
+      const p: Record<string, number> = {};
+      for (const k of ['service', 'utility', 'marketing', 'authentication']) {
+        const v = dados.precos[k];
+        if (v != null && Number.isFinite(Number(v)) && Number(v) >= 0) p[k] = Math.round(Number(v) * 10000) / 10000;
+      }
+      mudar.precos = p;
+    }
+    if (dados.franquiaServico !== undefined) mudar.franquiaServico = dados.franquiaServico;
+    if (dados.limiteMensal !== undefined) mudar.limiteMensal = dados.limiteMensal;
+    if (dados.acaoLimite) mudar.acaoLimite = dados.acaoLimite;
+    if (Object.keys(mudar).length) await this.repoConfig().update({ id: c.id }, mudar);
+    return this.custos(tenantId);
   }
 
   /**
@@ -468,6 +563,10 @@ export class WhatsappService {
     const c = { ...(await this.credenciaisEnvio(tenantId)), versao: this.cfg.versao };
     if (!c.envioAtivo) throw new ServiceUnavailableException('O envio pelo CRM está desligado. Responda pelo app do celular por enquanto.');
     if (!c.token || (c.provedor === 'meta' && !c.phoneNumberId)) throw new ServiceUnavailableException('O número ainda não está conectado ao CRM.');
+    const custo = await this.custos(tenantId);
+    if (custo.pausadoPorLimite) {
+      throw new BadRequestException(`O gasto estimado do mês chegou ao limite (R$ ${custo.total.toFixed(2).replace('.', ',')}). O envio pelo CRM está pausado; aumente o limite na tela de custo ou responda pelo app.`);
+    }
 
     const repo = this.db.getRepository(CrmMensagemWhatsapp);
     const ultimaEntrada = await repo.findOne({ where: { tenantId, telefone, direcao: 'entrada' }, order: { enviadaEm: 'DESC' } });

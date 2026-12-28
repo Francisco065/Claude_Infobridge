@@ -89,6 +89,7 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
       { chave: "crm", href: "/crm?aba=agenda", icone: "ti-calendar-event", label: "Agenda de follow-ups", ver: interno },
       { chave: "crm", href: "/crm?aba=whatsapp", icone: "ti-brand-whatsapp", label: "Caixa de WhatsApp", ver: interno },
       { chave: "crm", href: "/crm?aba=pos-venda", icone: "ti-heart-handshake", label: "Pós-venda", ver: interno },
+      { chave: "crm", href: "/crm?aba=custos", icone: "ti-receipt", label: "Custo do WhatsApp", ver: interno },
       { chave: "empresas", href: "/empresas", icone: "ti-building-warehouse", label: "Empresas", ver: interno && ehAdminTotal(), secao: "Clientes e contratos" },
       { chave: "propostas", href: "/propostas", icone: "ti-file-invoice", label: "Propostas", ver: interno },
       { chave: "margem", href: "/margem", icone: "ti-building-store", label: "Margem por cliente", ver: interno },

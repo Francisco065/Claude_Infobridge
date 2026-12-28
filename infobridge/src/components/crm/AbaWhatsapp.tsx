@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, apiPost, apiPatch } from "@/lib/api";
 import {
-  type Conversa, type MensagemWa, type StatusWhatsapp, type ContaResumo, type ClasseWhatsapp,
+  type Conversa, type MensagemWa, type StatusWhatsapp, type CustosWhatsapp, type ContaResumo, type ClasseWhatsapp,
   CLASSES, RESPOSTAS_SUGERIDAS, dataHoraBR, fmtTelefone, linkWaMe, quandoRelativo,
 } from "@/lib/crm";
 import { painel, inputBase, botaoPrimario, botaoSecundario, botaoWhats, Aviso, Vazio, SeloClasse, SeloEtapa, SelosAlerta, MONO, VINHO } from "./ui";
@@ -26,6 +26,7 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
   const [configurar, setConfigurar] = useState(false);
   const fim = useRef<HTMLDivElement>(null);
   const [agora, setAgora] = useState(() => Date.now());
+  const [custo, setCusto] = useState<CustosWhatsapp | null>(null);
 
   const carregar = useCallback(async () => {
     try {
@@ -34,6 +35,7 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
         apiFetch<Conversa[]>("/crm/whatsapp/conversas", token),
       ]);
       setStatus(s); setConversas(c); setAgora(Date.now());
+      if (s.envio === "ligado") apiFetch<CustosWhatsapp>("/crm/whatsapp/custos", token).then(setCusto).catch(() => setCusto(null));
     } catch (e) { setErro((e as Error).message); }
   }, [token]);
   useEffect(() => { carregar(); const t = setInterval(carregar, 30000); return () => clearInterval(t); }, [carregar]);
@@ -109,6 +111,8 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
       {status && status.recebimento === "ligado" && status.envio === "desligado" && (
         <Aviso tipo="info">Recebendo mensagens. A resposta pelo CRM está desligada: use o botão &quot;Abrir no WhatsApp&quot; ou responda pelo app do celular.</Aviso>
       )}
+      {custo?.pausadoPorLimite && <Aviso tipo="erro">O gasto estimado do mês chegou ao limite e a resposta pelo CRM está pausada. Veja em Custo WhatsApp; pelo app do celular continua normal.</Aviso>}
+      {custo && !custo.pausadoPorLimite && (custo.percentualLimite ?? 0) >= 80 && <Aviso tipo="info">{`O gasto estimado do WhatsApp está em ${(custo.percentualLimite ?? 0).toLocaleString("pt-BR")}% do limite do mês.`}</Aviso>}
       {erro && <Aviso tipo="erro" onFechar={() => setErro("")}>{erro}</Aviso>}
       {aviso && <Aviso tipo="ok" onFechar={() => setAviso("")}>{aviso}</Aviso>}
 

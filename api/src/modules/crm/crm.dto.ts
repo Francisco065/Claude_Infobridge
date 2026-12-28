@@ -178,3 +178,17 @@ export class ConectarWhatsappDto {
 export class EnvioWhatsappDto {
   @ApiProperty() @IsBoolean() ativo: boolean;
 }
+
+export class PrecosWhatsappDto {
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) @Max(100) service?: number | null;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) @Max(100) utility?: number | null;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) @Max(100) marketing?: number | null;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 4 }) @Min(0) @Max(100) authentication?: number | null;
+}
+
+export class CustosConfigDto {
+  @ApiPropertyOptional() @IsOptional() @ValidateNested() @Type(() => PrecosWhatsappDto) precos?: PrecosWhatsappDto;
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) @Max(1000000) franquiaServico?: number;
+  @ApiPropertyOptional() @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(10000000) limiteMensal?: number | null;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['avisar', 'pausar']) acaoLimite?: 'avisar' | 'pausar';
+}

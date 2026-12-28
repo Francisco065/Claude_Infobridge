@@ -322,3 +322,32 @@ export function melhorAba(abas: { nome: string; linhas: (string | null)[][] }[])
   const comCab = abas.filter((a) => a.linhas.some((l) => l.some((c) => c && /^(empresa|nome)$/i.test(c.trim()))));
   return comCab.sort((a, b) => b.linhas.length - a.linhas.length)[0] ?? null;
 }
+
+// ── Custo da API do WhatsApp ─────────────────────────────────
+
+export type CategoriaPreco = "service" | "utility" | "marketing" | "authentication";
+export const CATEGORIAS_PRECO: { id: CategoriaPreco; label: string; ajuda: string }[] = [
+  { id: "service", label: "Serviço (respostas)", ajuda: "Resposta livre dentro das 24h da última mensagem do cliente, sua ou de um bot. As primeiras do mês saem grátis (franquia)." },
+  { id: "utility", label: "Utilidade (modelo)", ajuda: "Modelo aprovado com aviso sobre algo que o cliente já contratou (pedido, cobrança, piloto)." },
+  { id: "marketing", label: "Marketing (modelo)", ajuda: "Modelo aprovado de oferta, convite ou novidade. É a categoria mais cara." },
+  { id: "authentication", label: "Autenticação (modelo)", ajuda: "Código de acesso de uso único." },
+];
+
+export interface CustosWhatsapp {
+  mes: string;
+  franquiaServico: number;
+  servicoUsado: number;
+  servicoRestante: number;
+  categorias: { categoria: CategoriaPreco; enviadas: number; falhas: number; gratis: number; cobradas: number; estimadas: number; preco: number | null; custo: number }[];
+  porDia: { dia: string; enviadas: number; cobradas: number; custo: number }[];
+  total: number;
+  limiteMensal: number | null;
+  acaoLimite: "avisar" | "pausar";
+  percentualLimite: number | null;
+  pausadoPorLimite: boolean;
+  precosFaltando: CategoriaPreco[];
+  configurado: boolean;
+}
+
+export const reais = (v?: number | null) =>
+  (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });

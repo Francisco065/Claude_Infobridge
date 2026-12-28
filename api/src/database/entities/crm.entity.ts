@@ -334,6 +334,18 @@ export class CrmMensagemWhatsapp {
   @Column({ length: 20, nullable: true })
   status: string | null;
 
+  /** Cobrança informada pela Meta no aviso de status (pricing.billable). */
+  @Column({ type: 'boolean', nullable: true })
+  cobravel: boolean | null;
+
+  /** Categoria de preço da Meta: service, utility, marketing, authentication. */
+  @Column({ name: 'categoria_preco', type: 'varchar', length: 30, nullable: true })
+  categoriaPreco: string | null;
+
+  /** Tipo de cobrança da Meta: regular, free_customer_service, free_entry_point... */
+  @Column({ name: 'tipo_preco', type: 'varchar', length: 40, nullable: true })
+  tipoPreco: string | null;
+
   @Column({ type: 'varchar', length: 20, nullable: true })
   classificacao: ClasseWhatsapp | null;
 
@@ -396,6 +408,22 @@ export class CrmWhatsappConfig {
   /** Responder pelo CRM. Só o Francisco liga, na tela do WhatsApp. */
   @Column({ name: 'envio_ativo', default: false })
   envioAtivo: boolean;
+
+  /** Preço por mensagem em R$, por categoria (copiado da tabela da Meta pelo Francisco). */
+  @Column({ type: 'jsonb', default: () => "'{}'::jsonb" })
+  precos: Record<string, number>;
+
+  /** Respostas de serviço grátis por número por mês (Meta: 1.000 desde 1/10/2026). */
+  @Column({ name: 'franquia_servico', type: 'int', default: 1000 })
+  franquiaServico: number;
+
+  /** Teto de gasto estimado no mês, em R$. Vazio = sem teto. */
+  @Column({ name: 'limite_mensal', type: 'numeric', precision: 12, scale: 2, nullable: true, transformer: numeroDecimal })
+  limiteMensal: number | null;
+
+  /** O que fazer ao chegar no teto: só avisar, ou pausar o envio pelo CRM. */
+  @Column({ name: 'acao_limite', type: 'varchar', length: 10, default: 'avisar' })
+  acaoLimite: 'avisar' | 'pausar';
 
   /** Resultado dos pedidos de sincronização (contatos e histórico). */
   @Column({ type: 'text', nullable: true })
