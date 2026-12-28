@@ -30,7 +30,7 @@ export default function RetornoInstagram() {
     if (!codigo) { falhar("O Instagram não devolveu o código de autorização. Tente conectar de novo pela tela do CRM."); return; }
     if (!esperado || estado !== esperado) { falhar("A volta do Instagram não confere com o pedido feito nesta tela. Por segurança, conecte de novo pelo CRM."); return; }
     apiPost<{ instagram?: { usuario: string | null } }>("/crm/instagram/conectar", sessao.token, { codigo, redirectUri: `${window.location.origin}/crm/instagram` })
-      .then((c) => { setFase("ok"); setMsg(`Instagram @${c.instagram?.usuario ?? ""} conectado. As novas mensagens da direct passam a aparecer na caixa do CRM.`); })
+      .then((c) => { setFase("ok"); setMsg(`Instagram @${c.instagram?.usuario ?? ""} conectado. As novas mensagens da direct passam a aparecer no SAC.`); })
       .catch((e) => falhar((e as Error).message));
   }, [sessao.token, sessao.interno]);
 
@@ -48,7 +48,7 @@ export default function RetornoInstagram() {
         {fase === "conectando" && <p style={{ fontSize: 13, color: "var(--c10)", margin: 0 }}>Conectando a conta…</p>}
         {fase === "ok" && <Aviso tipo="ok">{msg}</Aviso>}
         {fase === "erro" && <Aviso tipo="erro">{msg}</Aviso>}
-        {fase !== "conectando" && <div><a href="/crm?aba=whatsapp" style={{ ...botaoPrimario, textDecoration: "none", display: "inline-flex" }}>Voltar para a caixa do CRM</a></div>}
+        {fase !== "conectando" && <div><a href="/crm?aba=whatsapp" style={{ ...botaoPrimario, textDecoration: "none", display: "inline-flex" }}>Voltar para o SAC</a></div>}
       </div>
     </div>
   );

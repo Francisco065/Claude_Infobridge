@@ -28,8 +28,8 @@ const itemDrop = (atual: boolean): React.CSSProperties => ({
 /**
  * Menu de navegação padrão, igual em todas as telas, em grupos:
  * Mapa ao vivo · Análises (Info Análise, Carbono) · Performance (Performance, Ranking, App do motorista)
- * · Cadastros (Motoristas, Veículos, Usuários) · Comercial (só admin interno: CRM — painel, funil, agenda,
- * WhatsApp e pós-venda —, Empresas, Propostas, Margem, Simulador, Custos e equipamentos).
+ * · Cadastros (Motoristas, Veículos, Usuários) · Comercial (só admin interno: CRM, com as demais telas nas abas,
+ * SAC, Empresas, Propostas, Margem, Simulador, Custos e equipamentos).
  *
  * Cada item mantém a MESMA regra de acesso de antes (o menu só esconde; quem barra de verdade é a API e
  * cada tela). Um grupo sem item visível some; com um item só, vira link direto. Os endereços não mudaram.
@@ -82,14 +82,10 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
     ] },
     // Dados internos da Infobridge: só admin sem empresa vinculada.
     { id: "comercial", label: "Comercial", icone: "ti-briefcase", itens: [
-      // CRM: prospecção, funil de vendas, follow-ups, WhatsApp e pós-venda.
-      { chave: "crm", href: "/crm", icone: "ti-layout-dashboard", label: "Painel do CRM", ver: interno, secao: "CRM" },
-      { chave: "crm", href: "/crm?aba=funil", icone: "ti-layout-kanban", label: "Funil de vendas", ver: interno },
-      { chave: "crm", href: "/crm?aba=empresas", icone: "ti-list-search", label: "Prospecção (lista)", ver: interno },
-      { chave: "crm", href: "/crm?aba=agenda", icone: "ti-calendar-event", label: "Agenda de follow-ups", ver: interno },
-      { chave: "crm", href: "/crm?aba=whatsapp", icone: "ti-messages", label: "Caixa de mensagens", ver: interno },
-      { chave: "crm", href: "/crm?aba=pos-venda", icone: "ti-heart-handshake", label: "Pós-venda", ver: interno },
-      { chave: "crm", href: "/crm?aba=custos", icone: "ti-receipt", label: "Custo do WhatsApp", ver: interno },
+      // CRM: um item só, que abre o painel; funil, prospecção, agenda, pós-venda e custos ficam nas abas da tela.
+      { chave: "crm", href: "/crm", icone: "ti-layout-dashboard", label: "CRM", ver: interno, secao: "Vendas e atendimento" },
+      // SAC: caixa de mensagens (WhatsApp e direct do Instagram), aba do CRM com item próprio no menu.
+      { chave: "crm", href: "/crm?aba=whatsapp", icone: "ti-headset", label: "SAC", ver: interno },
       { chave: "empresas", href: "/empresas", icone: "ti-building-warehouse", label: "Empresas", ver: interno && ehAdminTotal(), secao: "Clientes e contratos" },
       { chave: "propostas", href: "/propostas", icone: "ti-file-invoice", label: "Propostas", ver: interno },
       { chave: "margem", href: "/margem", icone: "ti-building-store", label: "Margem por cliente", ver: interno },

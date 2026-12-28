@@ -58,7 +58,7 @@ export default function AbaPainel({ dados, irPara }: { dados: Painel | null; irP
           </div>
           <button onClick={() => irPara("whatsapp")} style={{ ...botaoSecundario, marginTop: 12, width: "100%", justifyContent: "center" }}>
             <i className="ti ti-brand-whatsapp" aria-hidden style={{ fontSize: 16, color: "#1FA855" }} />
-            {dados.whatsappNaoLidas > 0 ? `${dados.whatsappNaoLidas} mensagens não lidas na caixa` : "Caixa de mensagens em dia"}
+            {dados.whatsappNaoLidas > 0 ? `${dados.whatsappNaoLidas} mensagens não lidas no SAC` : "SAC em dia"}
           </button>
         </div>
 

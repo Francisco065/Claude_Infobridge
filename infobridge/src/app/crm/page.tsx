@@ -21,7 +21,7 @@ const ABAS = [
   { id: "funil", label: "Funil", icone: "ti-layout-kanban" },
   { id: "empresas", label: "Prospecção", icone: "ti-list-search" },
   { id: "agenda", label: "Agenda", icone: "ti-calendar-event" },
-  { id: "whatsapp", label: "Mensagens", icone: "ti-messages" },
+  { id: "whatsapp", label: "SAC", icone: "ti-headset" },
   { id: "pos-venda", label: "Pós-venda", icone: "ti-heart-handshake" },
   { id: "custos", label: "Custo WhatsApp", icone: "ti-receipt" },
 ] as const;
@@ -68,7 +68,7 @@ export default function CrmPage() {
     <div style={{ minHeight: "100vh", background: "var(--c33)", fontFamily: SANS }}>
       <style>{`.ti{font-family:'tabler-icons'!important;font-style:normal}`}</style>
       <div style={{ width: "100%", background: "var(--c12)" }}>
-        <Cabecalho titulo="CRM comercial" nomeUsuario={sessao.nome} token={sessao.token} onSair={sessao.sair} atual="crm" />
+        <Cabecalho titulo={aba === "whatsapp" ? "SAC" : "CRM comercial"} nomeUsuario={sessao.nome} token={sessao.token} onSair={sessao.sair} atual="crm" />
         <div role="tablist" aria-label="Seções do CRM" style={{ display: "flex", gap: 4, padding: "8px 20px 0", borderBottom: "1px solid var(--c35)", overflowX: "auto" }}>
           {ABAS.map((a) => {
             const ativa = a.id === aba;
