@@ -103,14 +103,18 @@ async function bootstrap() {
     });
   }
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Infobridge API')
-    .setDescription('API de telemetria e gamificação de condutores')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('docs', app, document);
+  // Sem DOCS_API_KEY a documentação não é publicada (antes ficava aberta a
+  // qualquer pessoa, com o mapa de todas as rotas da API).
+  if (docsKey) {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('Infobridge API')
+      .setDescription('API de telemetria e gamificação de condutores')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('docs', app, document);
+  }
 
   await aplicarFuncoesSql(app);
   await seed(app);

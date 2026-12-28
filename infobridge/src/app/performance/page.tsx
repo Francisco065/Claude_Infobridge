@@ -13,6 +13,10 @@ import LogoInfobridge from "@/components/LogoInfobridge";
 import MenuNavegacao from "@/components/MenuNavegacao";
 import { criarCamada, chaveFaltando } from "@/lib/mapa";
 
+// Leaflet põe o texto do tooltip/popup como HTML: escapa o que vem do banco.
+const escaparHtml = (t: string) =>
+  t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+
 // ── Paleta / tipografia (idêntica ao handoff) ─────────────────
 const VINHO = "var(--c2)", AZUL = "var(--c92)", VERDE = "var(--c3)", AMBAR = "var(--c61)";
 const VERMELHO = "var(--c62)", CINZA = "var(--c94)";
@@ -413,7 +417,7 @@ export default function PerformancePage() {
       const rota = rotas[placa]; if (!rota?.pontos?.length) continue;
       const cor = corDe(placa);
       const linha = L.polyline(rota.pontos, { color: cor, weight: viewMode === "veiculo" ? 4 : 3, opacity: viewMode === "veiculo" ? 0.9 : 0.7 }).addTo(layer);
-      linha.bindTooltip(placa, { sticky: true, direction: "top" });
+      linha.bindTooltip(escaparHtml(placa), { sticky: true, direction: "top" });
       if (viewMode === "frota") linha.on("click", () => { setSelectedPlate(placa); setViewMode("veiculo"); });
       rota.pontos.forEach((p) => bounds.push(p));
       const eventos = viewMode === "veiculo"
@@ -423,7 +427,7 @@ export default function PerformancePage() {
         const p = rota.pontos[ev.idx]; if (!p) continue;
         const cfg = EVENTO_ICONE[ev.type];
         const icon = L.divIcon({ className: "perf-mk", html: `<div style="width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid ${cfg.cor};display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(20,16,16,.3)"><i class="ti ${cfg.icon}" style="font-size:14px;color:${cfg.cor}"></i></div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
-        L.marker(p, { icon }).addTo(layer).bindPopup(`<b>${ev.label}</b>${ev.time ? `<br>${ev.time}` : ""}`);
+        L.marker(p, { icon }).addTo(layer).bindPopup(`<b>${escaparHtml(String(ev.label))}</b>${ev.time ? `<br>${escaparHtml(String(ev.time))}` : ""}`);
       }
     }
     if (bounds.length) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });

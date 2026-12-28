@@ -1,5 +1,6 @@
 import {
   Injectable, UnauthorizedException, BadRequestException, ForbiddenException, Logger,
+  HttpException, HttpStatus,
 } from '@nestjs/common';
 
 import { InjectDataSource }  from '@nestjs/typeorm';
@@ -25,10 +26,18 @@ import {
 
 const BCRYPT_ROUNDS = 12;
 
+// Limite de tentativas no login do painel: 5 senhas erradas seguidas para o
+// mesmo e-mail bloqueiam novas tentativas por 15 minutos. Fica na memória do
+// serviço (uma réplica só); um deploy zera a contagem, o que é aceitável.
+const MAX_FALHAS_LOGIN = 5;
+const BLOQUEIO_LOGIN_MS = 15 * 60_000;
+const JANELA_FALHAS_MS = 15 * 60_000;
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private redisClient: ReturnType<typeof createClient> | null = null;
+  private readonly falhasLogin = new Map<string, { falhas: number; primeira: number; bloqueadoAte: number }>();
 
   constructor(
     @InjectDataSource() private readonly db: DataSource,
@@ -47,14 +56,24 @@ export class AuthService {
 
   // ── Login ─────────────────────────────────────────────────
   async login(dto: LoginDto) {
+    const email = dto.email.toLowerCase().trim();
+    this._barrarSeBloqueado(email);
+
     const usuario = await this.db.getRepository(Usuario).findOne({
-      where:     { email: dto.email.toLowerCase().trim() },
+      where:     { email },
       relations: ['tenant'],
     });
-    if (!usuario) throw new CredenciaisInvalidasException();
+    if (!usuario) {
+      this._registrarFalha(email);
+      throw new CredenciaisInvalidasException();
+    }
 
     const ok = await bcrypt.compare(dto.senha, usuario.senhaHash);
-    if (!ok) throw new CredenciaisInvalidasException();
+    if (!ok) {
+      this._registrarFalha(email);
+      throw new CredenciaisInvalidasException();
+    }
+    this.falhasLogin.delete(email);
 
     // Conta inativada: mensagem específica (só após confirmar a senha, para não
     // revelar a existência do e-mail a quem não conhece a credencial).
@@ -78,11 +97,44 @@ export class AuthService {
     };
   }
 
+  // ── Limite de tentativas ──────────────────────────────────
+  private _barrarSeBloqueado(email: string) {
+    const f = this.falhasLogin.get(email);
+    if (!f || f.bloqueadoAte <= Date.now()) return;
+    const min = Math.max(1, Math.ceil((f.bloqueadoAte - Date.now()) / 60_000));
+    throw new HttpException(
+      `Muitas tentativas com este e-mail. Tente de novo em ${min} min.`,
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
+  }
+
+  private _registrarFalha(email: string) {
+    const agora = Date.now();
+    let f = this.falhasLogin.get(email);
+    if (!f || agora - f.primeira > JANELA_FALHAS_MS || (f.bloqueadoAte && f.bloqueadoAte <= agora)) {
+      f = { falhas: 0, primeira: agora, bloqueadoAte: 0 };
+    }
+    f.falhas += 1;
+    if (f.falhas >= MAX_FALHAS_LOGIN) {
+      f.bloqueadoAte = agora + BLOQUEIO_LOGIN_MS;
+      this.logger.warn(`Login bloqueado por 15 min após ${f.falhas} senhas erradas: ${email}`);
+    }
+    this.falhasLogin.set(email, f);
+    // Evita crescer sem limite com e-mails aleatórios.
+    if (this.falhasLogin.size > 5000) {
+      for (const [k, v] of this.falhasLogin) {
+        if (v.bloqueadoAte <= agora && agora - v.primeira > JANELA_FALHAS_MS) this.falhasLogin.delete(k);
+      }
+    }
+  }
+
   // ── Refresh ───────────────────────────────────────────────
   async refresh(dto: RefreshTokenDto) {
     let payload: any;
     try { payload = await this.jwt.verifyAsync(dto.refreshToken); }
     catch { throw new TokenInvalidoException(); }
+    // Token de acesso não serve para renovar a sessão.
+    if (payload?.typ === 'access') throw new TokenInvalidoException();
 
     const r = await this.redis();
     if (await r.get(`refresh:blacklist:${dto.refreshToken}`)) throw new TokenInvalidoException();
@@ -174,9 +226,10 @@ export class AuthService {
       empresaId: usuario.empresaId ?? null,
       precisaTrocarSenha: usuario.precisaTrocarSenha,
     };
+    // typ separa os dois: o JwtStrategy recusa o de renovação como login.
     const [accessToken, refreshToken] = await Promise.all([
-      this.jwt.signAsync(payload, { expiresIn: this.config.get('JWT_EXPIRATION', '8h') }),
-      this.jwt.signAsync(payload, { expiresIn: this.config.get('JWT_REFRESH_EXPIRATION', '7d') }),
+      this.jwt.signAsync({ ...payload, typ: 'access' }, { expiresIn: this.config.get('JWT_EXPIRATION', '8h') }),
+      this.jwt.signAsync({ ...payload, typ: 'refresh' }, { expiresIn: this.config.get('JWT_REFRESH_EXPIRATION', '7d') }),
     ]);
     return { accessToken, refreshToken };
   }
