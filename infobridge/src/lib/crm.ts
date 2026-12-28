@@ -54,8 +54,10 @@ export type Atividade = {
   previstaPara: string | null; concluidaEm: string | null; autor: string | null; automatica: boolean; criadoEm: string;
 };
 
+export type CanalConversa = "whatsapp" | "instagram";
+
 export type MensagemWa = {
-  id: string; telefone: string; nomePerfil: string | null; direcao: "entrada" | "saida"; origem: "cliente" | "app" | "crm";
+  id: string; telefone: string; canal?: CanalConversa; nomePerfil: string | null; direcao: "entrada" | "saida"; origem: "cliente" | "app" | "crm";
   texto: string | null; tipoMidia: string; status: string | null; classificacao: ClasseWhatsapp | null; lida: boolean;
   enviadaEm: string; contaId: string | null;
 };
@@ -90,7 +92,7 @@ export type ItemAgenda = {
 };
 
 export type Conversa = {
-  telefone: string; ultimoTexto: string | null; ultimaDirecao: "entrada" | "saida"; ultimaEm: string;
+  canal: CanalConversa; telefone: string; ultimoTexto: string | null; ultimaDirecao: "entrada" | "saida"; ultimaEm: string;
   ultimaClassificacao: ClasseWhatsapp | null; contaId: string | null; contaNome: string | null; etapa: EtapaCrm | null;
   naoAbordar: boolean | null; nomePerfil: string | null; naoLidas: number; ultimaEntradaEm: string | null;
 };
@@ -98,7 +100,14 @@ export type Conversa = {
 export type StatusWhatsapp = {
   recebimento: "ligado" | "desligado"; envio: "ligado" | "desligado"; provedor: string;
   tenantConfere: boolean | null; seuTenantId: string; faltando: string[]; caminhoWebhook: string; numero?: string | null;
+  instagram?: { recebimento: "ligado" | "desligado"; envio: "ligado" | "desligado"; usuario: string | null; tokenExpiraEm: string | null };
 };
+
+/** Link para abrir a conversa fora do CRM: wa.me no WhatsApp, ig.me no Instagram (precisa do @). */
+export function linkConversa(canal: CanalConversa, telefone: string, nomePerfil: string | null, texto?: string): string | null {
+  if (canal === "instagram") return nomePerfil?.startsWith("@") ? `https://ig.me/m/${encodeURIComponent(nomePerfil.slice(1))}` : null;
+  return linkWaMe(telefone, texto);
+}
 
 // ── Etapas e rótulos ─────────────────────────────────────────
 
@@ -347,6 +356,7 @@ export interface CustosWhatsapp {
   pausadoPorLimite: boolean;
   precosFaltando: CategoriaPreco[];
   configurado: boolean;
+  instagram?: { enviadas: number; custo: number };
 }
 
 export const reais = (v?: number | null) =>

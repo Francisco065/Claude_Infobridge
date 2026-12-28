@@ -21,7 +21,7 @@ const ABAS = [
   { id: "funil", label: "Funil", icone: "ti-layout-kanban" },
   { id: "empresas", label: "Prospecção", icone: "ti-list-search" },
   { id: "agenda", label: "Agenda", icone: "ti-calendar-event" },
-  { id: "whatsapp", label: "WhatsApp", icone: "ti-brand-whatsapp" },
+  { id: "whatsapp", label: "Mensagens", icone: "ti-messages" },
   { id: "pos-venda", label: "Pós-venda", icone: "ti-heart-handshake" },
   { id: "custos", label: "Custo WhatsApp", icone: "ti-receipt" },
 ] as const;

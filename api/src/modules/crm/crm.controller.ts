@@ -8,10 +8,12 @@ import { TenantId, UserId, Roles }  from '../../common/decorators/decorators';
 import { UsuarioPerfil }            from '../../database/entities/enums';
 import { CrmService }               from './crm.service';
 import { WhatsappService }          from './whatsapp.service';
+import { InstagramService }         from './instagram.service';
 import {
   FiltroContasDto, CriarContaDto, AtualizarContaDto, ContatoDto, AtividadeDto, AtualizarAtividadeDto,
   WhatsappManualDto, ImportarDto, EnviarWhatsappDto, AtualizarMensagemDto, VincularConversaDto,
   ConfigWhatsappDto, ConectarWhatsappDto, EnvioWhatsappDto, CustosConfigDto,
+  ConfigInstagramDto, AutorizarInstagramDto, ConectarInstagramDto, Canal,
 } from './crm.dto';
 import { IsUUID } from 'class-validator';
 
@@ -27,7 +29,7 @@ class LigarPropostaDto { @IsUUID() propostaId: string; }
 @Roles(UsuarioPerfil.ADMIN)
 @Controller('crm')
 export class CrmController {
-  constructor(private readonly crm: CrmService, private readonly wa: WhatsappService) {}
+  constructor(private readonly crm: CrmService, private readonly wa: WhatsappService, private readonly ig: InstagramService) {}
 
   @Get('painel')
   @ApiOperation({ summary: '[Admin interno] Números do funil, follow-ups e pós-venda' })
@@ -115,7 +117,11 @@ export class CrmController {
 
   // ── WhatsApp ──────────────────────────────────────────────
   @Get('whatsapp/status')
-  whatsappStatus(@TenantId() t: string) { return this.wa.status(t); }
+  async whatsappStatus(@TenantId() t: string) {
+    // A caixa consulta a cada 30s: aproveita para renovar o token do Instagram antes de vencer.
+    await this.ig.tokenValido(t).catch(() => null);
+    return this.wa.status(t);
+  }
 
   @Get('whatsapp/config')
   @ApiOperation({ summary: '[Admin interno] Ligação do WhatsApp pelo app próprio (sem segredos)' })
@@ -149,13 +155,17 @@ export class CrmController {
   conversas(@TenantId() t: string) { return this.wa.conversas(t); }
 
   @Get('whatsapp/conversas/:telefone')
-  conversa(@TenantId() t: string, @Param('telefone') tel: string) { return this.wa.conversa(t, tel.replace(/\D/g, '')); }
+  conversa(@TenantId() t: string, @Param('telefone') tel: string, @Query('canal') canal?: string) {
+    return this.wa.conversa(t, tel.replace(/\D/g, ''), this.canal(canal));
+  }
 
   @Post('whatsapp/conversas/:telefone/lidas')
-  lidas(@TenantId() t: string, @Param('telefone') tel: string) { return this.wa.marcarLidas(t, tel.replace(/\D/g, '')); }
+  lidas(@TenantId() t: string, @Param('telefone') tel: string, @Query('canal') canal?: string) {
+    return this.wa.marcarLidas(t, tel.replace(/\D/g, ''), this.canal(canal));
+  }
 
   @Post('whatsapp/vincular')
-  vincular(@TenantId() t: string, @Body() dto: VincularConversaDto) { return this.wa.vincular(t, dto.telefone, dto.contaId); }
+  vincular(@TenantId() t: string, @Body() dto: VincularConversaDto) { return this.wa.vincular(t, dto.telefone, dto.contaId, dto.canal ?? 'whatsapp'); }
 
   @Patch('whatsapp/mensagens/:id')
   reclassificar(@TenantId() t: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: AtualizarMensagemDto) {
@@ -164,5 +174,29 @@ export class CrmController {
 
   @Post('whatsapp/enviar')
   @ApiOperation({ summary: '[Admin interno] Responde uma conversa pela API (só dentro de 24h, envio precisa estar ligado)' })
-  enviar(@TenantId() t: string, @Body() dto: EnviarWhatsappDto) { return this.wa.enviar(t, dto.telefone, dto.texto); }
+  enviar(@TenantId() t: string, @Body() dto: EnviarWhatsappDto) {
+    return dto.canal === 'instagram' ? this.ig.enviar(t, dto.telefone, dto.texto) : this.wa.enviar(t, dto.telefone, dto.texto);
+  }
+
+  private canal(c?: string): Canal { return c === 'instagram' ? 'instagram' : 'whatsapp'; }
+
+  // ── Instagram (direct na mesma caixa) ──
+
+  @Put('instagram/config')
+  @ApiOperation({ summary: '[Admin interno] Salva o ID e a chave secreta do app do Instagram (a chave nunca volta)' })
+  configInstagram(@TenantId() t: string, @Body() dto: ConfigInstagramDto) { return this.ig.salvarConfig(t, dto); }
+
+  @Post('instagram/autorizar')
+  @ApiOperation({ summary: '[Admin interno] Endereço do login do Instagram para conectar a conta' })
+  autorizarInstagram(@TenantId() t: string, @Body() dto: AutorizarInstagramDto) { return this.ig.enderecoAutorizacao(t, dto.redirectUri, dto.estado); }
+
+  @Post('instagram/conectar')
+  @ApiOperation({ summary: '[Admin interno] Fim do login do Instagram: troca o código pelo token e assina as mensagens' })
+  conectarInstagram(@TenantId() t: string, @Body() dto: ConectarInstagramDto) { return this.ig.conectar(t, dto.codigo, dto.redirectUri); }
+
+  @Post('instagram/envio')
+  envioInstagram(@TenantId() t: string, @Body() dto: EnvioWhatsappDto) { return this.ig.ligarEnvio(t, dto.ativo); }
+
+  @Post('instagram/desconectar')
+  desconectarInstagram(@TenantId() t: string) { return this.ig.desconectar(t); }
 }

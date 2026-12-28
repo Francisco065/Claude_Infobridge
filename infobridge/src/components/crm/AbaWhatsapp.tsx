@@ -1,16 +1,19 @@
 "use client";
 
-// Caixa de WhatsApp do número do Infobridge (API oficial da Meta, mesmo número do app).
+// Caixa de mensagens: WhatsApp do número do Infobridge (API oficial da Meta, mesmo número do app) e direct do Instagram.
 // Recebe, classifica e liga cada conversa à empresa. Resposta pelo CRM só com o
 // envio ligado no servidor e dentro das 24h da última mensagem do cliente.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, apiPost, apiPatch } from "@/lib/api";
 import {
   type Conversa, type MensagemWa, type StatusWhatsapp, type CustosWhatsapp, type ContaResumo, type ClasseWhatsapp,
-  CLASSES, RESPOSTAS_SUGERIDAS, dataHoraBR, fmtTelefone, linkWaMe, quandoRelativo,
+  CLASSES, RESPOSTAS_SUGERIDAS, dataHoraBR, fmtTelefone, linkConversa, quandoRelativo, type CanalConversa,
 } from "@/lib/crm";
 import { painel, inputBase, botaoPrimario, botaoSecundario, botaoWhats, Aviso, Vazio, SeloClasse, SeloEtapa, SelosAlerta, MONO, VINHO } from "./ui";
 import ConfigWhatsapp from "./ConfigWhatsapp";
+
+const chaveConv = (canal: CanalConversa, tel: string) => `${canal}:${tel}`;
+const partes = (k: string) => { const [canal, tel] = k.split(":"); return { canal: (canal === "instagram" ? "instagram" : "whatsapp") as CanalConversa, tel }; };
 
 export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar: () => void }) {
   const [status, setStatus] = useState<StatusWhatsapp | null>(null);
@@ -40,15 +43,16 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
   }, [token]);
   useEffect(() => { carregar(); const t = setInterval(carregar, 30000); return () => clearInterval(t); }, [carregar]);
 
-  const abrir = useCallback(async (tel: string) => {
-    setSel(tel); setErro(""); setAviso(""); setBuscaConta(""); setAchadas([]);
+  const abrir = useCallback(async (chave: string) => {
+    const { canal, tel } = partes(chave);
+    setSel(chave); setErro(""); setAviso(""); setBuscaConta(""); setAchadas([]);
     try {
-      const m = await apiFetch<MensagemWa[]>(`/crm/whatsapp/conversas/${tel}`, token);
+      const m = await apiFetch<MensagemWa[]>(`/crm/whatsapp/conversas/${tel}?canal=${canal}`, token);
       setMsgs(m);
       const ultimaEntrada = [...m].reverse().find((x) => x.direcao === "entrada");
       setTexto(RESPOSTAS_SUGERIDAS[(ultimaEntrada?.classificacao ?? "outros") as ClasseWhatsapp]);
-      await apiPost(`/crm/whatsapp/conversas/${tel}/lidas`, token, {});
-      setConversas((l) => (l ?? []).map((c) => (c.telefone === tel ? { ...c, naoLidas: 0 } : c)));
+      await apiPost(`/crm/whatsapp/conversas/${tel}/lidas?canal=${canal}`, token, {});
+      setConversas((l) => (l ?? []).map((c) => (chaveConv(c.canal, c.telefone) === chave ? { ...c, naoLidas: 0 } : c)));
       aoMudar();
       setTimeout(() => fim.current?.scrollIntoView({ block: "end" }), 50);
     } catch (e) { setErro((e as Error).message); }
@@ -63,15 +67,19 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
     return () => clearTimeout(t);
   }, [buscaConta, token]);
 
-  const conv = conversas?.find((c) => c.telefone === sel) ?? null;
+  const conv = conversas?.find((c) => chaveConv(c.canal, c.telefone) === sel) ?? null;
+  const ehIg = conv?.canal === "instagram";
   const dentro24h = !!conv?.ultimaEntradaEm && agora - new Date(conv.ultimaEntradaEm).getTime() < 24 * 3600 * 1000;
-  const podeEnviar = status?.envio === "ligado" && dentro24h && !conv?.naoAbordar;
+  const envioCanal = ehIg ? status?.instagram?.envio : status?.envio;
+  const podeEnviar = envioCanal === "ligado" && dentro24h && !conv?.naoAbordar && !(ehIg ? false : custo?.pausadoPorLimite);
+  const linkFora = conv ? linkConversa(conv.canal, conv.telefone, conv.nomePerfil, texto) : null;
 
   async function enviar() {
     if (!sel || !texto.trim()) return;
     setEnviando(true); setErro("");
     try {
-      await apiPost("/crm/whatsapp/enviar", token, { telefone: sel, texto: texto.trim() });
+      const { canal, tel } = partes(sel);
+      await apiPost("/crm/whatsapp/enviar", token, { telefone: tel, canal, texto: texto.trim() });
       setAviso("Resposta enviada."); setTexto("");
       await abrir(sel); carregar();
     } catch (e) { setErro((e as Error).message); }
@@ -81,7 +89,8 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
   async function vincular(contaId: string) {
     if (!sel) return;
     try {
-      await apiPost("/crm/whatsapp/vincular", token, { telefone: sel, contaId });
+      const { canal, tel } = partes(sel);
+      await apiPost("/crm/whatsapp/vincular", token, { telefone: tel, canal, contaId });
       setAviso("Conversa ligada à empresa."); setBuscaConta(""); setAchadas([]); carregar();
     } catch (e) { setErro((e as Error).message); }
   }
@@ -98,7 +107,7 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
       <div style={{ display: "flex", justifyContent: "flex-end" }}>
         <button onClick={() => setConfigurar(true)} style={botaoSecundario}>
           <i className="ti ti-plug-connected" aria-hidden style={{ fontSize: 15 }} />
-          {status?.recebimento === "ligado" ? `Conexão do WhatsApp${status.numero ? ` · ${status.numero}` : ""}` : "Conectar o WhatsApp"}
+          {status?.recebimento === "ligado" ? `Conexões${status.numero ? ` · ${status.numero}` : ""}${status.instagram?.usuario ? ` · @${status.instagram.usuario}` : ""}` : "Conectar WhatsApp e Instagram"}
         </button>
       </div>
       {status && status.recebimento === "desligado" && (
@@ -111,7 +120,10 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
       {status && status.recebimento === "ligado" && status.envio === "desligado" && (
         <Aviso tipo="info">Recebendo mensagens. A resposta pelo CRM está desligada: use o botão &quot;Abrir no WhatsApp&quot; ou responda pelo app do celular.</Aviso>
       )}
-      {custo?.pausadoPorLimite && <Aviso tipo="erro">O gasto estimado do mês chegou ao limite e a resposta pelo CRM está pausada. Veja em Custo WhatsApp; pelo app do celular continua normal.</Aviso>}
+      {status?.instagram?.tokenExpiraEm && new Date(status.instagram.tokenExpiraEm).getTime() - agora < 7 * 24 * 3600 * 1000 && (
+        <Aviso tipo="erro">O acesso do CRM ao Instagram vence em poucos dias e não foi renovado. Abra &quot;Conexões&quot; e conecte o Instagram de novo.</Aviso>
+      )}
+      {custo?.pausadoPorLimite && <Aviso tipo="erro">O gasto estimado do mês chegou ao limite e a resposta pelo WhatsApp no CRM está pausada. Veja em Custo WhatsApp; pelo app do celular continua normal.</Aviso>}
       {custo && !custo.pausadoPorLimite && (custo.percentualLimite ?? 0) >= 80 && <Aviso tipo="info">{`O gasto estimado do WhatsApp está em ${(custo.percentualLimite ?? 0).toLocaleString("pt-BR")}% do limite do mês.`}</Aviso>}
       {erro && <Aviso tipo="erro" onFechar={() => setErro("")}>{erro}</Aviso>}
       {aviso && <Aviso tipo="ok" onFechar={() => setAviso("")}>{aviso}</Aviso>}
@@ -121,11 +133,13 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
           {!conversas ? <p style={{ fontSize: 13, color: "var(--c10)", padding: 8 }}>Carregando…</p> : conversas.length === 0 ? (
             <Vazio icone="ti-brand-whatsapp">Nenhuma conversa ainda.</Vazio>
           ) : conversas.map((c) => (
-            <button key={c.telefone} onClick={() => abrir(c.telefone)}
-              style={{ display: "block", width: "100%", textAlign: "left", border: "none", borderRadius: 10, padding: 10, cursor: "pointer", background: sel === c.telefone ? "var(--c50)" : "transparent", fontFamily: "inherit" }}>
+            <button key={chaveConv(c.canal, c.telefone)} onClick={() => abrir(chaveConv(c.canal, c.telefone))}
+              style={{ display: "block", width: "100%", textAlign: "left", border: "none", borderRadius: 10, padding: 10, cursor: "pointer", background: sel === chaveConv(c.canal, c.telefone) ? "var(--c50)" : "transparent", fontFamily: "inherit" }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: "var(--c14)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {c.contaNome ?? c.nomePerfil ?? fmtTelefone(c.telefone)}
+                <span style={{ fontSize: 13, fontWeight: 700, color: "var(--c14)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <i className={`ti ${c.canal === "instagram" ? "ti-brand-instagram" : "ti-brand-whatsapp"}`} aria-label={c.canal === "instagram" ? "Instagram" : "WhatsApp"}
+                    style={{ fontSize: 14, color: c.canal === "instagram" ? "#C13584" : "#1FA855" }} />
+                  {c.contaNome ?? c.nomePerfil ?? (c.canal === "instagram" ? "Pessoa no Instagram" : fmtTelefone(c.telefone))}
                 </span>
                 <span style={{ fontSize: 11, color: "var(--c10)", whiteSpace: "nowrap" }}>{quandoRelativo(c.ultimaEm)}</span>
               </div>
@@ -151,7 +165,9 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
                   <div style={{ fontSize: 15, fontWeight: 700, color: "var(--c14)" }}>
                     {conv.contaId ? <a href={`/crm/conta?id=${conv.contaId}`} style={{ color: "var(--c14)", textDecoration: "none" }}>{conv.contaNome}</a> : (conv.nomePerfil ?? "Contato novo")}
                   </div>
-                  <div style={{ fontSize: 12, color: "var(--c24)", fontFamily: MONO }}>{fmtTelefone(conv.telefone)}{conv.nomePerfil && conv.contaId ? ` · ${conv.nomePerfil}` : ""}</div>
+                  <div style={{ fontSize: 12, color: "var(--c24)", fontFamily: MONO }}>
+                    {ehIg ? `Instagram${conv.nomePerfil ? ` · ${conv.nomePerfil}` : ""}` : `${fmtTelefone(conv.telefone)}${conv.nomePerfil && conv.contaId ? ` · ${conv.nomePerfil}` : ""}`}
+                  </div>
                   <div style={{ display: "flex", gap: 4, marginTop: 5, flexWrap: "wrap" }}>
                     {conv.etapa && <SeloEtapa etapa={conv.etapa} />}
                     <SelosAlerta naoAbordar={!!conv.naoAbordar} />
@@ -199,12 +215,14 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
                 <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} placeholder="Escreva a resposta…" style={{ ...inputBase, resize: "vertical" }} />
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                   <button onClick={enviar} disabled={!podeEnviar || enviando || !texto.trim()} style={{ ...botaoPrimario, opacity: podeEnviar && texto.trim() ? 1 : 0.5 }}
-                    title={!podeEnviar ? (status?.envio !== "ligado" ? "Envio pelo CRM desligado" : conv.naoAbordar ? "Marcada como Não abordar" : "Fora das 24h da última mensagem do cliente") : undefined}>
+                    title={!podeEnviar ? (envioCanal !== "ligado" ? "Resposta pelo CRM desligada neste canal" : conv.naoAbordar ? "Marcada como Não abordar" : !dentro24h ? "Fora das 24h da última mensagem do cliente" : "Limite de gasto do mês atingido") : undefined}>
                     <i className="ti ti-send" aria-hidden style={{ fontSize: 15 }} />{enviando ? "Enviando…" : "Enviar pelo CRM"}
                   </button>
-                  <a href={linkWaMe(conv.telefone, texto)} target="_blank" rel="noopener noreferrer" style={botaoWhats}>
-                    <i className="ti ti-brand-whatsapp" aria-hidden style={{ fontSize: 15 }} />Abrir no WhatsApp
-                  </a>
+                  {linkFora && (
+                    <a href={linkFora} target="_blank" rel="noopener noreferrer" style={ehIg ? { ...botaoWhats, background: "#C13584" } : botaoWhats}>
+                      <i className={`ti ${ehIg ? "ti-brand-instagram" : "ti-brand-whatsapp"}`} aria-hidden style={{ fontSize: 15 }} />{ehIg ? "Abrir no Instagram" : "Abrir no WhatsApp"}
+                    </a>
+                  )}
                   <select aria-label="Usar resposta sugerida" value="" onChange={(e) => e.target.value && setTexto(RESPOSTAS_SUGERIDAS[e.target.value as ClasseWhatsapp])}
                     style={{ ...inputBase, width: 190, fontSize: 12 }}>
                     <option value="">Resposta sugerida…</option>

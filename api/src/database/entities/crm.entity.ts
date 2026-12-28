@@ -307,9 +307,16 @@ export class CrmMensagemWhatsapp {
   @JoinColumn({ name: 'conta_id' })
   conta: CrmConta | null;
 
-  /** Número do cliente, só dígitos com DDI (ex.: 5534999999999). */
+  /**
+   * Quem é o cliente na conversa. WhatsApp: número só com dígitos e DDI
+   * (ex.: 5534999999999). Instagram: id da pessoa no Instagram (IGSID).
+   */
   @Column({ length: 20 })
   telefone: string;
+
+  /** Canal da conversa: WhatsApp ou direct do Instagram. */
+  @Column({ type: 'varchar', length: 12, default: 'whatsapp' })
+  canal: 'whatsapp' | 'instagram';
 
   @Column({ name: 'nome_perfil', length: 200, nullable: true })
   nomePerfil: string | null;
@@ -416,6 +423,39 @@ export class CrmWhatsappConfig {
   /** Respostas de serviço grátis por número por mês (Meta: 1.000 desde 1/10/2026). */
   @Column({ name: 'franquia_servico', type: 'int', default: 1000 })
   franquiaServico: number;
+
+  // ── Instagram (API do Instagram com login do Instagram, no mesmo app da Meta) ──
+
+  /** Id do app do Instagram (aparece no painel da Meta, em Login do Instagram). */
+  @Column({ name: 'ig_app_id', type: 'varchar', length: 40, nullable: true })
+  igAppId: string | null;
+
+  @Column({ name: 'ig_app_secret_enc', type: 'text', nullable: true })
+  igAppSecretEnc: string | null;
+
+  /** Id da conta profissional do Instagram (vem em entry.id nos avisos). */
+  @Column({ name: 'ig_user_id', type: 'varchar', length: 40, nullable: true })
+  igUserId: string | null;
+
+  @Column({ name: 'ig_usuario', type: 'varchar', length: 100, nullable: true })
+  igUsuario: string | null;
+
+  @Column({ name: 'ig_token_enc', type: 'text', nullable: true })
+  igTokenEnc: string | null;
+
+  /** O token do Instagram vale 60 dias; o CRM renova sozinho antes de vencer. */
+  @Column({ name: 'ig_token_expira_em', type: 'timestamptz', nullable: true })
+  igTokenExpiraEm: Date | null;
+
+  @Column({ name: 'ig_token_renovado_em', type: 'timestamptz', nullable: true })
+  igTokenRenovadoEm: Date | null;
+
+  @Column({ name: 'ig_conectado_em', type: 'timestamptz', nullable: true })
+  igConectadoEm: Date | null;
+
+  /** Responder a direct pelo CRM. Começa desligado. */
+  @Column({ name: 'ig_envio_ativo', default: false })
+  igEnvioAtivo: boolean;
 
   /** Teto de gasto estimado no mês, em R$. Vazio = sem teto. */
   @Column({ name: 'limite_mensal', type: 'numeric', precision: 12, scale: 2, nullable: true, transformer: numeroDecimal })

@@ -61,13 +61,13 @@ export class WhatsappService {
     if (!base) throw new ServiceUnavailableException('Servidor sem chave para guardar segredos (JWT_SECRET).');
     return createHash('sha256').update(`${base}:crm-whatsapp`).digest();
   }
-  private cifrar(texto: string): string {
+  cifrar(texto: string): string {
     const iv = randomBytes(12);
     const c = createCipheriv('aes-256-gcm', this.chaveCripto(), iv);
     const corpo = Buffer.concat([c.update(texto, 'utf8'), c.final()]);
     return Buffer.concat([iv, c.getAuthTag(), corpo]).toString('base64');
   }
-  private decifrar(enc?: string | null): string | null {
+  decifrar(enc?: string | null): string | null {
     if (!enc) return null;
     try {
       const b = Buffer.from(enc, 'base64');
@@ -77,7 +77,7 @@ export class WhatsappService {
     } catch { return null; }
   }
 
-  private repoConfig() { return this.db.getRepository(CrmWhatsappConfig); }
+  repoConfig() { return this.db.getRepository(CrmWhatsappConfig); }
 
   /** Configuração do tenant (cria a linha com um token de verificação novo na primeira vez). */
   async config(tenantId: string): Promise<CrmWhatsappConfig> {
@@ -99,6 +99,10 @@ export class WhatsappService {
       conectado: !!(c.tokenEnc && c.phoneNumberId),
       wabaId: c.wabaId, phoneNumberId: c.phoneNumberId, numeroExibicao: c.numeroExibicao, nomeVerificado: c.nomeVerificado,
       conectadoEm: c.conectadoEm, envioAtivo: c.envioAtivo, sincronizacao: c.sincronizacao, versaoGraph: this.cfg.versao,
+      instagram: {
+        appId: c.igAppId, temChaveSecreta: !!c.igAppSecretEnc, conectado: !!(c.igTokenEnc && c.igUserId),
+        usuario: c.igUsuario, conectadoEm: c.igConectadoEm, envioAtivo: c.igEnvioAtivo, tokenExpiraEm: c.igTokenExpiraEm,
+      },
     };
   }
 
@@ -201,6 +205,12 @@ export class WhatsappService {
       faltando: pelaTela || pelasVariaveis ? [] : ['conectar o número na configuração do WhatsApp'],
       caminhoWebhook: '/api/v1/whatsapp/webhook',
       numero: db?.numeroExibicao ?? null,
+      instagram: {
+        recebimento: db?.igTokenEnc && db?.igUserId ? 'ligado' : 'desligado',
+        envio: db?.igTokenEnc && db?.igUserId && db?.igEnvioAtivo ? 'ligado' : 'desligado',
+        usuario: db?.igUsuario ?? null,
+        tokenExpiraEm: db?.igTokenExpiraEm ?? null,
+      },
     };
   }
 
@@ -236,7 +246,7 @@ export class WhatsappService {
     return null;
   }
 
-  private assinaturaCom(segredo: string | null, corpo: Buffer | undefined, assinatura?: string): boolean {
+  assinaturaCom(segredo: string | null, corpo: Buffer | undefined, assinatura?: string): boolean {
     if (!segredo || !corpo || !assinatura?.startsWith('sha256=')) return false;
     const esperado = createHmac('sha256', segredo).update(corpo).digest('hex');
     const a = Buffer.from(assinatura.slice(7), 'hex');
@@ -315,13 +325,14 @@ export class WhatsappService {
   }
 
   /** Cliente respondeu: atualiza último contato, avança a etapa e respeita pedido de parar. */
-  private async efeitosNaConta(tenantId: string, conta: CrmConta, texto: string | null) {
+  async efeitosNaConta(tenantId: string, conta: CrmConta, texto: string | null, canal: 'whatsapp' | 'instagram' = 'whatsapp') {
+    const nomeCanal = canal === 'instagram' ? 'Instagram' : 'WhatsApp';
     const repo = this.db.getRepository(CrmConta);
     const ativ = this.db.getRepository(CrmAtividade);
     const dados: Partial<CrmConta> = { ultimoContatoEm: new Date() };
     if (pediuParaParar(texto) && !conta.naoAbordar) {
       dados.naoAbordar = true;
-      dados.naoAbordarMotivo = `Pediu pelo WhatsApp para não receber mais mensagens (${hojeBrasil().split('-').reverse().join('/')}).`;
+      dados.naoAbordarMotivo = `Pediu pelo ${nomeCanal} para não receber mais mensagens (${hojeBrasil().split('-').reverse().join('/')}).`;
       await ativ.save(ativ.create({
         tenantId, contaId: conta.id, tipo: 'sistema', automatica: true, concluidaEm: new Date(),
         titulo: 'Pediu para não receber mensagens: marcada como "Não abordar"', descricao: texto,
@@ -336,7 +347,7 @@ export class WhatsappService {
       await ativ.save([
         ativ.create({
           tenantId, contaId: conta.id, tipo: 'etapa', automatica: true, concluidaEm: new Date(),
-          titulo: `Respondeu no WhatsApp: ${conta.etapa === 'lista_fria' ? 'Lista fria' : 'Primeiro contato'} → Em conversa`,
+          titulo: `Respondeu no ${nomeCanal}: ${conta.etapa === 'lista_fria' ? 'Lista fria' : 'Primeiro contato'} → Em conversa`,
         }),
         ativ.create({
           tenantId, contaId: conta.id, tipo: 'tarefa', automatica: true, titulo: 'Responder e marcar reunião ou demonstração',
@@ -425,7 +436,7 @@ export class WhatsappService {
     const { ini, fim } = this.limitesDoMes(ref);
     const msgs = await this.db.getRepository(CrmMensagemWhatsapp).createQueryBuilder('m')
       .select(['m.id', 'm.enviadaEm', 'm.status', 'm.cobravel', 'm.categoriaPreco', 'm.tipoPreco'])
-      .where('m.tenant_id = :t AND m.direcao = :d AND m.origem = :o AND m.enviada_em >= :ini AND m.enviada_em < :fim', { t: tenantId, d: 'saida', o: 'crm', ini, fim })
+      .where("m.tenant_id = :t AND m.direcao = :d AND m.origem = :o AND m.canal = 'whatsapp' AND m.enviada_em >= :ini AND m.enviada_em < :fim", { t: tenantId, d: 'saida', o: 'crm', ini, fim })
       .orderBy('m.enviada_em', 'ASC').getMany();
 
     const CATS = ['service', 'utility', 'marketing', 'authentication'];
@@ -456,11 +467,16 @@ export class WhatsappService {
       custo: Math.round(porCat[k].cobradas * Number(precos[k] ?? 0) * 100) / 100,
     }));
     const total = Math.round(categorias.reduce((s, x) => s + x.custo, 0) * 100) / 100;
+    // Direct do Instagram: a Meta não cobra por mensagem; entra só para acompanhar o volume.
+    const [{ n: igEnviadas }] = await this.db.query(
+      `SELECT COUNT(*)::int AS n FROM crm_whatsapp_mensagens WHERE tenant_id = $1 AND canal = 'instagram' AND direcao = 'saida' AND origem = 'crm' AND enviada_em >= $2 AND enviada_em < $3`,
+      [tenantId, ini, fim],
+    );
     const limite = c.limiteMensal ?? null;
     return {
       mes: ref, franquiaServico: franquia, servicoUsado, servicoRestante: Math.max(franquia - servicoUsado, 0),
       categorias, porDia: Array.from(porDia.entries()).map(([dia, v]) => ({ dia, ...v, custo: Math.round(v.custo * 100) / 100 })),
-      total, limiteMensal: limite, acaoLimite: c.acaoLimite ?? 'avisar',
+      total, instagram: { enviadas: igEnviadas, custo: 0 }, limiteMensal: limite, acaoLimite: c.acaoLimite ?? 'avisar',
       percentualLimite: limite ? Math.round((total / limite) * 1000) / 10 : null,
       pausadoPorLimite: !!(limite && c.acaoLimite === 'pausar' && total >= limite),
       precosFaltando: CATS.filter((k) => porCat[k].cobradas > 0 && !(Number(precos[k]) > 0)),
@@ -517,29 +533,29 @@ export class WhatsappService {
 
   async conversas(tenantId: string) {
     return this.db.query(
-      `SELECT DISTINCT ON (m.telefone)
-              m.telefone, m.texto AS "ultimoTexto", m.direcao AS "ultimaDirecao", m.enviada_em AS "ultimaEm",
+      `SELECT DISTINCT ON (m.canal, m.telefone)
+              m.canal, m.telefone, m.texto AS "ultimoTexto", m.direcao AS "ultimaDirecao", m.enviada_em AS "ultimaEm",
               m.classificacao AS "ultimaClassificacao", m.conta_id AS "contaId", c.nome AS "contaNome", c.etapa,
               c.nao_abordar AS "naoAbordar",
-              (SELECT nome_perfil FROM crm_whatsapp_mensagens x WHERE x.tenant_id = m.tenant_id AND x.telefone = m.telefone AND x.nome_perfil IS NOT NULL ORDER BY enviada_em DESC LIMIT 1) AS "nomePerfil",
-              (SELECT COUNT(*)::int FROM crm_whatsapp_mensagens x WHERE x.tenant_id = m.tenant_id AND x.telefone = m.telefone AND x.direcao = 'entrada' AND NOT x.lida) AS "naoLidas",
-              (SELECT max(enviada_em) FROM crm_whatsapp_mensagens x WHERE x.tenant_id = m.tenant_id AND x.telefone = m.telefone AND x.direcao = 'entrada') AS "ultimaEntradaEm"
+              (SELECT nome_perfil FROM crm_whatsapp_mensagens x WHERE x.tenant_id = m.tenant_id AND x.canal = m.canal AND x.telefone = m.telefone AND x.nome_perfil IS NOT NULL ORDER BY enviada_em DESC LIMIT 1) AS "nomePerfil",
+              (SELECT COUNT(*)::int FROM crm_whatsapp_mensagens x WHERE x.tenant_id = m.tenant_id AND x.canal = m.canal AND x.telefone = m.telefone AND x.direcao = 'entrada' AND NOT x.lida) AS "naoLidas",
+              (SELECT max(enviada_em) FROM crm_whatsapp_mensagens x WHERE x.tenant_id = m.tenant_id AND x.canal = m.canal AND x.telefone = m.telefone AND x.direcao = 'entrada') AS "ultimaEntradaEm"
          FROM crm_whatsapp_mensagens m LEFT JOIN crm_contas c ON c.id = m.conta_id AND c.tenant_id = m.tenant_id
         WHERE m.tenant_id = $1
-        ORDER BY m.telefone, m.enviada_em DESC`,
+        ORDER BY m.canal, m.telefone, m.enviada_em DESC`,
       [tenantId],
     ).then((l: any[]) => l.sort((a, b) => new Date(b.ultimaEm).getTime() - new Date(a.ultimaEm).getTime()));
   }
 
-  async conversa(tenantId: string, telefone: string) {
+  async conversa(tenantId: string, telefone: string, canal: 'whatsapp' | 'instagram' = 'whatsapp') {
     const msgs = await this.db.getRepository(CrmMensagemWhatsapp).find({
-      where: { tenantId, telefone }, order: { enviadaEm: 'DESC' }, take: 300,
+      where: { tenantId, telefone, canal }, order: { enviadaEm: 'DESC' }, take: 300,
     });
     return msgs.reverse();
   }
 
-  async marcarLidas(tenantId: string, telefone: string) {
-    await this.db.getRepository(CrmMensagemWhatsapp).update({ tenantId, telefone, direcao: 'entrada', lida: false }, { lida: true });
+  async marcarLidas(tenantId: string, telefone: string, canal: 'whatsapp' | 'instagram' = 'whatsapp') {
+    await this.db.getRepository(CrmMensagemWhatsapp).update({ tenantId, telefone, canal, direcao: 'entrada', lida: false }, { lida: true });
     return { ok: true };
   }
 
@@ -549,12 +565,23 @@ export class WhatsappService {
     return { ok: true };
   }
 
-  /** Liga todas as mensagens de um número a uma empresa do CRM. */
-  async vincular(tenantId: string, telefone: string, contaId: string) {
+  /** Liga todas as mensagens de uma conversa a uma empresa do CRM. */
+  async vincular(tenantId: string, telefone: string, contaId: string, canal: 'whatsapp' | 'instagram' = 'whatsapp') {
     const conta = await this.db.getRepository(CrmConta).findOne({ where: { id: contaId, tenantId } });
     if (!conta) throw new NotFoundException('Empresa não encontrada no CRM');
-    await this.db.getRepository(CrmMensagemWhatsapp).update({ tenantId, telefone }, { contaId });
-    if (!conta.whatsapp) await this.db.getRepository(CrmConta).update({ id: contaId, tenantId }, { whatsapp: `+${telefone}` });
+    const repo = this.db.getRepository(CrmMensagemWhatsapp);
+    await repo.update({ tenantId, telefone, canal }, { contaId });
+    if (canal === 'whatsapp') {
+      if (!conta.whatsapp) await this.db.getRepository(CrmConta).update({ id: contaId, tenantId }, { whatsapp: `+${telefone}` });
+    } else {
+      // Guarda o @ do Instagram nas redes da empresa, para as próximas conversas se ligarem sozinhas.
+      const ultima = await repo.findOne({ where: { tenantId, telefone, canal }, order: { enviadaEm: 'DESC' }, select: { nomePerfil: true } });
+      const usuario = ultima?.nomePerfil?.startsWith('@') ? ultima.nomePerfil : null;
+      if (usuario && !(conta.redes ?? '').toLowerCase().includes(usuario.slice(1).toLowerCase())) {
+        const redes = [conta.redes, `Instagram ${usuario}`].filter(Boolean).join(' · ').slice(0, 400);
+        await this.db.getRepository(CrmConta).update({ id: contaId, tenantId }, { redes });
+      }
+    }
     return { ok: true };
   }
 
@@ -569,7 +596,7 @@ export class WhatsappService {
     }
 
     const repo = this.db.getRepository(CrmMensagemWhatsapp);
-    const ultimaEntrada = await repo.findOne({ where: { tenantId, telefone, direcao: 'entrada' }, order: { enviadaEm: 'DESC' } });
+    const ultimaEntrada = await repo.findOne({ where: { tenantId, telefone, canal: 'whatsapp', direcao: 'entrada' }, order: { enviadaEm: 'DESC' } });
     if (!ultimaEntrada) throw new BadRequestException('Este número nunca escreveu para a Infobridge. Pelo CRM só dá para responder quem já conversa com vocês.');
     if (Date.now() - new Date(ultimaEntrada.enviadaEm).getTime() > 24 * 3600 * 1000) {
       throw new BadRequestException('Passaram mais de 24h da última mensagem do cliente. A Meta só libera resposta livre dentro de 24h; responda pelo app do celular.');
@@ -597,7 +624,7 @@ export class WhatsappService {
       tenantId, contaId: conta?.id ?? null, telefone, direcao: 'saida', origem: 'crm', texto, tipoMidia: 'text',
       waMessageId: corpo?.messages?.[0]?.id ?? null, status: 'enviada', lida: true, enviadaEm: new Date(),
     }));
-    await repo.update({ tenantId, telefone, direcao: 'entrada', lida: false }, { lida: true });
+    await repo.update({ tenantId, telefone, canal: 'whatsapp', direcao: 'entrada', lida: false }, { lida: true });
     if (conta) await this.db.getRepository(CrmConta).update({ id: conta.id, tenantId }, { ultimoContatoEm: new Date() });
     return salvo;
   }

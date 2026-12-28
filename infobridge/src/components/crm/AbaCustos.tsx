@@ -166,6 +166,12 @@ export default function AbaCustos({ token }: { token: string }) {
             </tbody>
           </table>
         </div>
+        {d?.instagram && (
+          <p style={{ fontSize: 13, color: "var(--c24)", margin: "10px 0 0", display: "flex", alignItems: "center", gap: 6 }}>
+            <i className="ti ti-brand-instagram" aria-hidden style={{ fontSize: 16, color: "#C13584" }} />
+            {`Instagram: ${d.instagram.enviadas} resposta${d.instagram.enviadas === 1 ? "" : "s"} pelo CRM no mês, ${reais(0)}. A Meta não cobra por mensagem na direct.`}
+          </p>
+        )}
         {d && d.categorias.some((c) => c.estimadas > 0) && (
           <p style={{ fontSize: 12, color: "var(--c22)", margin: "8px 0 0" }}>Algumas mensagens ainda não tiveram a confirmação de cobrança da Meta; para elas a tela estima pela franquia do mês.</p>
         )}

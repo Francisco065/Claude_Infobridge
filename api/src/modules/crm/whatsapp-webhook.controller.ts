@@ -2,6 +2,7 @@ import { Controller, Get, Post, Query, Req, Res, HttpCode, Logger } from '@nestj
 import { ApiExcludeController } from '@nestjs/swagger';
 import { Public } from '../../common/decorators/decorators';
 import { WhatsappService } from './whatsapp.service';
+import { InstagramService } from './instagram.service';
 
 /**
  * Endereço que a Meta chama (sem login). A verificação usa o token mostrado na
@@ -14,7 +15,7 @@ import { WhatsappService } from './whatsapp.service';
 @Controller('whatsapp/webhook')
 export class WhatsappWebhookController {
   private readonly log = new Logger('WhatsAppWebhook');
-  constructor(private readonly wa: WhatsappService) {}
+  constructor(private readonly wa: WhatsappService, private readonly ig: InstagramService) {}
 
   @Get()
   async verificar(@Query() q: Record<string, string>, @Res() res: any) {
@@ -26,6 +27,13 @@ export class WhatsappWebhookController {
   @Post()
   @HttpCode(200)
   async receber(@Req() req: any, @Query('chave') chave?: string) {
+    // Direct do Instagram chega no mesmo endereço, com object = instagram.
+    if (req.body?.object === 'instagram') {
+      const t = await this.ig.origemDoAviso(req.rawBody, req.headers['x-hub-signature-256'], req.body);
+      if (!t) { this.log.warn('Aviso do Instagram sem assinatura válida ou de conta desconhecida: ignorado'); return { ok: false }; }
+      void this.ig.receber(t, req.body).catch((e) => this.log.error((e as Error).message));
+      return { ok: true };
+    }
     const tenantId = await this.wa.origemDoAviso(req.rawBody, req.headers['x-hub-signature-256'], chave, req.body);
     if (!tenantId) {
       this.log.warn('Aviso do WhatsApp sem assinatura válida ou de conta desconhecida: ignorado');

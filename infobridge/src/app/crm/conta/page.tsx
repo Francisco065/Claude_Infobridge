@@ -154,7 +154,7 @@ export default function ContaPage() {
   const abertos = useMemo(() => (conta?.atividades ?? []).filter((a) => a.previstaPara && !a.concluidaEm)
     .sort((a, b) => Date.parse(a.previstaPara!) - Date.parse(b.previstaPara!)), [conta]);
 
-  // Linha do tempo: atividades feitas + mensagens do WhatsApp, mais recentes primeiro.
+  // Linha do tempo: atividades feitas + mensagens do WhatsApp e do Instagram, mais recentes primeiro.
   const linha = useMemo(() => {
     if (!conta) return [];
     const itens: { quando: string; tipo: "ativ" | "msg"; chave: string; el: React.ReactNode }[] = [];
@@ -179,10 +179,13 @@ export default function ContaPage() {
         quando: m.enviadaEm, tipo: "msg", chave: m.id,
         el: (
           <div style={{ display: "flex", gap: 10 }}>
-            <i className="ti ti-brand-whatsapp" aria-hidden style={{ fontSize: 16, color: "#1FA855", marginTop: 1 }} />
+            <i className={`ti ${m.canal === "instagram" ? "ti-brand-instagram" : "ti-brand-whatsapp"}`} aria-label={m.canal === "instagram" ? "Instagram" : "WhatsApp"}
+              style={{ fontSize: 16, color: m.canal === "instagram" ? "#C13584" : "#1FA855", marginTop: 1 }} />
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 12, color: "var(--c10)" }}>
-                {m.direcao === "entrada" ? `${m.nomePerfil ?? fmtTelefone(m.telefone)} escreveu` : `Infobridge respondeu ${m.origem === "app" ? "pelo app" : "pelo CRM"}`} · {dataHoraBR(m.enviadaEm)}
+                {m.direcao === "entrada"
+                  ? `${m.nomePerfil ?? (m.canal === "instagram" ? "Pessoa no Instagram" : fmtTelefone(m.telefone))} escreveu${m.canal === "instagram" ? " no Instagram" : ""}`
+                  : `Infobridge respondeu ${m.origem === "app" ? "pelo app" : "pelo CRM"}${m.canal === "instagram" ? " no Instagram" : ""}`} · {dataHoraBR(m.enviadaEm)}
               </div>
               <div style={{ fontSize: 13, color: "var(--c14)", whiteSpace: "pre-wrap", background: m.direcao === "entrada" ? "var(--c21)" : "var(--c7)", borderRadius: 10, padding: "6px 9px", marginTop: 3 }}>{m.texto ?? `[${m.tipoMidia}]`}</div>
               {m.direcao === "entrada" && <div style={{ marginTop: 3 }}><SeloClasse c={m.classificacao} /></div>}

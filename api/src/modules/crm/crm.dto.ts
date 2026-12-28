@@ -148,8 +148,13 @@ export class ImportarDto {
   linhas: LinhaImportacaoDto[];
 }
 
+export const CANAIS = ['whatsapp', 'instagram'] as const;
+export type Canal = typeof CANAIS[number];
+
 export class EnviarWhatsappDto {
-  @ApiProperty() @IsString() @Matches(/^\d{10,15}$/) telefone: string;
+  /** WhatsApp: número com DDI. Instagram: id da pessoa no Instagram. */
+  @ApiProperty() @IsString() @Matches(/^\d{6,20}$/) telefone: string;
+  @ApiPropertyOptional({ enum: CANAIS }) @IsOptional() @IsIn(CANAIS as unknown as string[]) canal?: Canal;
   @ApiProperty() @IsString() @IsNotEmpty() @Length(1, 4000) texto: string;
 }
 
@@ -158,7 +163,8 @@ export class AtualizarMensagemDto {
 }
 
 export class VincularConversaDto {
-  @ApiProperty() @IsString() @Matches(/^\d{10,15}$/) telefone: string;
+  @ApiProperty() @IsString() @Matches(/^\d{6,20}$/) telefone: string;
+  @ApiPropertyOptional({ enum: CANAIS }) @IsOptional() @IsIn(CANAIS as unknown as string[]) canal?: Canal;
   @ApiProperty() @IsUUID() contaId: string;
 }
 
@@ -191,4 +197,23 @@ export class CustosConfigDto {
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) @Max(1000000) franquiaServico?: number;
   @ApiPropertyOptional() @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(10000000) limiteMensal?: number | null;
   @ApiPropertyOptional() @IsOptional() @IsIn(['avisar', 'pausar']) acaoLimite?: 'avisar' | 'pausar';
+}
+
+export class ConfigInstagramDto {
+  @ApiPropertyOptional() @IsOptional() @vazioParaNull() @Matches(/^\d{5,30}$/, { message: 'O ID do app do Instagram tem só números' }) appId?: string | null;
+  /** Chave secreta do app do Instagram (só gravação; nunca volta na resposta). */
+  @ApiPropertyOptional() @IsOptional() @vazioParaNull() @Matches(/^[A-Za-z0-9]{16,64}$/, { message: 'Chave secreta do Instagram inválida' }) appSecret?: string | null;
+}
+
+/** Endereço de volta do login do Instagram: só a própria tela do CRM. */
+const RE_RETORNO_IG = /^https:\/\/[a-z0-9.-]+(:\d+)?\/crm\/instagram$|^http:\/\/localhost(:\d+)?\/crm\/instagram$/;
+
+export class AutorizarInstagramDto {
+  @ApiProperty() @IsString() @Matches(RE_RETORNO_IG, { message: 'Endereço de volta inválido' }) redirectUri: string;
+  @ApiProperty() @IsString() @Matches(/^[A-Za-z0-9_-]{16,80}$/) estado: string;
+}
+
+export class ConectarInstagramDto {
+  @ApiProperty() @IsString() @IsNotEmpty() @Length(10, 2000) codigo: string;
+  @ApiProperty() @IsString() @Matches(RE_RETORNO_IG, { message: 'Endereço de volta inválido' }) redirectUri: string;
 }
