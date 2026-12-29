@@ -37,10 +37,10 @@ import { FaixaRPM, FaixaAcelerador } from './enums';
 @Index(['tenantId', 'motoristaId', 'ts'])
 @Index(['tenantId', 'eventoId', 'ts'])
 // Índice só por tempo, para o recálculo horário do worker (filtra apenas por
-// ts, sem tenant). Criado à parte com CREATE INDEX CONCURRENTLY
+// ts, sem tenant), na coluna ts. Criado à parte com CREATE INDEX CONCURRENTLY
 // (database/migrations/20261229_indice_leitura_telemetria_ts.sql);
 // synchronize: false impede o TypeORM de criar ou apagar este índice.
-@Index('idx_leitura_telemetria_ts', ['ts'], { synchronize: false })
+@Index('idx_leitura_telemetria_ts', { synchronize: false })
 export class LeituraTelemetria {
 
   // ── PK Composta ───────────────────────────────────────────
