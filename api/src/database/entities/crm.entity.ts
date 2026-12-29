@@ -341,6 +341,10 @@ export class CrmMensagemWhatsapp {
   @Column({ length: 20, nullable: true })
   status: string | null;
 
+  /** Motivo da falha informado pela Meta (código e explicação), quando o status é failed. */
+  @Column({ type: 'varchar', length: 400, nullable: true })
+  erro: string | null;
+
   /** Cobrança informada pela Meta no aviso de status (pricing.billable). */
   @Column({ type: 'boolean', nullable: true })
   cobravel: boolean | null;

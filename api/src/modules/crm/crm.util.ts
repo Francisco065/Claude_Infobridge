@@ -108,3 +108,43 @@ export function classificarMensagem(texto?: string | null): 'interesse' | 'reuni
   if (/\b(interesse|interessad|quero saber|mais informac|como funciona|me explica|gostaria|tenho interesse|pode mandar|manda|sim|claro|bora|vamos)\b/.test(t)) return 'interesse';
   return 'outros';
 }
+
+/** Explicação em português dos erros mais comuns da API do WhatsApp (Cloud API). */
+const ERROS_WHATSAPP: Record<number, string> = {
+  0: 'A Meta recusou o token de acesso. Se for o token temporário do número de teste, ele vence em 24 horas: gere outro no painel e conecte de novo.',
+  190: 'O token de acesso venceu ou foi trocado. Gere outro no painel da Meta e conecte de novo.',
+  10: 'O app não tem permissão para esse envio.',
+  200: 'O app não tem permissão para esse envio.',
+  368: 'A conta foi bloqueada temporariamente por política da Meta.',
+  130429: 'Limite de envio da Meta atingido. Tente de novo em alguns minutos.',
+  130472: 'O número do cliente faz parte de um teste da Meta e não recebe essa mensagem.',
+  130497: 'A conta não pode mandar mensagens para números desse país.',
+  131000: 'Erro desconhecido na Meta. Tente de novo.',
+  131005: 'O app não tem permissão para esse envio.',
+  131008: 'Faltou um campo obrigatório no envio.',
+  131009: 'Um valor do envio é inválido.',
+  131016: 'O serviço da Meta está fora do ar no momento.',
+  131021: 'O número de origem e o de destino são o mesmo.',
+  131026: 'A mensagem não pôde ser entregue: o número pode não ter WhatsApp, estar com uma versão antiga do app, não ter aceitado os termos novos do WhatsApp ou ter bloqueado a empresa.',
+  131030: 'O número do cliente não está na lista de destinatários do número de teste. Adicione em WhatsApp → Configuração da API, no campo "Para".',
+  131031: 'A conta do WhatsApp Business está bloqueada pela Meta.',
+  131042: 'Problema de pagamento na conta do WhatsApp Business: falta forma de pagamento válida ou há fatura em aberto no WhatsApp Manager.',
+  131045: 'O número de origem não está registrado na Meta.',
+  131047: 'Passaram mais de 24 horas da última mensagem do cliente. Só modelo aprovado pode ser enviado agora.',
+  131048: 'Limite de spam: muitas mensagens foram bloqueadas ou denunciadas.',
+  131049: 'A Meta segurou a mensagem para preservar o engajamento do cliente.',
+  131051: 'Tipo de mensagem não suportado.',
+  131052: 'Não deu para baixar a mídia enviada pelo cliente.',
+  131053: 'Não deu para enviar a mídia.',
+  131056: 'Muitas mensagens para o mesmo número em pouco tempo. Espere um pouco.',
+  131057: 'A conta está em manutenção na Meta.',
+  133010: 'O número de origem não está registrado na Meta. Termine o cadastro do número.',
+};
+
+/** Texto curto do erro da Meta: código e explicação (ou o título que a Meta mandou). */
+export function explicarErroWhatsapp(e: any): string {
+  const codigo = Number(e?.code);
+  const detalhe = e?.error_data?.details ?? e?.message ?? e?.title ?? '';
+  const pt = Number.isFinite(codigo) ? ERROS_WHATSAPP[codigo] : undefined;
+  return `${Number.isFinite(codigo) ? `${codigo}: ` : ''}${pt ?? detalhe ?? 'erro sem descrição'}`.slice(0, 400);
+}

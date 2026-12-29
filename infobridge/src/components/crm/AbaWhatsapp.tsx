@@ -195,9 +195,18 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
                     <div style={{ background: m.direcao === "entrada" ? "var(--c21)" : "var(--c7)", borderRadius: 12, padding: "8px 11px", fontSize: 13, color: "var(--c14)", whiteSpace: "pre-wrap", lineHeight: 1.45 }}>
                       {m.texto ?? `[${m.tipoMidia}]`}
                     </div>
+                    {m.status === "failed" && m.erro && (
+                      <div style={{ fontSize: 11, color: "var(--c62)", marginTop: 3, textAlign: "right", lineHeight: 1.4 }}>
+                        <i className="ti ti-alert-circle" aria-hidden style={{ fontSize: 12, marginRight: 3 }} />{m.erro}
+                      </div>
+                    )}
                     <div style={{ display: "flex", gap: 6, alignItems: "center", justifyContent: m.direcao === "entrada" ? "flex-start" : "flex-end", marginTop: 3, fontSize: 11, color: "var(--c10)" }}>
                       {dataHoraBR(m.enviadaEm)}
-                      {m.direcao === "saida" && <span>· {m.origem === "app" ? "pelo app" : "pelo CRM"}{m.status && m.status !== "enviada" ? ` · ${m.status}` : ""}</span>}
+                      {m.direcao === "saida" && (
+                        <span style={{ color: m.status === "failed" ? "var(--c62)" : undefined }}>
+                          · {m.origem === "app" ? "pelo app" : "pelo CRM"}{m.status && m.status !== "enviada" ? ` · ${({ sent: "enviada", delivered: "entregue", read: "lida", failed: "não entregue" } as Record<string, string>)[m.status] ?? m.status}` : ""}
+                        </span>
+                      )}
                       {m.direcao === "entrada" && (
                         <select aria-label="Classificação" value={m.classificacao ?? ""} onChange={(e) => reclassificar(m, e.target.value)}
                           style={{ border: "none", background: "transparent", fontSize: 11, color: "var(--c24)", cursor: "pointer" }}>

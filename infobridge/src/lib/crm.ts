@@ -58,7 +58,7 @@ export type CanalConversa = "whatsapp" | "instagram";
 
 export type MensagemWa = {
   id: string; telefone: string; canal?: CanalConversa; nomePerfil: string | null; direcao: "entrada" | "saida"; origem: "cliente" | "app" | "crm";
-  texto: string | null; tipoMidia: string; status: string | null; classificacao: ClasseWhatsapp | null; lida: boolean;
+  texto: string | null; tipoMidia: string; status: string | null; erro?: string | null; classificacao: ClasseWhatsapp | null; lida: boolean;
   enviadaEm: string; contaId: string | null;
 };
 

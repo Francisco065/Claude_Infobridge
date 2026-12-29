@@ -4,7 +4,7 @@ import { DataSource } from 'typeorm';
 import { createHmac, timingSafeEqual, createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypto';
 import { CrmConta, CrmMensagemWhatsapp, CrmAtividade, ClasseWhatsapp, CrmWhatsappConfig } from '../../database/entities/crm.entity';
 import {
-  classificarMensagem, pediuParaParar, chaveTelefone, normalizarTelefone, telefonesBR, hojeBrasil,
+  classificarMensagem, pediuParaParar, chaveTelefone, normalizarTelefone, telefonesBR, hojeBrasil, explicarErroWhatsapp,
 } from './crm.util';
 
 /**
@@ -454,6 +454,12 @@ export class WhatsappService {
       if (p.category) dados.categoriaPreco = String(p.category).slice(0, 30).toLowerCase();
       if (p.type) dados.tipoPreco = String(p.type).slice(0, 40).toLowerCase();
     }
+    // Falha de entrega: a Meta manda o motivo em errors[]; guarda e registra no log.
+    if (String(st.status) === 'failed') {
+      const e = Array.isArray(st.errors) ? st.errors[0] : null;
+      dados.erro = e ? explicarErroWhatsapp(e) : 'A Meta não informou o motivo.';
+      this.log.warn(`Mensagem ${st.id} falhou: ${JSON.stringify(st.errors ?? null).slice(0, 500)}`);
+    }
     await this.db.getRepository(CrmMensagemWhatsapp).update({ tenantId, waMessageId: st.id }, dados);
   }
 
@@ -665,7 +671,7 @@ export class WhatsappService {
     const corpo: any = await res.json().catch(() => ({}));
     if (!res.ok) {
       this.log.error(`Envio recusado (${res.status}): ${JSON.stringify(corpo?.error ?? corpo).slice(0, 300)}`);
-      throw new BadRequestException(`A Meta recusou o envio: ${corpo?.error?.message ?? res.status}`);
+      throw new BadRequestException(`A Meta recusou o envio. ${corpo?.error ? explicarErroWhatsapp(corpo.error) : `Erro ${res.status}`}`);
     }
     const salvo = await repo.save(repo.create({
       tenantId, contaId: conta?.id ?? null, telefone, direcao: 'saida', origem: 'crm', texto, tipoMidia: 'text',
