@@ -14,6 +14,8 @@ type Config = {
   instagram?: { appId: string | null; temChaveSecreta: boolean; conectado: boolean; usuario: string | null; conectadoEm: string | null; envioAtivo: boolean; tokenExpiraEm: string | null };
 };
 
+type Modelo = { id: string; nome: string; status: string; categoria: string; idioma: string; corpo: string | null };
+
 /** Guarda o "estado" do login do Instagram para conferir na volta (proteção contra pedido forjado). */
 export const CHAVE_ESTADO_IG = "ib-ig-estado";
 
@@ -54,6 +56,9 @@ export default function ConfigWhatsapp({ token, onFechar, onMudou }: { token: st
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [manual, setManual] = useState({ wabaId: "", phoneNumberId: "", token: "" });
+  const [modelos, setModelos] = useState<Modelo[] | null>(null);
+  const [novoModelo, setNovoModelo] = useState({ nome: "", categoria: "UTILITY" as "UTILITY" | "MARKETING", corpo: "", exemplo: "" });
   const sessao = useRef<{ code?: string; waba?: string; phone?: string | null }>({});
 
   const carregar = useCallback(async () => {
@@ -122,6 +127,34 @@ export default function ConfigWhatsapp({ token, onFechar, onMudou }: { token: st
         extras: { setup: {}, featureType: "whatsapp_business_app_onboarding", sessionInfoVersion: "3" },
       });
     } catch (e) { setErro((e as Error).message); setOcupado(false); }
+  }
+
+  async function conectarManual() {
+    setErro(""); setAviso(""); setOcupado(true);
+    try {
+      const c = await apiPost<Config>("/crm/whatsapp/conectar-manual", token, manual);
+      setCfg(c); setManual({ wabaId: "", phoneNumberId: "", token: "" }); setAviso(`Número ${c.numeroExibicao ?? ""} conectado.`); onMudou();
+    } catch (e) { setErro((e as Error).message); }
+    finally { setOcupado(false); }
+  }
+
+  async function carregarModelos() {
+    setErro("");
+    try { setModelos(await apiFetch<Modelo[]>("/crm/whatsapp/modelos", token)); } catch (e) { setErro((e as Error).message); }
+  }
+
+  async function criarModelo() {
+    setErro(""); setAviso(""); setOcupado(true);
+    try {
+      const exemplos = novoModelo.exemplo.split(";").map((x) => x.trim()).filter(Boolean);
+      const r = await apiPost<{ status: string | null }>("/crm/whatsapp/modelos", token, {
+        nome: novoModelo.nome, categoria: novoModelo.categoria, corpo: novoModelo.corpo, ...(exemplos.length ? { exemplos } : {}),
+      });
+      setAviso(`Modelo enviado para a Meta${r.status ? ` (situação: ${r.status})` : ""}.`);
+      setNovoModelo({ nome: "", categoria: "UTILITY", corpo: "", exemplo: "" });
+      carregarModelos();
+    } catch (e) { setErro((e as Error).message); }
+    finally { setOcupado(false); }
   }
 
   async function envio(ativo: boolean) {
@@ -228,6 +261,36 @@ export default function ConfigWhatsapp({ token, onFechar, onMudou }: { token: st
                     Responder pelo CRM (só quem escreveu nas últimas 24h; nunca para &quot;Não abordar&quot;)
                   </label>
                   <div><button onClick={desconectar} style={{ ...botaoSecundario, color: "var(--c62)" }}><i className="ti ti-plug-x" aria-hidden />Desligar do CRM</button></div>
+                  <details style={{ borderTop: "1px solid var(--c35)", paddingTop: 10 }} onToggle={(e) => { if ((e.target as HTMLDetailsElement).open && !modelos) carregarModelos(); }}>
+                    <summary style={{ fontSize: 13, fontWeight: 600, color: "var(--c14)", cursor: "pointer" }}>Modelos de mensagem</summary>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
+                      <span style={{ fontSize: 12, color: "var(--c10)", lineHeight: 1.5 }}>
+                        Cria modelos na conta do WhatsApp para a Meta aprovar. O CRM só cria e lista; não dispara modelos para ninguém.
+                      </span>
+                      {modelos && (modelos.length === 0 ? <span style={{ fontSize: 12, color: "var(--c10)" }}>Nenhum modelo ainda.</span> : (
+                        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                          {modelos.map((m) => (
+                            <div key={m.id} style={{ fontSize: 12, color: "var(--c18)" }}>
+                              <b style={{ fontFamily: MONO }}>{m.nome}</b> · {m.categoria} · {m.idioma} · <span style={{ color: m.status === "APPROVED" ? "var(--c3)" : "var(--c10)" }}>{m.status}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 160px", gap: 8 }}>
+                        <div><label style={labelBase} htmlFor="md-nome">Nome (minúsculas, números e _)</label>
+                          <input id="md-nome" value={novoModelo.nome} onChange={(e) => setNovoModelo((m) => ({ ...m, nome: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_") }))} style={inputBase} /></div>
+                        <div><label style={labelBase} htmlFor="md-cat">Categoria</label>
+                          <select id="md-cat" value={novoModelo.categoria} onChange={(e) => setNovoModelo((m) => ({ ...m, categoria: e.target.value as "UTILITY" | "MARKETING" }))} style={inputBase}>
+                            <option value="UTILITY">Utilidade</option><option value="MARKETING">Marketing</option>
+                          </select></div>
+                        <div style={{ gridColumn: "1 / -1" }}><label style={labelBase} htmlFor="md-corpo">Texto (use {"{{1}}"}, {"{{2}}"} para variáveis)</label>
+                          <textarea id="md-corpo" rows={3} value={novoModelo.corpo} onChange={(e) => setNovoModelo((m) => ({ ...m, corpo: e.target.value }))} style={{ ...inputBase, resize: "vertical" }} /></div>
+                        <div style={{ gridColumn: "1 / -1" }}><label style={labelBase} htmlFor="md-ex">Exemplos das variáveis, separados por ponto e vírgula</label>
+                          <input id="md-ex" value={novoModelo.exemplo} onChange={(e) => setNovoModelo((m) => ({ ...m, exemplo: e.target.value }))} style={inputBase} /></div>
+                      </div>
+                      <div><button onClick={criarModelo} disabled={ocupado || !novoModelo.nome || !novoModelo.corpo.trim()} style={botaoSecundario}><i className="ti ti-template" aria-hidden />Criar modelo</button></div>
+                    </div>
+                  </details>
                 </>
               ) : (
                 <>
@@ -241,6 +304,26 @@ export default function ConfigWhatsapp({ token, onFechar, onMudou }: { token: st
                       <i className="ti ti-brand-whatsapp" aria-hidden style={{ fontSize: 16 }} />{ocupado ? "Aguardando a Meta…" : "Conectar WhatsApp"}
                     </button>
                   </div>
+                  <details style={{ borderTop: "1px solid var(--c35)", paddingTop: 10 }}>
+                    <summary style={{ fontSize: 13, fontWeight: 600, color: "var(--c14)", cursor: "pointer" }}>Conectar o número de teste da Meta (para os vídeos da análise do app)</summary>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
+                      <span style={{ fontSize: 12, color: "var(--c10)", lineHeight: 1.5 }}>
+                        No painel do app, em WhatsApp → Configuração da API, copie o ID da conta do WhatsApp Business, o ID do número de teste e o token.
+                        Depois que a Meta liberar o acesso avançado, desligue este e conecte o número do app pelo botão acima.
+                      </span>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                        <div><label style={labelBase} htmlFor="mn-waba">ID da conta do WhatsApp Business</label>
+                          <input id="mn-waba" value={manual.wabaId} inputMode="numeric" onChange={(e) => setManual((m) => ({ ...m, wabaId: e.target.value.replace(/\D/g, "") }))} style={inputBase} /></div>
+                        <div><label style={labelBase} htmlFor="mn-num">ID do número de telefone</label>
+                          <input id="mn-num" value={manual.phoneNumberId} inputMode="numeric" onChange={(e) => setManual((m) => ({ ...m, phoneNumberId: e.target.value.replace(/\D/g, "") }))} style={inputBase} /></div>
+                        <div style={{ gridColumn: "1 / -1" }}><label style={labelBase} htmlFor="mn-tok">Token de acesso</label>
+                          <input id="mn-tok" type="password" autoComplete="off" value={manual.token} onChange={(e) => setManual((m) => ({ ...m, token: e.target.value.trim() }))} style={inputBase} /></div>
+                      </div>
+                      <div><button onClick={conectarManual} disabled={ocupado || !(manual.wabaId && manual.phoneNumberId && manual.token) || !cfg.temChaveSecreta} style={botaoSecundario}>
+                        <i className="ti ti-plug" aria-hidden />Conectar número de teste
+                      </button></div>
+                    </div>
+                  </details>
                 </>
               )}
             </div>

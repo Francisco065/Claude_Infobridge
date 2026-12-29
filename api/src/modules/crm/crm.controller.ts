@@ -13,7 +13,7 @@ import {
   FiltroContasDto, CriarContaDto, AtualizarContaDto, ContatoDto, AtividadeDto, AtualizarAtividadeDto,
   WhatsappManualDto, ImportarDto, EnviarWhatsappDto, AtualizarMensagemDto, VincularConversaDto,
   ConfigWhatsappDto, ConectarWhatsappDto, EnvioWhatsappDto, CustosConfigDto,
-  ConfigInstagramDto, AutorizarInstagramDto, ConectarInstagramDto, Canal,
+  ConfigInstagramDto, AutorizarInstagramDto, ConectarInstagramDto, Canal, ConectarManualDto, CriarModeloDto,
 } from './crm.dto';
 import { IsUUID } from 'class-validator';
 
@@ -134,6 +134,18 @@ export class CrmController {
   @Post('whatsapp/conectar')
   @ApiOperation({ summary: '[Admin interno] Fim do cadastro incorporado: troca o código, assina os avisos e pede a sincronização' })
   conectar(@TenantId() t: string, @Body() dto: ConectarWhatsappDto) { return this.wa.conectar(t, dto.codigo, dto.wabaId, dto.phoneNumberId); }
+
+  @Post('whatsapp/conectar-manual')
+  @ApiOperation({ summary: '[Admin interno] Liga um número copiado do painel da Meta (ex.: número de teste), com o token dele' })
+  conectarManual(@TenantId() t: string, @Body() dto: ConectarManualDto) { return this.wa.conectarManual(t, dto.wabaId, dto.phoneNumberId, dto.token); }
+
+  @Get('whatsapp/modelos')
+  @ApiOperation({ summary: '[Admin interno] Modelos de mensagem da conta do WhatsApp conectada' })
+  modelos(@TenantId() t: string) { return this.wa.modelos(t); }
+
+  @Post('whatsapp/modelos')
+  @ApiOperation({ summary: '[Admin interno] Cria um modelo de mensagem na Meta (o CRM não dispara modelos)' })
+  criarModelo(@TenantId() t: string, @Body() dto: CriarModeloDto) { return this.wa.criarModelo(t, dto); }
 
   @Post('whatsapp/envio')
   @ApiOperation({ summary: '[Admin interno] Liga ou desliga responder pelo CRM' })

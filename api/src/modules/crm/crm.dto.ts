@@ -217,3 +217,17 @@ export class ConectarInstagramDto {
   @ApiProperty() @IsString() @IsNotEmpty() @Length(10, 2000) codigo: string;
   @ApiProperty() @IsString() @Matches(RE_RETORNO_IG, { message: 'Endereço de volta inválido' }) redirectUri: string;
 }
+
+export class ConectarManualDto {
+  @ApiProperty() @IsString() @Matches(/^\d{5,30}$/, { message: 'O ID da conta do WhatsApp tem só números' }) wabaId: string;
+  @ApiProperty() @IsString() @Matches(/^\d{5,30}$/, { message: 'O ID do número tem só números' }) phoneNumberId: string;
+  /** Token copiado do painel da Meta (só gravação; nunca volta na resposta). */
+  @ApiProperty() @IsString() @Matches(/^[A-Za-z0-9_-]{20,1000}$/, { message: 'Token inválido' }) token: string;
+}
+
+export class CriarModeloDto {
+  @ApiProperty() @IsString() @Matches(/^[a-z0-9_]{1,512}$/, { message: 'Nome do modelo: só letras minúsculas, números e _' }) nome: string;
+  @ApiProperty() @IsIn(['UTILITY', 'MARKETING']) categoria: 'UTILITY' | 'MARKETING';
+  @ApiProperty() @IsString() @IsNotEmpty() @Length(1, 1024) corpo: string;
+  @ApiPropertyOptional() @IsOptional() @IsArray() @ArrayMaxSize(10) @IsString({ each: true }) @Length(1, 200, { each: true }) exemplos?: string[];
+}

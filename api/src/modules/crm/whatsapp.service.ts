@@ -121,7 +121,7 @@ export class WhatsappService {
       method: metodo,
       headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
       body: corpo ? JSON.stringify(corpo) : undefined,
-    });
+    }).catch(() => { throw new ServiceUnavailableException('Não consegui falar com a Meta agora. Tente de novo em instantes.'); });
     const j: any = await res.json().catch(() => ({}));
     if (!res.ok) throw new BadRequestException(`A Meta recusou (${caminho.split('?')[0]}): ${j?.error?.message ?? res.status}`);
     return j;
@@ -165,6 +165,53 @@ export class WhatsappService {
       tokenEnc: this.cifrar(token), conectadoEm: new Date(), sincronizacao: `${new Date().toISOString()} · ${notas.join(' · ')}`,
     });
     return this.verConfig(tenantId);
+  }
+
+  /**
+   * Ligação manual com um número e um token copiados do painel da Meta (ex.: o
+   * número de teste da Meta em WhatsApp → Configuração da API). Serve para gravar
+   * os vídeos da análise do app antes de ter o acesso avançado.
+   */
+  async conectarManual(tenantId: string, wabaId: string, phoneNumberId: string, token: string) {
+    const c = await this.config(tenantId);
+    if (!c.appId || !c.appSecretEnc) throw new BadRequestException('Salve o App ID e a chave secreta do app antes de conectar.');
+    const num = await this.graph(`${encodeURIComponent(phoneNumberId)}?fields=id,display_phone_number,verified_name`, token);
+    await this.graph(`${encodeURIComponent(wabaId)}/subscribed_apps`, token, 'POST');
+    await this.repoConfig().update({ id: c.id }, {
+      wabaId, phoneNumberId: num?.id ?? phoneNumberId, numeroExibicao: num?.display_phone_number ?? null, nomeVerificado: num?.verified_name ?? null,
+      tokenEnc: this.cifrar(token), conectadoEm: new Date(), sincronizacao: `${new Date().toISOString()} · ligação manual (número copiado do painel da Meta)`,
+    });
+    return this.verConfig(tenantId);
+  }
+
+  // ── Modelos de mensagem (só criar e listar; o CRM não dispara modelos) ──
+
+  private async credenciaisWaba(tenantId: string) {
+    const c = await this.repoConfig().findOne({ where: { tenantId } });
+    const token = this.decifrar(c?.tokenEnc);
+    if (!c?.wabaId || !token) throw new BadRequestException('Conecte o número antes de mexer nos modelos de mensagem.');
+    return { wabaId: c.wabaId, token };
+  }
+
+  async modelos(tenantId: string) {
+    const { wabaId, token } = await this.credenciaisWaba(tenantId);
+    const r = await this.graph(`${encodeURIComponent(wabaId)}/message_templates?fields=id,name,status,category,language,components&limit=50`, token);
+    return (r?.data ?? []).map((m: any) => ({
+      id: m.id, nome: m.name, status: m.status, categoria: m.category, idioma: m.language,
+      corpo: (m.components ?? []).find((x: any) => x.type === 'BODY')?.text ?? null,
+    }));
+  }
+
+  async criarModelo(tenantId: string, dados: { nome: string; categoria: 'UTILITY' | 'MARKETING'; corpo: string; exemplos?: string[] }) {
+    const { wabaId, token } = await this.credenciaisWaba(tenantId);
+    const variaveis = (dados.corpo.match(/\{\{\d+\}\}/g) ?? []).length;
+    if (variaveis && (dados.exemplos?.length ?? 0) < variaveis) throw new BadRequestException(`O texto tem ${variaveis} variável(is) {{n}}: informe um exemplo para cada uma.`);
+    const body: any = { type: 'BODY', text: dados.corpo };
+    if (variaveis) body.example = { body_text: [dados.exemplos!.slice(0, variaveis)] };
+    const r = await this.graph(`${encodeURIComponent(wabaId)}/message_templates`, token, 'POST', {
+      name: dados.nome, language: 'pt_BR', category: dados.categoria, components: [body],
+    });
+    return { id: r?.id ?? null, status: r?.status ?? null, categoria: r?.category ?? dados.categoria };
   }
 
   async ligarEnvio(tenantId: string, ativo: boolean) {
