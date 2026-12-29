@@ -428,9 +428,13 @@ export class CrmWhatsappConfig {
   @Column({ name: 'franquia_servico', type: 'int', default: 1000 })
   franquiaServico: number;
 
-  // ── Instagram (API do Instagram com login do Instagram, no mesmo app da Meta) ──
+  // ── Instagram (API do Instagram com login unificado, no mesmo app da Meta) ──
 
-  /** Id do app do Instagram (aparece no painel da Meta, em Login do Instagram). */
+  /** ID da configuração do login unificado do Instagram (config_id no painel da Meta). */
+  @Column({ name: 'ig_config_id', type: 'varchar', length: 40, nullable: true })
+  igConfigId: string | null;
+
+  /** Antigo: id do app do Instagram (login do Instagram, que a Meta não libera para apps novos). */
   @Column({ name: 'ig_app_id', type: 'varchar', length: 40, nullable: true })
   igAppId: string | null;
 
@@ -447,7 +451,7 @@ export class CrmWhatsappConfig {
   @Column({ name: 'ig_token_enc', type: 'text', nullable: true })
   igTokenEnc: string | null;
 
-  /** O token do Instagram vale 60 dias; o CRM renova sozinho antes de vencer. */
+  /** Validade do token (o do login unificado é de usuário do sistema e não vence; fica vazio). */
   @Column({ name: 'ig_token_expira_em', type: 'timestamptz', nullable: true })
   igTokenExpiraEm: Date | null;
 

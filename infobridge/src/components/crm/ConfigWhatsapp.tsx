@@ -11,7 +11,7 @@ type Config = {
   appId: string | null; configId: string | null; temChaveSecreta: boolean; verifyToken: string; caminhoWebhook: string; urlWebhook: string | null;
   conectado: boolean; wabaId: string | null; phoneNumberId: string | null; numeroExibicao: string | null; nomeVerificado: string | null;
   conectadoEm: string | null; envioAtivo: boolean; sincronizacao: string | null; versaoGraph: string;
-  instagram?: { appId: string | null; temChaveSecreta: boolean; conectado: boolean; usuario: string | null; conectadoEm: string | null; envioAtivo: boolean; tokenExpiraEm: string | null };
+  instagram?: { configId: string | null; pronto: boolean; conectado: boolean; usuario: string | null; conectadoEm: string | null; envioAtivo: boolean; tokenExpiraEm: string | null };
 };
 
 type Modelo = { id: string; nome: string; status: string; categoria: string; idioma: string; corpo: string | null };
@@ -50,8 +50,7 @@ export default function ConfigWhatsapp({ token, onFechar, onMudou }: { token: st
   const [appId, setAppId] = useState("");
   const [configId, setConfigId] = useState("");
   const [segredo, setSegredo] = useState("");
-  const [igAppId, setIgAppId] = useState("");
-  const [igSegredo, setIgSegredo] = useState("");
+  const [igConfigId, setIgConfigId] = useState("");
   const [retornoIg, setRetornoIg] = useState("");
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
@@ -64,7 +63,7 @@ export default function ConfigWhatsapp({ token, onFechar, onMudou }: { token: st
   const carregar = useCallback(async () => {
     try {
       const c = await apiFetch<Config>("/crm/whatsapp/config", token);
-      setCfg(c); setAppId(c.appId ?? ""); setConfigId(c.configId ?? ""); setIgAppId(c.instagram?.appId ?? "");
+      setCfg(c); setAppId(c.appId ?? ""); setConfigId(c.configId ?? ""); setIgConfigId(c.instagram?.configId ?? "");
     } catch (e) { setErro((e as Error).message); }
   }, [token]);
   useEffect(() => { carregar(); setRetornoIg(`${window.location.origin}/crm/instagram`); }, [carregar]);
@@ -166,8 +165,8 @@ export default function ConfigWhatsapp({ token, onFechar, onMudou }: { token: st
   async function salvarIg() {
     setErro(""); setAviso(""); setOcupado(true);
     try {
-      const c = await apiPut<Config>("/crm/instagram/config", token, { appId: igAppId, ...(igSegredo ? { appSecret: igSegredo } : {}) });
-      setCfg(c); setIgSegredo(""); setAviso("Dados do app do Instagram salvos.");
+      const c = await apiPut<Config>("/crm/instagram/config", token, { configId: igConfigId });
+      setCfg(c); setAviso("ID da configuração do Instagram salvo.");
     } catch (e) { setErro((e as Error).message); }
     finally { setOcupado(false); }
   }
@@ -179,7 +178,7 @@ export default function ConfigWhatsapp({ token, onFechar, onMudou }: { token: st
       const estado = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
       sessionStorage.setItem(CHAVE_ESTADO_IG, estado);
       const { url } = await apiPost<{ url: string }>("/crm/instagram/autorizar", token, { redirectUri: retornoIg, estado });
-      if (!url.startsWith("https://www.instagram.com/oauth/authorize?")) throw new Error("Endereço de login inesperado.");
+      if (!url.startsWith("https://www.facebook.com/dialog/oauth?")) throw new Error("Endereço de login inesperado.");
       window.location.href = url;
     } catch (e) { setErro((e as Error).message); setOcupado(false); }
   }
@@ -334,7 +333,7 @@ export default function ConfigWhatsapp({ token, onFechar, onMudou }: { token: st
                   <div style={{ fontSize: 13, color: "var(--c18)" }}>
                     Conectado: <b>@{cfg.instagram.usuario}</b>
                     {cfg.instagram.tokenExpiraEm && <div style={{ fontSize: 12, color: "var(--c10)", marginTop: 4 }}>
-                      {`Acesso válido até ${new Date(cfg.instagram.tokenExpiraEm).toLocaleDateString("pt-BR")}; o CRM renova sozinho enquanto a caixa for aberta de vez em quando.`}
+                      {`Acesso válido até ${new Date(cfg.instagram.tokenExpiraEm).toLocaleDateString("pt-BR")}; depois disso, é só conectar de novo.`}
                     </div>}
                   </div>
                   <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--c18)" }}>
@@ -346,29 +345,28 @@ export default function ConfigWhatsapp({ token, onFechar, onMudou }: { token: st
               ) : (
                 <>
                   <span style={{ fontSize: 12, color: "var(--c10)", lineHeight: 1.5 }}>
-                    No mesmo app da Meta, adicione o produto Instagram e abra &quot;API com login do Instagram&quot;. Copie de lá o ID e a chave secreta do app do Instagram (são diferentes dos do WhatsApp).
+                    No mesmo app da Meta, em Casos de uso → Instagram → Personalizar → &quot;Configuração da API com login unificado&quot;, copie o ID da configuração. O CRM usa o App ID e a chave secreta do passo 1, e liga o webhook do Instagram sozinho ao conectar.
                   </span>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                    <div><label style={labelBase} htmlFor="ig-app">ID do app do Instagram</label><input id="ig-app" value={igAppId} onChange={(e) => setIgAppId(e.target.value.replace(/\D/g, ""))} inputMode="numeric" style={inputBase} /></div>
-                    <div>
-                      <label style={labelBase} htmlFor="ig-seg">Chave secreta do app do Instagram {cfg.instagram?.temChaveSecreta && <span style={{ color: "var(--c3)" }}>(já salva)</span>}</label>
-                      <input id="ig-seg" type="password" autoComplete="off" value={igSegredo} onChange={(e) => setIgSegredo(e.target.value.trim())} style={inputBase} />
+                  <div>
+                    <label style={labelBase} htmlFor="ig-cfg">ID da configuração do Instagram</label>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <input id="ig-cfg" value={igConfigId} onChange={(e) => setIgConfigId(e.target.value.replace(/\D/g, ""))} inputMode="numeric" style={inputBase} />
+                      <button onClick={salvarIg} disabled={ocupado} style={botaoSecundario}><i className="ti ti-device-floppy" aria-hidden />Salvar</button>
                     </div>
                   </div>
-                  <div><button onClick={salvarIg} disabled={ocupado} style={botaoSecundario}><i className="ti ti-device-floppy" aria-hidden />Salvar dados do Instagram</button></div>
-                  {[["Endereço de volta (cole em \"URIs de redirecionamento do OAuth\")", retornoIg], ["URL de retorno do webhook (a mesma do WhatsApp)", webhook], ["Token de verificação (o mesmo)", cfg.verifyToken]].map(([r, v]) => (
-                    <div key={r}>
-                      <div style={labelBase}>{r}</div>
-                      <div style={{ display: "flex", gap: 6 }}>
-                        <code style={{ ...inputBase, fontFamily: MONO, fontSize: 12, overflowX: "auto", whiteSpace: "nowrap" }}>{v}</code>
-                        <button onClick={() => copiar(v)} style={{ ...botaoSecundario, padding: "6px 10px" }} aria-label={`Copiar ${r}`}><i className="ti ti-copy" aria-hidden /></button>
-                      </div>
-                    </div>
-                  ))}
-                  <span style={{ fontSize: 12, color: "var(--c10)" }}>No webhook do Instagram, marque o campo <b>messages</b>.</span>
                   <div>
-                    <button onClick={conectarIg} disabled={ocupado || !(cfg.instagram?.appId && cfg.instagram?.temChaveSecreta)}
-                      style={{ ...botaoPrimario, background: "#C13584", opacity: ocupado || !(cfg.instagram?.appId && cfg.instagram?.temChaveSecreta) ? 0.5 : 1 }}>
+                    <div style={labelBase}>Endereço de volta (já registrado na configuração da Meta)</div>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <code style={{ ...inputBase, fontFamily: MONO, fontSize: 12, overflowX: "auto", whiteSpace: "nowrap" }}>{retornoIg}</code>
+                      <button onClick={() => copiar(retornoIg)} style={{ ...botaoSecundario, padding: "6px 10px" }} aria-label="Copiar endereço de volta"><i className="ti ti-copy" aria-hidden /></button>
+                    </div>
+                  </div>
+                  <span style={{ fontSize: 12, color: "var(--c10)", lineHeight: 1.5 }}>
+                    No login, entre com o Facebook ou o Instagram, escolha o portfólio da Infobridge e a conta @ do Instagram. Se aparecer &quot;Permitir acesso às mensagens&quot;, deixe ligado.
+                  </span>
+                  <div>
+                    <button onClick={conectarIg} disabled={ocupado || !cfg.instagram?.pronto}
+                      style={{ ...botaoPrimario, background: "#C13584", opacity: ocupado || !cfg.instagram?.pronto ? 0.5 : 1 }}>
                       <i className="ti ti-brand-instagram" aria-hidden style={{ fontSize: 16 }} />Conectar o Instagram
                     </button>
                   </div>

@@ -94,18 +94,25 @@ export class WhatsappService {
       appId: c.appId, configId: c.configId, temChaveSecreta: !!c.appSecretEnc, verifyToken: c.verifyToken,
       caminhoWebhook: '/api/v1/whatsapp/webhook',
       // Endereço público da API (o Railway preenche RAILWAY_PUBLIC_DOMAIN sozinho).
-      urlWebhook: process.env.WHATSAPP_URL_PUBLICA_API
-        ? `${process.env.WHATSAPP_URL_PUBLICA_API.replace(/\/$/, '')}/api/v1/whatsapp/webhook`
-        : process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}/api/v1/whatsapp/webhook` : null,
+      urlWebhook: this.urlWebhook(),
       conectado: !!(c.tokenEnc && c.phoneNumberId),
       wabaId: c.wabaId, phoneNumberId: c.phoneNumberId, numeroExibicao: c.numeroExibicao, nomeVerificado: c.nomeVerificado,
       conectadoEm: c.conectadoEm, envioAtivo: c.envioAtivo, sincronizacao: c.sincronizacao, versaoGraph: this.cfg.versao,
       instagram: {
-        appId: c.igAppId, temChaveSecreta: !!c.igAppSecretEnc, conectado: !!(c.igTokenEnc && c.igUserId),
+        configId: c.igConfigId, pronto: !!(c.appId && c.appSecretEnc && c.igConfigId), conectado: !!(c.igTokenEnc && c.igUserId),
         usuario: c.igUsuario, conectadoEm: c.igConectadoEm, envioAtivo: c.igEnvioAtivo, tokenExpiraEm: c.igTokenExpiraEm,
       },
     };
   }
+
+  /** Endereço público do webhook (o Railway preenche RAILWAY_PUBLIC_DOMAIN sozinho). */
+  urlWebhook(): string | null {
+    return process.env.WHATSAPP_URL_PUBLICA_API
+      ? `${process.env.WHATSAPP_URL_PUBLICA_API.replace(/\/$/, '')}/api/v1/whatsapp/webhook`
+      : process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}/api/v1/whatsapp/webhook` : null;
+  }
+
+  get versaoGraph(): string { return this.cfg.versao; }
 
   async salvarConfig(tenantId: string, dados: { appId?: string | null; configId?: string | null; appSecret?: string | null }) {
     const c = await this.config(tenantId);

@@ -6,21 +6,23 @@ import { classificarMensagem } from './crm.util';
 import { WhatsappService } from './whatsapp.service';
 
 /**
- * Direct do Instagram na mesma caixa do CRM (API do Instagram com login do
- * Instagram, no mesmo app da Meta usado para o WhatsApp).
+ * Direct do Instagram na mesma caixa do CRM, pela API do Instagram com login
+ * unificado (a Meta não libera mais o "login do Instagram" para apps novos).
  *
- * Ligação: o Francisco cola o ID e a chave secreta do app do Instagram (painel
- * da Meta → Instagram → Login do Instagram) na tela de conexão e clica em
- * "Conectar o Instagram". O Instagram devolve um código para /crm/instagram, o
- * CRM troca pelo token de 60 dias, assina os avisos de mensagem da conta e
- * renova o token sozinho antes de vencer.
+ * Ligação: no painel da Meta (Instagram → Configuração da API com login
+ * unificado) fica uma configuração com instagram_basic e
+ * instagram_manage_messages e o endereço de volta /crm/instagram. O Francisco
+ * cola o ID dessa configuração na tela de conexão e clica em "Conectar o
+ * Instagram". O login da Meta devolve um código para /crm/instagram, o CRM
+ * troca pelo token (usuário do sistema de integração, não vence) com o ID e a
+ * chave secreta do app da Meta (os mesmos do WhatsApp, passo 1), lê a conta
+ * profissional compartilhada, assina as mensagens dela e liga o webhook do
+ * Instagram no app.
  *
  * Regras (as mesmas da Meta): só responde quem escreveu primeiro, dentro de 24h
  * da última mensagem da pessoa; nunca quem está em "Não abordar"; uma mensagem
  * por clique. A Meta não cobra por mensagem no Instagram.
  */
-const ESCOPOS = 'instagram_business_basic,instagram_business_manage_messages';
-const VERSAO = () => process.env.INSTAGRAM_GRAPH_VERSION?.trim() || 'v24.0';
 const DIA = 24 * 3600 * 1000;
 
 @Injectable()
@@ -29,73 +31,91 @@ export class InstagramService {
 
   constructor(@InjectDataSource() private readonly db: DataSource, private readonly wa: WhatsappService) {}
 
+  private versao() { return process.env.INSTAGRAM_GRAPH_VERSION?.trim() || this.wa.versaoGraph; }
+
   // ── Configuração e ligação ────────────────────────────────
 
-  async salvarConfig(tenantId: string, dados: { appId?: string | null; appSecret?: string | null }) {
+  async salvarConfig(tenantId: string, dados: { configId?: string | null }) {
     const c = await this.wa.config(tenantId);
-    const mudar: Partial<CrmWhatsappConfig> = {};
-    if (dados.appId !== undefined) mudar.igAppId = dados.appId?.trim() || null;
-    if (dados.appSecret) mudar.igAppSecretEnc = this.wa.cifrar(dados.appSecret.trim());
-    if (Object.keys(mudar).length) await this.wa.repoConfig().update({ id: c.id }, mudar);
+    if (dados.configId !== undefined) await this.wa.repoConfig().update({ id: c.id }, { igConfigId: dados.configId?.trim() || null });
     return this.wa.verConfig(tenantId);
   }
 
-  /** Endereço de autorização do Instagram (a tela abre ele). */
+  /** Endereço do login unificado (a tela abre ele). */
   async enderecoAutorizacao(tenantId: string, redirectUri: string, estado: string) {
     const c = await this.wa.config(tenantId);
-    if (!c.igAppId) throw new BadRequestException('Salve o ID do app do Instagram antes de conectar.');
-    const q = new URLSearchParams({ client_id: c.igAppId, redirect_uri: redirectUri, response_type: 'code', scope: ESCOPOS, state: estado });
-    return { url: `https://www.instagram.com/oauth/authorize?${q.toString()}` };
+    if (!c.appId) throw new BadRequestException('Salve o App ID do app da Meta no passo 1 antes de conectar o Instagram.');
+    if (!c.igConfigId) throw new BadRequestException('Salve o ID da configuração do Instagram antes de conectar.');
+    const q = new URLSearchParams({ client_id: c.appId, config_id: c.igConfigId, redirect_uri: redirectUri, response_type: 'code', state: estado });
+    return { url: `https://www.facebook.com/dialog/oauth?${q.toString()}` };
   }
 
+  /** Chamada à Graph API do Facebook (o login unificado usa graph.facebook.com). */
   private async ig(caminho: string, token: string | null, metodo = 'GET', corpo?: unknown) {
     let res: Response;
     try {
-      res = await fetch(`https://graph.instagram.com/${caminho}`, {
+      res = await fetch(`https://graph.facebook.com/${this.versao()}/${caminho}`, {
         method: metodo,
         headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
         body: corpo ? JSON.stringify(corpo) : undefined,
       });
     } catch {
-      throw new ServiceUnavailableException('Não consegui falar com o Instagram agora. Tente de novo em instantes.');
+      throw new ServiceUnavailableException('Não consegui falar com a Meta agora. Tente de novo em instantes.');
     }
     const j: any = await res.json().catch(() => ({}));
-    if (!res.ok) throw new BadRequestException(`O Instagram recusou (${caminho.split('?')[0]}): ${j?.error?.message ?? j?.error_message ?? res.status}`);
+    if (!res.ok) throw new BadRequestException(`A Meta recusou (${caminho.split('?')[0]}): ${j?.error?.message ?? res.status}`);
     return j;
   }
 
-  /** Fim da autorização: código → token curto → token de 60 dias → conta → assina os avisos. */
+  /** Fim do login: código → token → conta do Instagram → assina as mensagens → webhook do app. */
   async conectar(tenantId: string, codigoBruto: string, redirectUri: string) {
     const c = await this.wa.config(tenantId);
-    const segredo = this.wa.decifrar(c.igAppSecretEnc);
-    if (!c.igAppId || !segredo) throw new BadRequestException('Salve o ID e a chave secreta do app do Instagram antes de conectar.');
+    const segredo = this.wa.decifrar(c.appSecretEnc);
+    if (!c.appId || !segredo) throw new BadRequestException('Salve o App ID e a chave secreta do app da Meta no passo 1 antes de conectar.');
     const codigo = codigoBruto.replace(/#_$/, '').trim();
 
-    const form = new URLSearchParams({ client_id: c.igAppId, client_secret: segredo, grant_type: 'authorization_code', redirect_uri: redirectUri, code: codigo });
-    const r1 = await fetch('https://api.instagram.com/oauth/access_token', { method: 'POST', body: form })
-      .catch(() => { throw new ServiceUnavailableException('Não consegui falar com o Instagram agora. Tente de novo em instantes.'); });
-    const j1: any = await r1.json().catch(() => ({}));
-    if (!r1.ok) throw new BadRequestException(`O Instagram recusou o código: ${j1?.error_message ?? j1?.error?.message ?? r1.status}`);
-    const curto: string | undefined = j1?.access_token ?? j1?.data?.[0]?.access_token;
-    if (!curto) throw new BadRequestException('O Instagram não devolveu o token. Tente conectar de novo.');
+    const q = new URLSearchParams({ client_id: c.appId, client_secret: segredo, redirect_uri: redirectUri, code: codigo });
+    const j = await this.ig(`oauth/access_token?${q.toString()}`, null).catch((e: Error) => {
+      if (e instanceof BadRequestException) throw new BadRequestException(`A Meta não aceitou o código do login: ${e.message.replace(/^A Meta recusou \([^)]*\): /, '')}`);
+      throw e;
+    });
+    const token: string | undefined = j?.access_token;
+    if (!token) throw new BadRequestException('A Meta não devolveu o token. Tente conectar de novo.');
+    const expira = Number(j?.expires_in) > 0 ? new Date(Date.now() + Number(j.expires_in) * 1000) : null;
 
-    const longo = await this.ig(
-      `access_token?grant_type=ig_exchange_token&client_secret=${encodeURIComponent(segredo)}&access_token=${encodeURIComponent(curto)}`, null,
-    );
-    const token: string = longo?.access_token;
-    if (!token) throw new BadRequestException('O Instagram não devolveu o token de 60 dias.');
-    const expira = new Date(Date.now() + (Number(longo?.expires_in) || 60 * 24 * 3600) * 1000);
-
-    const eu = await this.ig(`${VERSAO()}/me?fields=user_id,username`, token);
-    const igUserId = eu?.user_id ? String(eu.user_id) : null;
-    if (!igUserId) throw new BadRequestException('Não consegui ler a conta do Instagram conectada.');
-    await this.ig(`${VERSAO()}/${encodeURIComponent(igUserId)}/subscribed_apps?subscribed_fields=messages`, token, 'POST');
+    const contas = await this.ig('me/assigned_instagram_accounts?fields=id,username', token);
+    const lista: any[] = Array.isArray(contas?.data) ? contas.data : [];
+    if (!lista.length) throw new BadRequestException('Nenhuma conta do Instagram foi compartilhada no login. Conecte de novo e escolha a conta @ da Infobridge.');
+    const conta = lista[0];
+    const igUserId = String(conta.id);
+    await this.ig(`${encodeURIComponent(igUserId)}/subscribed_apps?subscribed_fields=messages`, token, 'POST');
 
     await this.wa.repoConfig().update({ id: c.id }, {
-      igUserId, igUsuario: eu?.username ?? null, igTokenEnc: this.wa.cifrar(token),
+      igUserId, igUsuario: conta?.username ?? null, igTokenEnc: this.wa.cifrar(token),
       igTokenExpiraEm: expira, igTokenRenovadoEm: new Date(), igConectadoEm: new Date(),
     });
-    return this.wa.verConfig(tenantId);
+    const aviso = await this.ligarWebhookDoApp(c.appId, segredo, c.verifyToken);
+    return { ...(await this.wa.verConfig(tenantId)), ...(aviso ? { aviso } : {}) };
+  }
+
+  /**
+   * Liga o webhook do objeto Instagram no app da Meta, com o mesmo endereço e o
+   * mesmo token de verificação do WhatsApp (a Meta confere chamando o endereço).
+   * Devolve um aviso se não der, sem desfazer a ligação.
+   */
+  private async ligarWebhookDoApp(appId: string, segredo: string, verifyToken: string | null): Promise<string | null> {
+    const url = this.wa.urlWebhook();
+    if (!url || !verifyToken) return 'Não consegui ligar o webhook do Instagram sozinho: falta o endereço público da API.';
+    const corpo = new URLSearchParams({ object: 'instagram', callback_url: url, verify_token: verifyToken, fields: 'messages', access_token: `${appId}|${segredo}` });
+    try {
+      const res = await fetch(`https://graph.facebook.com/${this.versao()}/${encodeURIComponent(appId)}/subscriptions`, { method: 'POST', body: corpo });
+      const j: any = await res.json().catch(() => ({}));
+      if (res.ok && j?.success !== false) return null;
+      this.log.warn(`Webhook do Instagram no app: ${j?.error?.message ?? res.status}`);
+      return `A conta foi conectada, mas a Meta não aceitou ligar o webhook do Instagram (${j?.error?.message ?? res.status}).`;
+    } catch {
+      return 'A conta foi conectada, mas não consegui falar com a Meta para ligar o webhook do Instagram.';
+    }
   }
 
   async ligarEnvio(tenantId: string, ativo: boolean) {
@@ -114,38 +134,18 @@ export class InstagramService {
     return this.wa.verConfig(tenantId);
   }
 
-  /**
-   * Token em uso, renovado se faltar menos de 15 dias para vencer (a Meta só
-   * renova token com mais de 24h e ainda válido). Chamado a cada leitura da
-   * caixa, envio e aviso recebido.
-   */
+  /** Token em uso (o do login unificado não vence; se a Meta derrubar, é só conectar de novo). */
   async tokenValido(tenantId: string): Promise<{ token: string; igUserId: string; envioAtivo: boolean } | null> {
     const c = await this.wa.repoConfig().findOne({ where: { tenantId } });
-    let token = this.wa.decifrar(c?.igTokenEnc);
+    const token = this.wa.decifrar(c?.igTokenEnc);
     if (!c || !token || !c.igUserId) return null;
-    const agora = Date.now();
-    const expira = c.igTokenExpiraEm ? new Date(c.igTokenExpiraEm).getTime() : 0;
-    const renovado = c.igTokenRenovadoEm ? new Date(c.igTokenRenovadoEm).getTime() : 0;
-    if (expira > agora && expira - agora < 15 * DIA && agora - renovado > DIA) {
-      try {
-        const r = await this.ig(`refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(token)}`, null);
-        if (r?.access_token) {
-          token = r.access_token as string;
-          await this.wa.repoConfig().update({ id: c.id }, {
-            igTokenEnc: this.wa.cifrar(token), igTokenRenovadoEm: new Date(),
-            igTokenExpiraEm: new Date(agora + (Number(r.expires_in) || 60 * 24 * 3600) * 1000),
-          });
-        }
-      } catch (e) {
-        this.log.warn(`Não consegui renovar o token do Instagram: ${(e as Error).message}`);
-      }
-    }
-    return { token: token!, igUserId: c.igUserId, envioAtivo: c.igEnvioAtivo };
+    if (c.igTokenExpiraEm && new Date(c.igTokenExpiraEm).getTime() < Date.now()) return null;
+    return { token, igUserId: c.igUserId, envioAtivo: c.igEnvioAtivo };
   }
 
   // ── Webhook ───────────────────────────────────────────────
 
-  /** Acha a ligação pela conta (entry.id) e confere a assinatura com a chave do app do Instagram ou do app da Meta. */
+  /** Acha a ligação pela conta (entry.id) e confere a assinatura com a chave do app da Meta (ou a antiga do app do Instagram). */
   async origemDoAviso(corpo: Buffer | undefined, assinatura: string | undefined, payload: any): Promise<string | null> {
     const ids = Array.from(new Set((payload?.entry ?? []).map((e: any) => (e?.id ? String(e.id) : null)).filter(Boolean))) as string[];
     if (!ids.length) return null;
@@ -162,7 +162,12 @@ export class InstagramService {
     if (!c?.igUserId) return;
     for (const entry of payload?.entry ?? []) {
       if (String(entry?.id) !== c.igUserId) continue;
-      for (const ev of entry?.messaging ?? []) {
+      // O aviso pode vir em messaging[] ou em changes[] (campo messages), conforme o login.
+      const eventos: any[] = [
+        ...(entry?.messaging ?? []),
+        ...(entry?.changes ?? []).filter((ch: any) => ch?.field === 'messages' && ch?.value).map((ch: any) => ch.value),
+      ];
+      for (const ev of eventos) {
         try { await this.gravar(tenantId, c.igUserId, ev); }
         catch (e) { this.log.error(`Falha ao gravar direct: ${(e as Error).message}`); }
       }
@@ -190,7 +195,7 @@ export class InstagramService {
     else {
       const t = await this.tokenValido(tenantId);
       if (t) {
-        const p = await this.ig(`${VERSAO()}/${encodeURIComponent(pessoa)}?fields=name,username`, t.token).catch(() => null);
+        const p = await this.ig(`${encodeURIComponent(pessoa)}?fields=name,username`, t.token).catch(() => null);
         nomePerfil = p?.username ? `@${p.username}` : p?.name ?? null;
       }
     }
@@ -237,7 +242,7 @@ export class InstagramService {
     const conta = ultimaEntrada.contaId ? await this.db.getRepository(CrmConta).findOne({ where: { id: ultimaEntrada.contaId, tenantId } }) : null;
     if (conta?.naoAbordar) throw new BadRequestException('Esta empresa está marcada como "Não abordar".');
 
-    const r = await this.ig(`${VERSAO()}/${encodeURIComponent(t.igUserId)}/messages`, t.token, 'POST', { recipient: { id: pessoa }, message: { text: texto } });
+    const r = await this.ig(`${encodeURIComponent(t.igUserId)}/messages`, t.token, 'POST', { recipient: { id: pessoa }, message: { text: texto } });
     const salvo = await repo.save(repo.create({
       tenantId, canal: 'instagram', contaId: conta?.id ?? null, telefone: pessoa, nomePerfil: ultimaEntrada.nomePerfil,
       direcao: 'saida', origem: 'crm', texto, tipoMidia: 'text', waMessageId: r?.message_id ?? null, status: 'enviada', lida: true, enviadaEm: new Date(),

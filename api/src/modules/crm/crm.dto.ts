@@ -200,9 +200,8 @@ export class CustosConfigDto {
 }
 
 export class ConfigInstagramDto {
-  @ApiPropertyOptional() @IsOptional() @vazioParaNull() @Matches(/^\d{5,30}$/, { message: 'O ID do app do Instagram tem só números' }) appId?: string | null;
-  /** Chave secreta do app do Instagram (só gravação; nunca volta na resposta). */
-  @ApiPropertyOptional() @IsOptional() @vazioParaNull() @Matches(/^[A-Za-z0-9]{16,64}$/, { message: 'Chave secreta do Instagram inválida' }) appSecret?: string | null;
+  /** ID da configuração do login unificado do Instagram (painel da Meta → Instagram → Configuração da API com login unificado). */
+  @ApiPropertyOptional() @IsOptional() @vazioParaNull() @Matches(/^\d{5,30}$/, { message: 'O ID da configuração do Instagram tem só números' }) configId?: string | null;
 }
 
 /** Endereço de volta do login do Instagram: só a própria tela do CRM. */

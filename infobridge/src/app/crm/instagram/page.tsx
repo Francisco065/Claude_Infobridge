@@ -26,11 +26,11 @@ export default function RetornoInstagram() {
     // Tira o código do endereço (não fica no histórico do navegador).
     window.history.replaceState(null, "", "/crm/instagram");
     const falhar = (t: string) => { setFase("erro"); setMsg(t); };
-    if (q.get("error")) { falhar(`O Instagram não autorizou: ${q.get("error_description") ?? q.get("error_reason") ?? q.get("error")}`); return; }
+    if (q.get("error")) { falhar(`O login não foi autorizado: ${q.get("error_description") ?? q.get("error_reason") ?? q.get("error")}`); return; }
     if (!codigo) { falhar("O Instagram não devolveu o código de autorização. Tente conectar de novo pela tela do CRM."); return; }
     if (!esperado || estado !== esperado) { falhar("A volta do Instagram não confere com o pedido feito nesta tela. Por segurança, conecte de novo pelo CRM."); return; }
-    apiPost<{ instagram?: { usuario: string | null } }>("/crm/instagram/conectar", sessao.token, { codigo, redirectUri: `${window.location.origin}/crm/instagram` })
-      .then((c) => { setFase("ok"); setMsg(`Instagram @${c.instagram?.usuario ?? ""} conectado. As novas mensagens da direct passam a aparecer no SAC.`); })
+    apiPost<{ instagram?: { usuario: string | null }; aviso?: string }>("/crm/instagram/conectar", sessao.token, { codigo, redirectUri: `${window.location.origin}/crm/instagram` })
+      .then((c) => { setFase("ok"); setMsg(`Instagram @${c.instagram?.usuario ?? ""} conectado. As novas mensagens da direct passam a aparecer no SAC.${c.aviso ? ` ${c.aviso}` : ""}`); })
       .catch((e) => falhar((e as Error).message));
   }, [sessao.token, sessao.interno]);
 
