@@ -15,7 +15,7 @@ numpy==1.26.4
 
 # Configuração
 pydantic-settings==2.2.1
-python-dotenv==1.0.1
+python-dotenv==1.2.2
 
 # Logs estruturados
 structlog==24.1.0
