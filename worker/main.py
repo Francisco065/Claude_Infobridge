@@ -296,6 +296,12 @@ async def _atualizar_km_rodado(db, inicio: datetime):
       • distância > 30 km          → 0 (salto de GPS)
       • velocidade média > 220 km/h→ 0 (salto de GPS)
     A janela inclui 2 dias antes do início para a 1ª posição ter referência.
+
+    Só regrava a linha quando o valor muda (IS DISTINCT FROM, já arredondado
+    para numeric(8,3) como a coluna guarda). O resultado é o mesmo de antes,
+    mas a passada de hora em hora deixa de reescrever o mês inteiro: no
+    Postgres cada UPDATE cria uma versão nova da linha (linha morta + WAL),
+    mesmo quando o número gravado é idêntico.
     """
     await db.execute(
         """
@@ -321,17 +327,23 @@ async def _atualizar_km_rodado(db, inicio: datetime):
                            )))
                  END AS d_km
           FROM   pos
+        ),
+        novo AS (
+          SELECT tenant_id, veiculo_id, ts,
+                 (CASE
+                    WHEN d_km >= 0.03 AND d_km <= 30
+                     AND dt > 0 AND d_km / (dt / 3600.0) <= 220
+                    THEN d_km ELSE 0 END)::numeric(8,3) AS km
+          FROM   dist
         )
         UPDATE leitura_telemetria lt
-        SET    km_rodado = CASE
-                 WHEN d.d_km >= 0.03 AND d.d_km <= 30
-                  AND d.dt > 0 AND d.d_km / (d.dt / 3600.0) <= 220
-                 THEN d.d_km ELSE 0 END
-        FROM   dist d
-        WHERE  lt.tenant_id = d.tenant_id
-          AND  lt.veiculo_id = d.veiculo_id
-          AND  lt.ts = d.ts
+        SET    km_rodado = n.km
+        FROM   novo n
+        WHERE  lt.tenant_id = n.tenant_id
+          AND  lt.veiculo_id = n.veiculo_id
+          AND  lt.ts = n.ts
           AND  lt.ts >= $1::timestamptz
+          AND  lt.km_rodado IS DISTINCT FROM n.km
         """,
         inicio,
     )
