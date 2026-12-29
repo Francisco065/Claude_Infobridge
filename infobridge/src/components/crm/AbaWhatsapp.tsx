@@ -16,7 +16,11 @@ import { useEventosCaixa, type EventoCaixa } from "@/lib/crm-eventos";
 const chaveConv = (canal: CanalConversa, tel: string) => `${canal}:${tel}`;
 const partes = (k: string) => { const [canal, tel] = k.split(":"); return { canal: (canal === "instagram" ? "instagram" : "whatsapp") as CanalConversa, tel }; };
 
-export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar: () => void }) {
+/**
+ * somenteSac: usuário só do SAC. Vê e responde as conversas, mas não vê
+ * Conexões, custos nem a empresa do CRM ligada à conversa (a API também não manda).
+ */
+export default function AbaWhatsapp({ token, aoMudar, somenteSac = false }: { token: string; aoMudar: () => void; somenteSac?: boolean }) {
   const [status, setStatus] = useState<StatusWhatsapp | null>(null);
   const [conversas, setConversas] = useState<Conversa[] | null>(null);
   const [sel, setSel] = useState<string | null>(null);
@@ -39,9 +43,9 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
         apiFetch<Conversa[]>("/crm/whatsapp/conversas", token),
       ]);
       setStatus(s); setConversas(c); setAgora(Date.now());
-      if (s.envio === "ligado") apiFetch<CustosWhatsapp>("/crm/whatsapp/custos", token).then(setCusto).catch(() => setCusto(null));
+      if (s.envio === "ligado" && !somenteSac) apiFetch<CustosWhatsapp>("/crm/whatsapp/custos", token).then(setCusto).catch(() => setCusto(null));
     } catch (e) { setErro((e as Error).message); }
-  }, [token]);
+  }, [token, somenteSac]);
 
   // Conversa aberta, para os avisos em tempo real saberem se precisam recarregá-la.
   const selRef = useRef<string | null>(null);
@@ -97,13 +101,13 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
   }, [token, aoMudar]);
 
   useEffect(() => {
-    if (buscaConta.trim().length < 2) { setAchadas([]); return; }
+    if (somenteSac || buscaConta.trim().length < 2) { setAchadas([]); return; }
     const t = setTimeout(() => {
       apiFetch<{ itens: ContaResumo[] }>(`/crm/contas?busca=${encodeURIComponent(buscaConta.trim())}&porPagina=8`, token)
         .then((r) => setAchadas(r.itens)).catch(() => setAchadas([]));
     }, 300);
     return () => clearTimeout(t);
-  }, [buscaConta, token]);
+  }, [buscaConta, token, somenteSac]);
 
   const conv = conversas?.find((c) => chaveConv(c.canal, c.telefone) === sel) ?? null;
   const ehIg = conv?.canal === "instagram";
@@ -148,22 +152,28 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
           <span aria-hidden style={{ width: 8, height: 8, borderRadius: 99, background: aoVivo ? "#1FA855" : "var(--c22)" }} />
           {aoVivo ? "Ao vivo" : "Atualiza a cada 30 s"}
         </span>
-        <button onClick={() => setConfigurar(true)} style={botaoSecundario}>
-          <i className="ti ti-plug-connected" aria-hidden style={{ fontSize: 15 }} />
-          {status?.recebimento === "ligado" ? `Conexões${status.numero ? ` · ${status.numero}` : ""}${status.instagram?.usuario ? ` · @${status.instagram.usuario}` : ""}` : "Conectar WhatsApp e Instagram"}
-        </button>
+        {somenteSac ? (
+          <span style={{ fontSize: 12, color: "var(--c24)" }}>
+            {[status?.numero, status?.instagram?.usuario ? `@${status.instagram.usuario}` : null].filter(Boolean).join(" · ")}
+          </span>
+        ) : (
+          <button onClick={() => setConfigurar(true)} style={botaoSecundario}>
+            <i className="ti ti-plug-connected" aria-hidden style={{ fontSize: 15 }} />
+            {status?.recebimento === "ligado" ? `Conexões${status.numero ? ` · ${status.numero}` : ""}${status.instagram?.usuario ? ` · @${status.instagram.usuario}` : ""}` : "Conectar WhatsApp e Instagram"}
+          </button>
+        )}
       </div>
-      {status && status.recebimento === "desligado" && (
+      {status && status.recebimento === "desligado" && !somenteSac && (
         <Aviso tipo="info">
           <b>A caixa ainda não está ligada ao número do Infobridge.</b> Depois de criar o app na Meta (passo a passo na tarefa do CRM),
           clique em &quot;Conectar o WhatsApp&quot;: são três passos e o número continua funcionando no app do celular.
         </Aviso>
       )}
-      {configurar && <ConfigWhatsapp token={token} onFechar={() => { setConfigurar(false); carregar(); }} onMudou={carregar} />}
+      {configurar && !somenteSac && <ConfigWhatsapp token={token} onFechar={() => { setConfigurar(false); carregar(); }} onMudou={carregar} />}
       {status && status.recebimento === "ligado" && status.envio === "desligado" && (
         <Aviso tipo="info">Recebendo mensagens. A resposta pelo CRM está desligada: use o botão &quot;Abrir no WhatsApp&quot; ou responda pelo app do celular.</Aviso>
       )}
-      {status?.instagram?.tokenExpiraEm && new Date(status.instagram.tokenExpiraEm).getTime() - agora < 7 * 24 * 3600 * 1000 && (
+      {!somenteSac && status?.instagram?.tokenExpiraEm && new Date(status.instagram.tokenExpiraEm).getTime() - agora < 7 * 24 * 3600 * 1000 && (
         <Aviso tipo="erro">O acesso do CRM ao Instagram vence em poucos dias e não foi renovado. Abra &quot;Conexões&quot; e conecte o Instagram de novo.</Aviso>
       )}
       {custo?.pausadoPorLimite && <Aviso tipo="erro">O gasto estimado do mês chegou ao limite e a resposta pelo WhatsApp no CRM está pausada. Veja em Custo WhatsApp; pelo app do celular continua normal.</Aviso>}
@@ -194,7 +204,7 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
               </div>
               <div style={{ display: "flex", gap: 4, marginTop: 5, flexWrap: "wrap" }}>
                 {c.ultimaDirecao === "entrada" && <SeloClasse c={c.ultimaClassificacao} />}
-                {!c.contaId && <span style={{ fontSize: 11, color: "var(--c61)" }}>sem empresa ligada</span>}
+                {!c.contaId && !somenteSac && <span style={{ fontSize: 11, color: "var(--c61)" }}>sem empresa ligada</span>}
               </div>
             </button>
           ))}
@@ -216,7 +226,7 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
                     <SelosAlerta naoAbordar={!!conv.naoAbordar} />
                   </div>
                 </div>
-                {!conv.contaId && (
+                {!conv.contaId && !somenteSac && (
                   <div style={{ position: "relative", width: 260 }}>
                     <input value={buscaConta} onChange={(e) => setBuscaConta(e.target.value)} placeholder="Ligar a uma empresa do CRM…" style={{ ...inputBase, fontSize: 12 }} />
                     {achadas.length > 0 && (

@@ -3,7 +3,13 @@
  * (infobridge/src/lib/api.ts → telasEfetivas). Mudou aqui, mude lá.
  *
  * Chaves de tela liberáveis por usuário (quando acessoTotal=false):
- *   info-analise, performance, ranking, mapa-ao-vivo, cadastros, usuarios, app-motorista
+ *   info-analise, performance, ranking, mapa-ao-vivo, cadastros, usuarios, app-motorista, sac
+ *
+ * "sac" é um perfil à parte, da equipe interna (usuário sem empresa vinculada):
+ * quem tem só a caixa de mensagens (WhatsApp e direct). Com ele marcado, o usuário
+ * não acessa mais nada da API além da caixa e da troca de senha (ehSomenteSac e
+ * JwtStrategy), mesmo que outras telas estejam marcadas. Serve, por exemplo, para
+ * o analista da Meta testar o app sem ver clientes, propostas ou margens.
  *
  * Compatibilidade com listas antigas: antes, Performance e Ranking seguiam a
  * Info Análise, e Usuários / App do motorista seguiam o perfil gestor. Uma lista
@@ -13,7 +19,7 @@
  * foi marcado.
  */
 export const TELAS_CHAVES = [
-  'info-analise', 'performance', 'ranking', 'mapa-ao-vivo', 'cadastros', 'usuarios', 'app-motorista',
+  'info-analise', 'performance', 'ranking', 'mapa-ao-vivo', 'cadastros', 'usuarios', 'app-motorista', 'sac',
 ] as const;
 
 export const TELAS_MARCA_V2 = '_v2';
@@ -41,5 +47,36 @@ export function podeAcessarTela(
 export function normalizarTelasParaSalvar(telas: string[] | undefined | null): string[] {
   const conhecidas = new Set<string>(TELAS_CHAVES);
   const limpas = [...new Set((telas ?? []).filter((k) => conhecidas.has(k)))];
+  // SAC é exclusivo: quem tem SAC não fica com outras telas.
+  if (limpas.includes('sac')) return ['sac', TELAS_MARCA_V2];
   return [...limpas, TELAS_MARCA_V2];
+}
+
+/**
+ * Usuário só do SAC: perfil que não é admin, sem acesso total, sem empresa
+ * vinculada e com a tela "sac" marcada. Ele só alcança as rotas da caixa de
+ * mensagens (ROTAS_SAC) e a troca da própria senha.
+ */
+export function ehSomenteSac(
+  user: { perfil?: string; acessoTotal?: boolean; telas?: string[]; empresaId?: string | null } | null | undefined,
+): boolean {
+  if (!user || user.perfil === 'admin' || user.acessoTotal === true || user.empresaId) return false;
+  return telasEfetivas(user.perfil, user.telas).includes('sac');
+}
+
+/** Rotas que o usuário só do SAC pode chamar (caminho sem a parte ?query). */
+const ROTAS_SAC: RegExp[] = [
+  /^\/api\/v1\/crm\/whatsapp\/status$/,
+  /^\/api\/v1\/crm\/whatsapp\/eventos$/,
+  /^\/api\/v1\/crm\/whatsapp\/conversas$/,
+  /^\/api\/v1\/crm\/whatsapp\/conversas\/[^/]+$/,
+  /^\/api\/v1\/crm\/whatsapp\/conversas\/[^/]+\/lidas$/,
+  /^\/api\/v1\/crm\/whatsapp\/mensagens\/[^/]+$/,
+  /^\/api\/v1\/crm\/whatsapp\/enviar$/,
+  /^\/api\/v1\/auth\/alterar-senha$/,
+];
+
+export function rotaPermitidaSac(caminho: string): boolean {
+  const limpo = (caminho ?? '').split('?')[0].replace(/\/+$/, '');
+  return ROTAS_SAC.some((r) => r.test(limpo));
 }

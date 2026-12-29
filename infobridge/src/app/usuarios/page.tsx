@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import {
   apiFetch, apiPost, apiPatch, salvarSessao, carregarSessao, limparSessao,
-  permissoesDaSessao, podeAcessar, ehAdminTotal, TELAS, telasEfetivas,
+  permissoesDaSessao, podeAcessar, ehAdminTotal, ehAdminInterno, TELAS, telasEfetivas,
 } from "@/lib/api";
 import RedefinirSenhaUsuario from "@/components/RedefinirSenhaUsuario";
 import LoginForm from "@/components/LoginForm";
@@ -60,9 +60,14 @@ const iniciais = (n?: string) =>
 
 const senhaForte = (s: string) => /^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*]).{8,}$/.test(s);
 
+// Usuário só do SAC (equipe interna): perfil exclusivo, só a caixa de mensagens.
+const ehUsuarioSac = (u: Partial<Usuario>) =>
+  u.perfil !== "admin" && !u.acessoTotal && !u.empresaId && telasEfetivas(u.perfil, u.telas).includes("sac");
+
 // Resumo de acesso: "Acesso geral" (admin/total) ou "X/N telas" com tooltip.
 function resumoAcesso(u: Usuario): { texto: string; titulo: string } {
   if (u.perfil === "admin" || u.acessoTotal) return { texto: "Acesso geral", titulo: "Todas as telas" };
+  if (ehUsuarioSac(u)) return { texto: "Só SAC", titulo: "Só a caixa de mensagens (WhatsApp e Instagram)" };
   const labels = telasDoUsuario(u).map((k) => TELAS.find((t) => t.key === k)?.label ?? k);
   return {
     texto: `${labels.length}/${TELAS.length} telas`,
@@ -92,7 +97,11 @@ function FormUsuario({ inicial, onSalvar, onCancelar, salvando, modoEdicao, empr
   const [senha, setSenha] = useState("");
   const [perfil, setPerfil] = useState(inicial?.perfil ?? "operador");
   const [empresaId, setEmpresaId] = useState(inicial?.empresaId ?? "");
-  const [modoAcesso, setModoAcesso] = useState<"geral" | "personalizado">(inicial?.acessoTotal ? "geral" : (inicial && !modoEdicao ? "geral" : (inicial?.acessoTotal === false ? "personalizado" : "geral")));
+  const [modoAcesso, setModoAcesso] = useState<"geral" | "personalizado" | "sac">(
+    inicial && ehUsuarioSac(inicial) ? "sac"
+      : inicial?.acessoTotal ? "geral" : (inicial && !modoEdicao ? "geral" : (inicial?.acessoTotal === false ? "personalizado" : "geral")));
+  // Opção "Só o SAC": só a administração interna oferece, e só para usuário sem empresa.
+  const podeSac = ehAdminInterno() && !empresaId;
   // Lista antiga (de antes das telas novas) já abre com o que a pessoa enxerga hoje.
   const [telasSel, setTelasSel] = useState<string[]>(inicial ? telasDoUsuario(inicial) : []);
   const [erro, setErro] = useState("");
@@ -110,14 +119,19 @@ function FormUsuario({ inicial, onSalvar, onCancelar, salvando, modoEdicao, empr
       setErro("Senha fraca: 8+ caracteres com maiúscula, número e caractere especial (!@#$%^&*).");
       return;
     }
+    if (modoAcesso === "sac" && !podeSac) {
+      setErro("O acesso só ao SAC é para usuário sem empresa vinculada.");
+      return;
+    }
     if (modoAcesso === "personalizado" && telasSel.length === 0) {
       setErro("Escolha ao menos uma tela no acesso personalizado.");
       return;
     }
     const dados: any = {
-      nome, email, perfil,
+      // Só SAC vale para perfil que não é admin: grava como operador.
+      nome, email, perfil: modoAcesso === "sac" ? "operador" : perfil,
       acessoTotal: modoAcesso === "geral",
-      telas: modoAcesso === "geral" ? [] : telasSel,
+      telas: modoAcesso === "geral" ? [] : modoAcesso === "sac" ? ["sac"] : telasSel.filter((k) => k !== "sac"),
       empresaId: empresaId || null,
     };
     if (!modoEdicao) dados.senha = senha;
@@ -168,7 +182,18 @@ function FormUsuario({ inicial, onSalvar, onCancelar, salvando, modoEdicao, empr
             <input type="radio" name={`acesso-${modoEdicao}`} checked={modoAcesso === "personalizado"} onChange={() => setModoAcesso("personalizado")} />
             Personalizado <span style={{ fontSize: 11, color: "var(--c17)" }}>(escolher telas)</span>
           </label>
+          {(podeSac || modoAcesso === "sac") && (
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--c18)", cursor: "pointer" }}>
+              <input type="radio" name={`acesso-${modoEdicao}`} checked={modoAcesso === "sac"} onChange={() => setModoAcesso("sac")} />
+              Só o SAC <span style={{ fontSize: 11, color: "var(--c17)" }}>(só a caixa de mensagens; não vê clientes, propostas nem margens)</span>
+            </label>
+          )}
         </div>
+        {modoAcesso === "sac" && (
+          <p style={{ fontSize: 11, color: "var(--c17)", margin: "8px 0 0", lineHeight: 1.5 }}>
+            O usuário entra direto no SAC, lê e responde as conversas. Fica gravado como operador. Desative quando não precisar mais.
+          </p>
+        )}
         {modoAcesso === "personalizado" && (
           <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 7, padding: "10px 12px", background: "var(--c21)", borderRadius: 10, border: "1px solid var(--c15)" }}>
             {TELAS.map((t) => (

@@ -59,6 +59,21 @@ export default function CrmPage() {
 
   if (!sessao.conferida) return <TelaCarregando />;
   if (!sessao.token) return <LoginForm onLogin={sessao.entrar} />;
+  // Usuário só do SAC: apenas a caixa de mensagens, sem as outras abas do CRM.
+  if (!sessao.interno && sessao.sac) {
+    return (
+      <div style={{ minHeight: "100vh", background: "var(--c33)", fontFamily: SANS }}>
+        <style>{`.ti{font-family:'tabler-icons'!important;font-style:normal}`}</style>
+        <div style={{ width: "100%", background: "var(--c12)" }}>
+          <Cabecalho titulo="SAC" nomeUsuario={sessao.nome} token={sessao.token} onSair={sessao.sair} atual="crm" />
+          <div style={{ background: "var(--c21)", padding: 20, display: "flex", flexDirection: "column", gap: 12, minHeight: "70vh" }}>
+            <AbaWhatsapp token={sessao.token} aoMudar={() => {}} somenteSac />
+          </div>
+          <Rodape texto="SAC · caixa de mensagens do WhatsApp e do Instagram" />
+        </div>
+      </div>
+    );
+  }
   if (!sessao.interno) return <SemAcessoInterno texto="O CRM comercial é exclusivo da administração interna da Infobridge." />;
 
   const naoLidas = painel?.whatsappNaoLidas ?? 0;

@@ -1,4 +1,5 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, ForbiddenException } from '@nestjs/common';
+import { ehSomenteSac, rotaPermitidaSac } from '../../common/permissoes';
 import { InjectDataSource }  from '@nestjs/typeorm';
 import { DataSource }        from 'typeorm';
 import { PassportStrategy }  from '@nestjs/passport';
@@ -42,7 +43,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     // Perfil, acesso total e empresa também valem como estão no banco agora:
     // mudar a empresa ou o perfil de alguém vale na próxima chamada.
     const [u] = await this.db.query(
-      `SELECT ativo, perfil::text AS perfil, acesso_total AS "acessoTotal", empresa_id AS "empresaId"
+      `SELECT ativo, perfil::text AS perfil, acesso_total AS "acessoTotal", empresa_id AS "empresaId", telas
          FROM usuarios WHERE id = $1 AND tenant_id = $2`,
       [payload.sub, payload.tenantId],
     );
@@ -54,6 +55,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     req['acessoTotal'] = !!u.acessoTotal;
     req['empresaId']   = u.empresaId ?? null;
 
+    // Usuário só do SAC: fora da caixa de mensagens e da troca de senha, nada.
+    // As telas vêm do banco, então tirar o SAC de alguém vale na próxima chamada.
+    const telas: string[] = Array.isArray(u.telas) ? u.telas : (payload.telas ?? []);
+    if (ehSomenteSac({ perfil: u.perfil, acessoTotal: !!u.acessoTotal, empresaId: u.empresaId, telas })
+        && !rotaPermitidaSac(req.originalUrl ?? req.url)) {
+      throw new ForbiddenException('Este usuário só tem acesso ao SAC.');
+    }
+
     return {
       userId:       payload.sub,
       tenantId:     payload.tenantId,
@@ -62,7 +71,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       isSuperAdmin: payload.isSuperAdmin ?? false,
       acessoTotal:  !!u.acessoTotal,
       empresaId:    u.empresaId ?? null,
-      telas:        payload.telas ?? [],
+      telas,
     };
   }
 }

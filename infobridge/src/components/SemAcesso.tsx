@@ -1,10 +1,15 @@
 "use client";
 
+import { useEffect } from "react";
+import { ehSomenteSac } from "@/lib/api";
+
 const VINHO = "var(--c2)";
 const SANS = "'IBM Plex Sans', system-ui, sans-serif";
 
 /** Tela exibida quando o usuário não tem permissão para a página atual. */
 export default function SemAcesso({ destino = "/info-analise" }: { destino?: string }) {
+  // Usuário só do SAC cai aqui ao entrar (a raiz abre a Info Análise): vai direto para a caixa.
+  useEffect(() => { if (ehSomenteSac()) window.location.replace("/crm?aba=whatsapp"); }, []);
   return (
     <div style={{ minHeight: "100vh", background: "var(--c33)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: SANS, padding: 24 }}>
       <div style={{ background: "var(--c12)", border: "1px solid var(--c13)", borderRadius: 16, padding: 32, maxWidth: 420, textAlign: "center", boxShadow: "0 12px 40px var(--c34)" }}>

@@ -117,8 +117,20 @@ export function podeAcessar(tela: string): boolean {
   return telasEfetivas(p.perfil, p.telas).includes(tela);
 }
 
+/**
+ * Usuário só do SAC (equipe interna, sem empresa, perfil que não é admin, com a
+ * tela "sac"): só entra na caixa de mensagens. A mesma regra está na API
+ * (common/permissoes.ts → ehSomenteSac).
+ */
+export function ehSomenteSac(): boolean {
+  const p = permissoesDaSessao();
+  if (!p.perfil || p.perfil === "admin" || p.acessoTotal || p.empresaId) return false;
+  return telasEfetivas(p.perfil, p.telas).includes("sac");
+}
+
 // Href da primeira tela que o usuário pode acessar (para redirecionamento/fallback).
 export function primeiraTelaPermitida(): string {
+  if (ehSomenteSac()) return "/crm?aba=whatsapp";
   const t = TELAS.find((x) => podeAcessar(x.key));
   return t?.href ?? "/info-analise";
 }

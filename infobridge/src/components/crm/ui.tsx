@@ -2,7 +2,7 @@
 
 // Peças visuais e sessão do CRM (mesmo visual de Margem e Propostas).
 import { useEffect, useState } from "react";
-import { carregarSessao, salvarSessao, limparSessao, ehAdminInterno } from "@/lib/api";
+import { carregarSessao, salvarSessao, limparSessao, ehAdminInterno, ehSomenteSac } from "@/lib/api";
 import { etapaInfo, classeInfo, SAUDES, type EtapaCrm } from "@/lib/crm";
 
 export {
@@ -23,12 +23,16 @@ export const botaoWhats: React.CSSProperties = {
   fontFamily: "'IBM Plex Sans', system-ui, sans-serif",
 };
 
-/** Sessão das telas do CRM: só a administração interna da Infobridge entra. */
+/**
+ * Sessão das telas do CRM: só a administração interna da Infobridge entra.
+ * "sac" marca o usuário só do SAC, que entra apenas na caixa de mensagens.
+ */
 export function useSessaoCrm(aoEntrar?: (token: string) => void) {
   const [conferida, setConferida] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [nome, setNome] = useState("");
   const [interno, setInterno] = useState(false);
+  const [sac, setSac] = useState(false);
 
   useEffect(() => {
     const s = carregarSessao();
@@ -36,6 +40,7 @@ export function useSessaoCrm(aoEntrar?: (token: string) => void) {
       setToken(s.token); setNome(s.nome);
       const ok = ehAdminInterno();
       setInterno(ok);
+      setSac(!ok && ehSomenteSac());
       if (ok) aoEntrar?.(s.token);
     }
     setConferida(true);
@@ -47,11 +52,12 @@ export function useSessaoCrm(aoEntrar?: (token: string) => void) {
     setToken(tk); setNome(n);
     const ok = ehAdminInterno();
     setInterno(ok);
+    setSac(!ok && ehSomenteSac());
     if (ok) aoEntrar?.(tk);
   }
   function sair() { limparSessao(); setToken(null); }
 
-  return { conferida, token, nome, interno, entrar, sair };
+  return { conferida, token, nome, interno, sac, entrar, sair };
 }
 
 export function Selo({ texto, cor, fundo, icone, titulo }: { texto: string; cor: string; fundo: string; icone?: string; titulo?: string }) {

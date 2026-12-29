@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { podeAcessar, ehAdminTotal } from "@/lib/api";
+import { podeAcessar, ehAdminTotal, ehSomenteSac } from "@/lib/api";
 import { ehAdminInterno } from "@/lib/propostas";
 
 const VINHO = "var(--c2)";
@@ -56,6 +56,7 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
   }, [aberto]);
 
   const interno = ehAdminInterno();
+  const soSac = !interno && ehSomenteSac();
   const verCadastros = podeAcessar("cadastros");
   const verAnalise = podeAcessar("info-analise");
 
@@ -85,7 +86,7 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
       // CRM: um item só, que abre o painel; funil, prospecção, agenda, pós-venda e custos ficam nas abas da tela.
       { chave: "crm", href: "/crm", icone: "ti-layout-dashboard", label: "CRM", ver: interno, secao: "Vendas e atendimento" },
       // SAC: caixa de mensagens (WhatsApp e direct do Instagram), aba do CRM com item próprio no menu.
-      { chave: "crm", href: "/crm?aba=whatsapp", icone: "ti-headset", label: "SAC", ver: interno },
+      { chave: "crm", href: "/crm?aba=whatsapp", icone: "ti-headset", label: "SAC", ver: interno || soSac },
       { chave: "empresas", href: "/empresas", icone: "ti-building-warehouse", label: "Empresas", ver: interno && ehAdminTotal(), secao: "Clientes e contratos" },
       { chave: "propostas", href: "/propostas", icone: "ti-file-invoice", label: "Propostas", ver: interno },
       { chave: "margem", href: "/margem", icone: "ti-building-store", label: "Margem por cliente", ver: interno },

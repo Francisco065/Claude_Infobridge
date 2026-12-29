@@ -1,7 +1,6 @@
 import {
-  Controller, Get, Post, Patch, Put, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe, Sse, MessageEvent,
+  Controller, Get, Post, Patch, Put, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe,
 } from '@nestjs/common';
-import { Observable } from 'rxjs';
 import { CrmEventosService } from './crm-eventos.service';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard, RolesGuard } from '../../common/guards/guards';
@@ -24,6 +23,8 @@ class LigarPropostaDto { @IsUUID() propostaId: string; }
 /**
  * CRM comercial da Infobridge. Dado interno: só admin com acesso total e sem
  * empresa vinculada (AdminInternoGuard), como Propostas e Margem.
+ * As rotas da caixa de mensagens (SAC) ficam em CrmSacController, que também
+ * aceita o usuário só do SAC.
  */
 @ApiTags('CRM')
 @ApiBearerAuth()
@@ -118,13 +119,6 @@ export class CrmController {
   importar(@TenantId() t: string, @UserId() u: string, @Body() dto: ImportarDto) { return this.crm.importar(t, u, dto); }
 
   // ── WhatsApp ──────────────────────────────────────────────
-  @Get('whatsapp/status')
-  async whatsappStatus(@TenantId() t: string) {
-    // A caixa consulta a cada 30s: aproveita para renovar o token do Instagram antes de vencer.
-    await this.ig.tokenValido(t).catch(() => null);
-    return this.wa.status(t);
-  }
-
   @Get('whatsapp/config')
   @ApiOperation({ summary: '[Admin interno] Ligação do WhatsApp pelo app próprio (sem segredos)' })
   verConfig(@TenantId() t: string) { return this.wa.verConfig(t); }
@@ -165,38 +159,8 @@ export class CrmController {
   @ApiOperation({ summary: '[Admin interno] Preços por categoria (R$), franquia de serviço, limite mensal e ação no limite' })
   custosConfig(@TenantId() t: string, @Body() dto: CustosConfigDto) { return this.wa.salvarCustosConfig(t, dto as any); }
 
-  @Sse('whatsapp/eventos')
-  @ApiOperation({ summary: '[Admin interno] Avisos em tempo real da caixa de mensagens (SSE): nova mensagem, status, lidas' })
-  eventosCaixa(@TenantId() t: string): Observable<MessageEvent> { return this.eventos.fluxo(t); }
-
-  @Get('whatsapp/conversas')
-  conversas(@TenantId() t: string) { return this.wa.conversas(t); }
-
-  @Get('whatsapp/conversas/:telefone')
-  conversa(@TenantId() t: string, @Param('telefone') tel: string, @Query('canal') canal?: string) {
-    return this.wa.conversa(t, tel.replace(/\D/g, ''), this.canal(canal));
-  }
-
-  @Post('whatsapp/conversas/:telefone/lidas')
-  lidas(@TenantId() t: string, @Param('telefone') tel: string, @Query('canal') canal?: string) {
-    return this.wa.marcarLidas(t, tel.replace(/\D/g, ''), this.canal(canal));
-  }
-
   @Post('whatsapp/vincular')
   vincular(@TenantId() t: string, @Body() dto: VincularConversaDto) { return this.wa.vincular(t, dto.telefone, dto.contaId, dto.canal ?? 'whatsapp'); }
-
-  @Patch('whatsapp/mensagens/:id')
-  reclassificar(@TenantId() t: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: AtualizarMensagemDto) {
-    return this.wa.reclassificar(t, id, dto.classificacao ?? null);
-  }
-
-  @Post('whatsapp/enviar')
-  @ApiOperation({ summary: '[Admin interno] Responde uma conversa pela API (só dentro de 24h, envio precisa estar ligado)' })
-  enviar(@TenantId() t: string, @Body() dto: EnviarWhatsappDto) {
-    return dto.canal === 'instagram' ? this.ig.enviar(t, dto.telefone, dto.texto) : this.wa.enviar(t, dto.telefone, dto.texto);
-  }
-
-  private canal(c?: string): Canal { return c === 'instagram' ? 'instagram' : 'whatsapp'; }
 
   // ── Instagram (direct na mesma caixa) ──
 
