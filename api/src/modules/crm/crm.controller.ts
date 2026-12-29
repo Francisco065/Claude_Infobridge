@@ -1,6 +1,8 @@
 import {
-  Controller, Get, Post, Patch, Put, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe,
+  Controller, Get, Post, Patch, Put, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe, Sse, MessageEvent,
 } from '@nestjs/common';
+import { Observable } from 'rxjs';
+import { CrmEventosService } from './crm-eventos.service';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard, RolesGuard } from '../../common/guards/guards';
 import { AdminInternoGuard }        from '../../common/guards/admin-interno.guard';
@@ -29,7 +31,7 @@ class LigarPropostaDto { @IsUUID() propostaId: string; }
 @Roles(UsuarioPerfil.ADMIN)
 @Controller('crm')
 export class CrmController {
-  constructor(private readonly crm: CrmService, private readonly wa: WhatsappService, private readonly ig: InstagramService) {}
+  constructor(private readonly crm: CrmService, private readonly wa: WhatsappService, private readonly ig: InstagramService, private readonly eventos: CrmEventosService) {}
 
   @Get('painel')
   @ApiOperation({ summary: '[Admin interno] Números do funil, follow-ups e pós-venda' })
@@ -162,6 +164,10 @@ export class CrmController {
   @Put('whatsapp/custos/config')
   @ApiOperation({ summary: '[Admin interno] Preços por categoria (R$), franquia de serviço, limite mensal e ação no limite' })
   custosConfig(@TenantId() t: string, @Body() dto: CustosConfigDto) { return this.wa.salvarCustosConfig(t, dto as any); }
+
+  @Sse('whatsapp/eventos')
+  @ApiOperation({ summary: '[Admin interno] Avisos em tempo real da caixa de mensagens (SSE): nova mensagem, status, lidas' })
+  eventosCaixa(@TenantId() t: string): Observable<MessageEvent> { return this.eventos.fluxo(t); }
 
   @Get('whatsapp/conversas')
   conversas(@TenantId() t: string) { return this.wa.conversas(t); }

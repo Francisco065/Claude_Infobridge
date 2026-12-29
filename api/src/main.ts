@@ -78,7 +78,11 @@ async function bootstrap() {
     origin: process.env.CORS_ORIGIN?.split(',') ?? '*',
     credentials: true,
   });
-  app.use(compression());
+  // Avisos em tempo real (SSE) não podem ser comprimidos: a compressão segura os dados até fechar.
+  app.use(compression({
+    filter: (req: any, res: any) => (String(req.headers?.accept ?? '').includes('text/event-stream') || String(req.url ?? '').includes('/whatsapp/eventos'))
+      ? false : compression.filter(req, res),
+  }));
 
   // ── Validação global de DTOs ──────────────────────────────
   app.useGlobalPipes(

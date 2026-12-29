@@ -203,6 +203,7 @@ export class InstagramService {
       direcao: eco ? 'saida' : 'entrada', origem: eco ? 'app' : 'cliente', texto, tipoMidia: tipo, waMessageId: msg.mid,
       status: eco ? 'enviada' : 'recebida', classificacao: eco ? null : classificarMensagem(texto), lida: eco, enviadaEm: quando,
     }));
+    this.wa.eventos.emitir(tenantId, { tipo: 'mensagem', canal: 'instagram', telefone: pessoa });
     if (!conta) return;
     if (eco) await this.db.getRepository(CrmConta).update({ id: conta.id, tenantId }, { ultimoContatoEm: new Date() });
     else await this.wa.efeitosNaConta(tenantId, conta, texto, 'instagram');
@@ -242,6 +243,7 @@ export class InstagramService {
       direcao: 'saida', origem: 'crm', texto, tipoMidia: 'text', waMessageId: r?.message_id ?? null, status: 'enviada', lida: true, enviadaEm: new Date(),
     }));
     await repo.update({ tenantId, canal: 'instagram', telefone: pessoa, direcao: 'entrada', lida: false }, { lida: true });
+    this.wa.eventos.emitir(tenantId, { tipo: 'mensagem', canal: 'instagram', telefone: pessoa });
     if (conta) await this.db.getRepository(CrmConta).update({ id: conta.id, tenantId }, { ultimoContatoEm: new Date() });
     return salvo;
   }

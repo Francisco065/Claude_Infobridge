@@ -11,6 +11,7 @@ import {
 } from "@/lib/crm";
 import { painel, inputBase, botaoPrimario, botaoSecundario, botaoWhats, Aviso, Vazio, SeloClasse, SeloEtapa, SelosAlerta, MONO, VINHO } from "./ui";
 import ConfigWhatsapp from "./ConfigWhatsapp";
+import { useEventosCaixa, type EventoCaixa } from "@/lib/crm-eventos";
 
 const chaveConv = (canal: CanalConversa, tel: string) => `${canal}:${tel}`;
 const partes = (k: string) => { const [canal, tel] = k.split(":"); return { canal: (canal === "instagram" ? "instagram" : "whatsapp") as CanalConversa, tel }; };
@@ -41,7 +42,44 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
       if (s.envio === "ligado") apiFetch<CustosWhatsapp>("/crm/whatsapp/custos", token).then(setCusto).catch(() => setCusto(null));
     } catch (e) { setErro((e as Error).message); }
   }, [token]);
-  useEffect(() => { carregar(); const t = setInterval(carregar, 30000); return () => clearInterval(t); }, [carregar]);
+
+  // Conversa aberta, para os avisos em tempo real saberem se precisam recarregá-la.
+  const selRef = useRef<string | null>(null);
+  useEffect(() => { selRef.current = sel; }, [sel]);
+
+  /** Recarrega a conversa aberta sem mexer no texto que está sendo escrito. */
+  const recarregarConversa = useCallback(async (chave: string) => {
+    const { canal, tel } = partes(chave);
+    try {
+      const m = await apiFetch<MensagemWa[]>(`/crm/whatsapp/conversas/${tel}?canal=${canal}`, token);
+      if (selRef.current !== chave) return;
+      setMsgs((antes) => {
+        if (m.length > antes.length) setTimeout(() => fim.current?.scrollIntoView({ block: "end", behavior: "smooth" }), 50);
+        return m;
+      });
+      if (m.some((x) => x.direcao === "entrada" && !x.lida)) {
+        await apiPost(`/crm/whatsapp/conversas/${tel}/lidas?canal=${canal}`, token, {});
+        aoMudar();
+      }
+    } catch { /* a próxima atualização tenta de novo */ }
+  }, [token, aoMudar]);
+
+  // Tempo real: cada aviso da API recarrega a lista (agrupando avisos próximos) e a conversa aberta, se for ela.
+  const espera = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const aoEvento = useCallback((e: EventoCaixa) => {
+    if (espera.current) clearTimeout(espera.current);
+    espera.current = setTimeout(() => { carregar(); if (e.tipo === "mensagem") aoMudar(); }, 300);
+    const aberta = selRef.current;
+    if (aberta && (!e.telefone || aberta === chaveConv(e.canal ?? "whatsapp", e.telefone))) recarregarConversa(aberta);
+  }, [carregar, recarregarConversa, aoMudar]);
+  const aoVivo = useEventosCaixa(token, aoEvento);
+
+  // Reserva: sem a conexão ao vivo, a lista e a conversa aberta se atualizam a cada 30s; ao vivo, a cada 2 min.
+  useEffect(() => {
+    carregar();
+    const t = setInterval(() => { carregar(); if (selRef.current) recarregarConversa(selRef.current); }, aoVivo ? 120000 : 30000);
+    return () => clearInterval(t);
+  }, [carregar, recarregarConversa, aoVivo]);
 
   const abrir = useCallback(async (chave: string) => {
     const { canal, tel } = partes(chave);
@@ -104,7 +142,12 @@ export default function AbaWhatsapp({ token, aoMudar }: { token: string; aoMudar
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+      <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 10 }}>
+        <span title={aoVivo ? "A caixa recebe as mensagens na hora" : "Sem conexão ao vivo: atualizando a cada 30 segundos"}
+          style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: aoVivo ? "#1FA855" : "var(--c10)" }}>
+          <span aria-hidden style={{ width: 8, height: 8, borderRadius: 99, background: aoVivo ? "#1FA855" : "var(--c22)" }} />
+          {aoVivo ? "Ao vivo" : "Atualiza a cada 30 s"}
+        </span>
         <button onClick={() => setConfigurar(true)} style={botaoSecundario}>
           <i className="ti ti-plug-connected" aria-hidden style={{ fontSize: 15 }} />
           {status?.recebimento === "ligado" ? `Conexões${status.numero ? ` · ${status.numero}` : ""}${status.instagram?.usuario ? ` · @${status.instagram.usuario}` : ""}` : "Conectar WhatsApp e Instagram"}

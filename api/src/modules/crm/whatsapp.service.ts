@@ -1,6 +1,7 @@
 import { Injectable, Logger, BadRequestException, ServiceUnavailableException, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { CrmEventosService } from './crm-eventos.service';
 import { createHmac, timingSafeEqual, createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypto';
 import { CrmConta, CrmMensagemWhatsapp, CrmAtividade, ClasseWhatsapp, CrmWhatsappConfig } from '../../database/entities/crm.entity';
 import {
@@ -37,7 +38,7 @@ import {
 export class WhatsappService {
   private readonly log = new Logger('WhatsApp');
 
-  constructor(@InjectDataSource() private readonly db: DataSource) {}
+  constructor(@InjectDataSource() private readonly db: DataSource, readonly eventos: CrmEventosService) {}
 
   private get cfg() {
     const e = process.env;
@@ -368,6 +369,7 @@ export class WhatsappService {
       texto, tipoMidia: tipo, waMessageId: msg.id ?? null, status: 'recebida', classificacao,
       lida: false, enviadaEm: this.quando(msg.timestamp),
     });
+    this.eventos.emitir(tenantId, { tipo: 'mensagem', canal: 'whatsapp', telefone });
     if (conta) await this.efeitosNaConta(tenantId, conta, texto);
   }
 
@@ -415,6 +417,7 @@ export class WhatsappService {
       texto, tipoMidia: tipo, waMessageId: msg.id ?? null, status: 'enviada', lida: true,
       enviadaEm: this.quando(msg.timestamp),
     });
+    this.eventos.emitir(tenantId, { tipo: 'mensagem', canal: 'whatsapp', telefone });
     if (conta) await this.db.getRepository(CrmConta).update({ id: conta.id, tenantId }, { ultimoContatoEm: new Date() });
   }
 
@@ -442,6 +445,7 @@ export class WhatsappService {
         }
       }
     }
+    this.eventos.emitir(tenantId, { tipo: 'historico' });
   }
 
   private async atualizarStatus(tenantId: string, st: any) {
@@ -460,7 +464,10 @@ export class WhatsappService {
       dados.erro = e ? explicarErroWhatsapp(e) : 'A Meta não informou o motivo.';
       this.log.warn(`Mensagem ${st.id} falhou: ${JSON.stringify(st.errors ?? null).slice(0, 500)}`);
     }
-    await this.db.getRepository(CrmMensagemWhatsapp).update({ tenantId, waMessageId: st.id }, dados);
+    const repo = this.db.getRepository(CrmMensagemWhatsapp);
+    await repo.update({ tenantId, waMessageId: st.id }, dados);
+    const m = await repo.findOne({ where: { tenantId, waMessageId: st.id }, select: { telefone: true, canal: true } });
+    if (m) this.eventos.emitir(tenantId, { tipo: 'status', canal: m.canal, telefone: m.telefone });
   }
 
   // ── Custos ────────────────────────────────────────────────
@@ -608,7 +615,8 @@ export class WhatsappService {
   }
 
   async marcarLidas(tenantId: string, telefone: string, canal: 'whatsapp' | 'instagram' = 'whatsapp') {
-    await this.db.getRepository(CrmMensagemWhatsapp).update({ tenantId, telefone, canal, direcao: 'entrada', lida: false }, { lida: true });
+    const r = await this.db.getRepository(CrmMensagemWhatsapp).update({ tenantId, telefone, canal, direcao: 'entrada', lida: false }, { lida: true });
+    if (r.affected) this.eventos.emitir(tenantId, { tipo: 'lidas', canal, telefone });
     return { ok: true };
   }
 
@@ -635,6 +643,7 @@ export class WhatsappService {
         await this.db.getRepository(CrmConta).update({ id: contaId, tenantId }, { redes });
       }
     }
+    this.eventos.emitir(tenantId, { tipo: 'conversa', canal, telefone });
     return { ok: true };
   }
 
@@ -678,6 +687,7 @@ export class WhatsappService {
       waMessageId: corpo?.messages?.[0]?.id ?? null, status: 'enviada', lida: true, enviadaEm: new Date(),
     }));
     await repo.update({ tenantId, telefone, canal: 'whatsapp', direcao: 'entrada', lida: false }, { lida: true });
+    this.eventos.emitir(tenantId, { tipo: 'mensagem', canal: 'whatsapp', telefone });
     if (conta) await this.db.getRepository(CrmConta).update({ id: conta.id, tenantId }, { ultimoContatoEm: new Date() });
     return salvo;
   }

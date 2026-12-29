@@ -6,10 +6,11 @@ import { WhatsappWebhookController } from './whatsapp-webhook.controller';
 import { CrmService }      from './crm.service';
 import { WhatsappService } from './whatsapp.service';
 import { InstagramService } from './instagram.service';
+import { CrmEventosService } from './crm-eventos.service';
 
 @Module({
   imports:     [TypeOrmModule.forFeature([CrmConta, CrmContato, CrmAtividade, CrmMensagemWhatsapp, CrmWhatsappConfig])],
   controllers: [CrmController, WhatsappWebhookController],
-  providers:   [CrmService, WhatsappService, InstagramService],
+  providers:   [CrmService, WhatsappService, InstagramService, CrmEventosService],
 })
 export class CrmModule {}
