@@ -16,6 +16,9 @@ Proteções contra gasto:
   - Um veículo que teve tentativa nas últimas 20 h não é consultado de novo
     no mesmo serviço (evita repetir em erro ou em processamento, que a Direct
     Data também pode cobrar). Sem saldo e token recusado não contam.
+  - Dentro do intervalo do serviço (7 dias no semanal), um veículo com
+    resultado válido não é consultado de novo; com erro, no máximo 3
+    tentativas cobráveis no intervalo.
   - dry=True só conta o que seria consultado, sem chamar a Direct Data.
 """
 from __future__ import annotations
@@ -48,6 +51,13 @@ _SQL_PENDENTES = """
                          AND r.criado_em > NOW() - make_interval(days => $4::int))
                      OR (r.criado_em > NOW() - interval '20 hours'
                          AND r.resultado NOT IN ('sem_saldo', 'nao_autenticado'))))
+       -- No máximo 3 tentativas cobráveis por veículo e serviço dentro do
+       -- intervalo (erro ou em processamento também podem ser cobrados).
+       AND (SELECT COUNT(*) FROM consulta_registro r
+             WHERE r.tenant_id = v.tenant_id AND r.servico = $3 AND r.origem = 'rotina'
+               AND r.chave = regexp_replace(upper(v.placa), '[^A-Z0-9]', '', 'g')
+               AND r.resultado NOT IN ('sem_saldo', 'nao_autenticado')
+               AND r.criado_em > NOW() - make_interval(days => $4::int)) < 3
      ORDER BY v.placa
 """
 
