@@ -78,6 +78,7 @@ export class ServicoConsultaCliente {
 @Entity('consulta_registro')
 @Index(['tenantId', 'criadoEm'])
 @Index(['tenantId', 'servico', 'chave'])
+@Index(['codigoVerificacao'])
 export class ConsultaRegistro {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -135,6 +136,18 @@ export class ConsultaRegistro {
 
   @Column({ type: 'text', nullable: true })
   mensagem: string | null;
+
+  /** Agrupa os serviços de uma mesma consulta avulsa (um comprovante). */
+  @Column({ name: 'pedido_id', type: 'uuid', nullable: true })
+  pedidoId: string | null;
+
+  /** Código impresso no comprovante; a página pública de verificação busca por ele. */
+  @Column({ name: 'codigo_verificacao', length: 20, nullable: true })
+  codigoVerificacao: string | null;
+
+  /** Nome de quem pediu, guardado na hora (o comprovante e a verificação mostram). */
+  @Column({ name: 'solicitante_nome', length: 200, nullable: true })
+  solicitanteNome: string | null;
 
   @CreateDateColumn({ name: 'criado_em', type: 'timestamptz' })
   criadoEm: Date;

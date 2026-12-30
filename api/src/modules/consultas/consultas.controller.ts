@@ -4,7 +4,7 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard, RolesGuard } from '../../common/guards/guards';
 import { AdminInternoGuard }        from '../../common/guards/admin-interno.guard';
-import { TenantId, Roles, EmpresaScope, UserId } from '../../common/decorators/decorators';
+import { TenantId, Roles, EmpresaScope, UserId, Public } from '../../common/decorators/decorators';
 import { UsuarioPerfil }            from '../../database/entities/enums';
 import { ConsultasService }         from './consultas.service';
 import { ConsultaAvulsaDto, SalvarServicosClienteDto } from './consultas.dto';
@@ -34,6 +34,13 @@ export class ConsultasController {
     @Body() dto: ConsultaAvulsaDto,
   ) {
     return this.consultas.avulsa(tenantId, empresaScope, usuarioId, dto);
+  }
+
+  @Get('verificar/:codigo')
+  @Public()
+  @ApiOperation({ summary: 'Verificação pública de comprovante de consulta avulsa (sem dados pessoais)' })
+  verificar(@Param('codigo') codigo: string) {
+    return this.consultas.verificar(codigo);
   }
 
   @Get('multas')

@@ -2,6 +2,7 @@ import {
   Injectable, Logger, BadRequestException, ServiceUnavailableException, NotFoundException,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
+import { randomBytes, randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
 import {
   ConsultaRegistro, Multa, ServicoConsultaCliente, SERVICOS_ROTINA, ServicoConfig,
@@ -11,6 +12,21 @@ import {
   SERVICOS_DIRECTDATA, consultarDirectData, chaveDaConsulta, faltaParaConsultar, DadosConsulta,
 } from './directdata.client';
 import { ConsultaAvulsaDto, SalvarServicosClienteDto } from './consultas.dto';
+
+const soDigitosLocal = (v?: string | null) => (v ?? '').replace(/\D/g, '');
+
+/** Número do comprovante: IB-AV-AAAAMMDD-XXXXXXXX (começo do pedido). */
+export const numeroComprovante = (pedidoId: string, quando: Date) => {
+  const d = quando.toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }).replace(/-/g, '');
+  return `IB-AV-${d}-${pedidoId.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
+};
+
+/** Código de verificação: 12 caracteres aleatórios em 3 blocos (XXXX-XXXX-XXXX). */
+export const novoCodigoVerificacao = () =>
+  randomBytes(6).toString('hex').toUpperCase().replace(/(.{4})(.{4})(.{4})/, '$1-$2-$3');
+
+export const mascararCpf = (cpf: string) => (cpf.length === 11 ? `***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**` : '');
+export const mascararDoc = (v: string) => (v.length > 6 ? `${v.slice(0, 4)}${'*'.repeat(v.length - 6)}${v.slice(-2)}` : v);
 
 /** Padrão de um cliente novo: Radar semanal ligado; o resto desligado. */
 export function servicosPadrao(): ServicoConfig[] {
@@ -62,6 +78,12 @@ export class ConsultasService {
     const token = this.tokenOuBloqueio();
     const cienteEm = new Date();
     const repo = this.db.getRepository(ConsultaRegistro);
+    const pedidoId = randomUUID();
+    const codigoVerificacao = novoCodigoVerificacao();
+    const [usuario] = usuarioId
+      ? await this.db.query(`SELECT nome FROM usuarios WHERE id = $1::uuid AND tenant_id = $2`, [usuarioId, tenantId])
+      : [];
+    const solicitanteNome: string | null = usuario?.nome ?? null;
 
     const resultados = await Promise.all(servicos.map(async (servico) => {
       const def = SERVICOS_DIRECTDATA[servico];
@@ -74,6 +96,7 @@ export class ConsultasService {
         // A Direct Data cobra também "não encontrado"; erro de rede não é cobrado.
         custo: r.statusHttp === 0 ? 0 : def.preco,
         mensagem: r.mensagem,
+        pedidoId, codigoVerificacao, solicitanteNome,
       });
       return { servico, nome: def.nome, resultado: r.resultado, mensagem: r.mensagem, dados: r.retorno };
     }));
@@ -81,7 +104,55 @@ export class ConsultasService {
     const usadas = await this.avulsasNoMes(tenantId, empresaId);
     const cfg = await this.db.getRepository(ServicoConsultaCliente).findOne({ where: { tenantId, empresaId } });
     const franquia = cfg?.franquiaAvulsasMes ?? 20;
-    return { resultados, franquia: { incluidas: franquia, usadasNoMes: usadas, excedeu: usadas > franquia } };
+    const empresa = await this.db.getRepository(Empresa).findOne({ where: { id: empresaId, tenantId } });
+    const cpf = soDigitosLocal(dto.cpf);
+    const docAntt = soDigitosLocal(dto.rntrc || dto.cnpj);
+    const comprovante = {
+      numero: numeroComprovante(pedidoId, cienteEm),
+      codigoVerificacao,
+      consultadoEm: cienteEm.toISOString(),
+      empresa: { nome: empresa?.nomeFantasia || empresa?.nome || '', razaoSocial: empresa?.nome || '', cnpj: empresa?.cnpj ?? null },
+      solicitante: solicitanteNome,
+      finalidade: dto.finalidade,
+      dados: {
+        placa: dto.placa ? dto.placa.toUpperCase().replace(/[^A-Z0-9]/g, '') : null,
+        renavam: dto.renavam ? mascararDoc(soDigitosLocal(dto.renavam)) : null,
+        cpf: cpf ? mascararCpf(cpf) : null,
+        documentoAntt: docAntt ? mascararDoc(docAntt) : null,
+      },
+    };
+    return {
+      comprovante,
+      resultados,
+      franquia: { incluidas: franquia, usadasNoMes: usadas, excedeu: usadas > franquia },
+    };
+  }
+
+  /** Verificação pública de um comprovante: confirma número, data, cliente e
+   *  quem pediu. Não devolve placa, CPF, finalidade nem resultado. */
+  async verificar(codigo: string) {
+    const c = (codigo ?? '').toUpperCase().replace(/[^0-9A-F]/g, '');
+    if (c.length !== 12) return { encontrado: false };
+    const formatado = c.replace(/(.{4})(.{4})(.{4})/, '$1-$2-$3');
+    const rows = await this.db.query(
+      `SELECT r.pedido_id, r.servico, r.criado_em, r.ciente_em, r.solicitante_nome,
+              COALESCE(NULLIF(e.nome_fantasia, ''), e.nome) AS empresa
+         FROM consulta_registro r
+         LEFT JOIN empresas e ON e.id = r.empresa_id
+        WHERE r.codigo_verificacao = $1 AND r.origem = 'avulsa'
+        ORDER BY r.criado_em`,
+      [formatado],
+    );
+    if (!rows.length) return { encontrado: false };
+    const quando = new Date(rows[0].ciente_em ?? rows[0].criado_em);
+    return {
+      encontrado: true,
+      numero: numeroComprovante(rows[0].pedido_id, quando),
+      consultadoEm: quando.toISOString(),
+      empresa: rows[0].empresa ?? null,
+      solicitante: rows[0].solicitante_nome ?? null,
+      consultas: rows.map((r: any) => (r.servico === 'multas_radar' ? 'Base nacional de infrações' : SERVICOS_DIRECTDATA[r.servico]?.nome ?? r.servico)),
+    };
   }
 
   /** Consultas avulsas (pedidos, não serviços) feitas no mês corrente. */

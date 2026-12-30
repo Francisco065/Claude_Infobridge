@@ -19,7 +19,15 @@ export type ServicoCliente = {
 };
 export type ConfigServicosCliente = { empresaId: string; franquiaAvulsasMes: number; servicos: ServicoCliente[] };
 
+export type Comprovante = {
+  numero: string; codigoVerificacao: string; consultadoEm: string;
+  empresa: { nome: string; razaoSocial: string; cnpj: string | null };
+  solicitante: string | null; finalidade: string;
+  dados: { placa: string | null; renavam: string | null; cpf: string | null; documentoAntt: string | null };
+};
+
 export type ResultadoAvulsa = {
+  comprovante?: Comprovante;
   resultados: { servico: ServicoAvulso; nome: string; resultado: string; mensagem: string | null; dados: unknown }[];
   franquia: { incluidas: number; usadasNoMes: number; excedeu: boolean };
 };
@@ -114,3 +122,70 @@ export function dataBr(v: string | null): Date | null {
 
 /** Situação "aberta" pelos textos das fontes (pago/quitado/cancelado = fechada). */
 export const multaAberta = (m: Multa) => !/pag|quitad|cancel|baixad/i.test(m.situacao ?? "");
+
+/** Linha de infração no comprovante, igual para Radar, PRF e RENAINF. */
+export type LinhaInfracao = {
+  data: string; infracao: string; auto: string; orgao: string; local: string;
+  pontos: string; valor: number | null; situacao: string;
+};
+
+const txt = (v: unknown) => (v == null ? "" : String(v).trim());
+export const valorReais = (v: unknown): number | null => {
+  if (v == null || v === "") return null;
+  if (typeof v === "number") return v;
+  let s = String(v).replace(/[^\d,.-]/g, "");
+  if (!s) return null;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  const n = Number(s);
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
+};
+
+/** Infrações do retorno da consulta (mesma leitura do worker, em consultas/directdata.py). */
+export function infracoesDoRetorno(servico: string, retorno: unknown): LinhaInfracao[] {
+  const r = (retorno ?? {}) as Record<string, unknown>;
+  const lista = (k: string) => (Array.isArray(r[k]) ? (r[k] as Record<string, unknown>[]) : []);
+  if (servico === "multas_radar") {
+    return lista("infracoes").map((i) => {
+      const d = (i.detalhes ?? {}) as Record<string, unknown>;
+      return {
+        data: txt(d.dataHora || i.dataInfracao), infracao: txt(d.descricao || i.descricaoInfracao),
+        auto: txt(d.numeroAutoInfracao || d.codigoRenainf), orgao: txt(d.orgaoAutuador),
+        local: [txt(d.local), [txt(d.municipio), txt(d.ufCometimento || d.uf)].filter(Boolean).join("/")].filter(Boolean).join(", "),
+        pontos: txt(d.pontos), valor: valorReais(d.valor), situacao: txt(i.situacao),
+      };
+    });
+  }
+  if (servico === "prf_infracoes") {
+    return lista("infracoes").map((i) => ({
+      data: txt(i.dataInfracao), infracao: txt(i.descricaoInfracao), auto: txt(i.autoInfracao), orgao: "PRF",
+      local: txt(i.localInfracao), pontos: txt(i.pontos),
+      valor: valorReais(i.valorFinal ?? i.valorDevido ?? i.valorMulta), situacao: txt(i.statusInfracao || i.faseAutuacao),
+    }));
+  }
+  if (servico === "renainf") {
+    return lista("registros").map((i) => {
+      const d = (i.detalhes ?? {}) as Record<string, unknown>;
+      return {
+        data: [txt(d.dataInfracao || i.dataInfracao), txt(d.horaInfracao)].filter(Boolean).join(" "),
+        infracao: txt(i.infracao), auto: txt(i.autoInfracao || d.numeroAutoInfracao),
+        orgao: txt(i.orgaoAutuador || d.orgaoAutuador), local: txt(d.localInfracao),
+        pontos: "", valor: valorReais(d.valorInfracao), situacao: txt(i.exigibilidade),
+      };
+    });
+  }
+  return [];
+}
+
+/** Título e fonte de cada consulta no comprovante (sem nome de fornecedor). */
+export const TITULO_COMPROVANTE: Record<string, { titulo: string; fonte?: string }> = {
+  multas_radar: { titulo: "Multas pela placa", fonte: "Base nacional de infrações" },
+  prf_infracoes: { titulo: "Infrações da PRF", fonte: "Polícia Rodoviária Federal" },
+  renainf: { titulo: "RENAINF", fonte: "Registro nacional de infrações de trânsito" },
+  estadual: { titulo: "Situação do veículo no Detran" },
+  cnh_completa: { titulo: "CNH do motorista" },
+  cnh_plus: { titulo: "CNH do motorista" },
+  antt_regularidade: { titulo: "Regularidade na ANTT" },
+  roubo_furto: { titulo: "Roubo e furto" },
+  gravame: { titulo: "Gravame (financiamento)" },
+  renajud: { titulo: "Renajud (bloqueio judicial)" },
+};
