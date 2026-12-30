@@ -28,6 +28,19 @@ export const novoCodigoVerificacao = () =>
 export const mascararCpf = (cpf: string) => (cpf.length === 11 ? `***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**` : '');
 export const mascararDoc = (v: string) => (v.length > 6 ? `${v.slice(0, 4)}${'*'.repeat(v.length - 6)}${v.slice(-2)}` : v);
 
+/** Pacote padrão da consulta avulsa (o que a tela já deixa marcado): Radar,
+ *  Detran do estado e CNH completa. Base do preço da consulta extra. */
+export const PACOTE_AVULSO_PADRAO = ['multas_radar', 'estadual', 'cnh_completa'];
+export const custoPacoteAvulso = () =>
+  Math.round(PACOTE_AVULSO_PADRAO.reduce((a, s) => a + SERVICOS_DIRECTDATA[s].preco, 0) * 100) / 100;
+
+/** Preço da avulsa extra: o fixo, se houver; senão custo do pacote + margem. */
+export function precoAvulsaExtra(cfg?: { margemAvulsaPerc?: number | null; precoAvulsaExtra?: number | null } | null) {
+  if (cfg?.precoAvulsaExtra != null) return cfg.precoAvulsaExtra;
+  const margem = cfg?.margemAvulsaPerc ?? 100;
+  return Math.round(custoPacoteAvulso() * (1 + margem / 100) * 100) / 100;
+}
+
 /** Padrão de um cliente novo: Radar semanal ligado; o resto desligado. */
 export function servicosPadrao(): ServicoConfig[] {
   return SERVICOS_ROTINA.map((servico) => ({
@@ -124,7 +137,7 @@ export class ConsultasService {
     return {
       comprovante,
       resultados,
-      franquia: { incluidas: franquia, usadasNoMes: usadas, excedeu: usadas > franquia },
+      franquia: { incluidas: franquia, usadasNoMes: usadas, excedeu: usadas > franquia, precoExtra: precoAvulsaExtra(cfg) },
     };
   }
 
@@ -172,6 +185,11 @@ export class ConsultasService {
     return {
       empresaId,
       franquiaAvulsasMes: cfg?.franquiaAvulsasMes ?? 20,
+      margemAvulsaPerc: cfg?.margemAvulsaPerc ?? 100,
+      precoAvulsaExtraFixo: cfg?.precoAvulsaExtra ?? null,
+      custoPacoteAvulso: custoPacoteAvulso(),
+      pacoteAvulso: PACOTE_AVULSO_PADRAO.map((sv) => SERVICOS_DIRECTDATA[sv].nome),
+      precoAvulsaExtra: precoAvulsaExtra(cfg),
       servicos: servicosPadrao().map((p) => ({
         ...p, ...(salvos.get(p.servico) ?? {}),
         nome: SERVICOS_DIRECTDATA[p.servico].nome,
@@ -190,10 +208,13 @@ export class ConsultasService {
     if (atual) {
       atual.servicos = servicos;
       if (dto.franquiaAvulsasMes != null) atual.franquiaAvulsasMes = dto.franquiaAvulsasMes;
+      if (dto.margemAvulsaPerc != null) atual.margemAvulsaPerc = dto.margemAvulsaPerc;
+      if (dto.precoAvulsaExtra !== undefined) atual.precoAvulsaExtra = dto.precoAvulsaExtra;
       await repo.save(atual);
     } else {
       await repo.save(repo.create({
         tenantId, empresaId, servicos, franquiaAvulsasMes: dto.franquiaAvulsasMes ?? 20,
+        margemAvulsaPerc: dto.margemAvulsaPerc ?? 100, precoAvulsaExtra: dto.precoAvulsaExtra ?? null,
       }));
     }
     return this.obterServicos(tenantId, empresaId);

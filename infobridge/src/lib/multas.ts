@@ -17,7 +17,16 @@ export type Multa = {
 export type ServicoCliente = {
   servico: ServicoRotina; ativo: boolean; intervaloDias: number; margemPerc?: number; nome: string; preco: number;
 };
-export type ConfigServicosCliente = { empresaId: string; franquiaAvulsasMes: number; servicos: ServicoCliente[] };
+export type ConfigServicosCliente = {
+  empresaId: string; franquiaAvulsasMes: number; servicos: ServicoCliente[];
+  /** Consulta avulsa extra (acima da franquia): margem sobre o custo do pacote padrão, ou preço fixo. */
+  margemAvulsaPerc: number; precoAvulsaExtraFixo: number | null;
+  custoPacoteAvulso: number; pacoteAvulso: string[]; precoAvulsaExtra: number;
+};
+
+/** Preço da avulsa extra com os valores da tela (mesma conta da API). */
+export const precoExtraAvulsa = (c: Pick<ConfigServicosCliente, "custoPacoteAvulso" | "margemAvulsaPerc" | "precoAvulsaExtraFixo">) =>
+  c.precoAvulsaExtraFixo != null ? c.precoAvulsaExtraFixo : Math.round(c.custoPacoteAvulso * (1 + (c.margemAvulsaPerc ?? 100) / 100) * 100) / 100;
 
 export type Comprovante = {
   numero: string; codigoVerificacao: string; consultadoEm: string;
@@ -29,7 +38,7 @@ export type Comprovante = {
 export type ResultadoAvulsa = {
   comprovante?: Comprovante;
   resultados: { servico: ServicoAvulso; nome: string; resultado: string; mensagem: string | null; dados: unknown }[];
-  franquia: { incluidas: number; usadasNoMes: number; excedeu: boolean };
+  franquia: { incluidas: number; usadasNoMes: number; excedeu: boolean; precoExtra?: number };
 };
 
 /** Catálogo da consulta avulsa: o que cada serviço precisa e quanto custa (Direct Data, 30/12/2026). */
@@ -91,13 +100,14 @@ export function resumoCliente(servicos: ServicoCliente[], veiculos: number) {
 }
 
 /** Texto da linha da proposta comercial, com o preço por veículo arredondado para cima. */
-export function linhaProposta(servicos: ServicoCliente[]) {
+export function linhaProposta(servicos: ServicoCliente[], avulsa?: { franquia: number; precoExtra: number }) {
   const ativos = servicos.filter((s) => s.ativo);
-  if (!ativos.length) return "";
+  const extra = avulsa ? ` Inclui ${avulsa.franquia} consultas avulsas por mês; a consulta avulsa extra custa ${brl(avulsa.precoExtra)}.` : "";
+  if (!ativos.length) return avulsa ? `Consulta avulsa de veículo e motorista.${extra}` : "";
   const { precoVeiculo } = resumoCliente(servicos, 1);
   const preco = Math.ceil(precoVeiculo * 10) / 10;
   const nomes = ativos.map((s) => `${s.nome} (${s.intervaloDias === 7 ? "semanal" : `a cada ${s.intervaloDias} dias`})`).join(", ");
-  return `Consulta automática de multas: ${nomes}. ${brl(preco)} por veículo/mês.`;
+  return `Consulta automática de multas: ${nomes}. ${brl(preco)} por veículo/mês.${extra}`;
 }
 
 /** Contagem por chave, do maior para o menor. */

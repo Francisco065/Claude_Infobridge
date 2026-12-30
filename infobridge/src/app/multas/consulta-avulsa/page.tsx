@@ -156,7 +156,9 @@ export default function ConsultaAvulsaPage() {
               </TituloSecao>
               <p style={{ fontSize: 12.5, color: resultado.franquia.excedeu ? AMARELO : "var(--c10)", margin: "0 0 12px" }}>
                 {resultado.franquia.usadasNoMes} de {resultado.franquia.incluidas} consultas avulsas do mês usadas
-                {resultado.franquia.excedeu ? ". Esta passou da franquia e entra como consulta extra." : "."}
+                {resultado.franquia.excedeu
+                  ? `. Esta passou da franquia e entra como consulta extra${resultado.franquia.precoExtra != null ? `, de ${brl(resultado.franquia.precoExtra)}` : ""}.`
+                  : "."}
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 {resultado.resultados.map((r) => {

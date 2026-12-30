@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch, apiPut, ehAdminInterno } from "@/lib/api";
 import {
-  type ConfigServicosCliente, type ServicoCliente, brl, contaServico, consultasPorMes, resumoCliente, linhaProposta,
+  type ConfigServicosCliente, type ServicoCliente, brl, contaServico, consultasPorMes, resumoCliente, linhaProposta, precoExtraAvulsa,
 } from "@/lib/multas";
 import LoginForm from "@/components/LoginForm";
 import TelaCarregando from "@/components/TelaCarregando";
@@ -57,7 +57,8 @@ export default function ServicosClientePage() {
   const empresa = empresas.find((e) => e.id === empresaId);
   const veiculos = empresa?.totalVeiculos ?? 0;
   const resumo = config ? resumoCliente(config.servicos, veiculos) : null;
-  const linha = config ? linhaProposta(config.servicos) : "";
+  const precoExtra = config ? precoExtraAvulsa(config) : 0;
+  const linha = config ? linhaProposta(config.servicos, { franquia: config.franquiaAvulsasMes, precoExtra }) : "";
 
   function mudar(i: number, campo: Partial<ServicoCliente>) {
     setConfig((c) => c && { ...c, servicos: c.servicos.map((x, j) => (j === i ? { ...x, ...campo } : x)) });
@@ -70,6 +71,8 @@ export default function ServicosClientePage() {
       const c = await apiPut<ConfigServicosCliente>(`/consultas/servicos/${empresaId}`, s.token, {
         servicos: config.servicos.map(({ servico, ativo, intervaloDias, margemPerc }) => ({ servico, ativo, intervaloDias, margemPerc: margemPerc ?? 100 })),
         franquiaAvulsasMes: config.franquiaAvulsasMes,
+        margemAvulsaPerc: config.margemAvulsaPerc,
+        precoAvulsaExtra: config.precoAvulsaExtraFixo,
       });
       setConfig(c); setAviso("Serviços salvos. A rotina usa a nova configuração no próximo ciclo.");
     } catch (e: unknown) { setErro((e as Error).message ?? "Erro ao salvar"); }
@@ -173,13 +176,41 @@ export default function ServicosClientePage() {
                 </p>
               </div>
 
-              <div style={{ ...painel, display: "grid", gridTemplateColumns: "minmax(200px, 260px) 1fr", gap: 16, alignItems: "start" }}>
-                <div>
+              <div style={{ ...painel, display: "grid", gridTemplateColumns: "minmax(260px, 340px) 1fr", gap: 16, alignItems: "start" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   <TituloSecao icone="ti-user-search">Consulta avulsa</TituloSecao>
-                  <label htmlFor="sv-franquia" style={labelBase}>Consultas avulsas incluídas por mês</label>
-                  <input id="sv-franquia" type="number" min={0} max={10000} style={{ ...inputBase, fontFamily: MONO }}
-                    value={config.franquiaAvulsasMes} onChange={(e) => setConfig({ ...config, franquiaAvulsasMes: Number(e.target.value) || 0 })} />
-                  <span style={{ fontSize: 11.5, color: "var(--c17)", display: "block", marginTop: 4 }}>Acima disso a consulta entra como extra. Ninguém é impedido de consultar.</span>
+                  <div>
+                    <label htmlFor="sv-franquia" style={labelBase}>Consultas avulsas incluídas por mês</label>
+                    <input id="sv-franquia" type="number" min={0} max={10000} style={{ ...inputBase, fontFamily: MONO }}
+                      value={config.franquiaAvulsasMes} onChange={(e) => setConfig({ ...config, franquiaAvulsasMes: Number(e.target.value) || 0 })} />
+                    <span style={{ fontSize: 11.5, color: "var(--c17)", display: "block", marginTop: 4 }}>Acima disso a consulta entra como extra. Ninguém é impedido de consultar.</span>
+                  </div>
+                  <div style={{ background: "var(--c21)", border: "1px solid var(--c15)", borderRadius: 10, padding: 10, fontSize: 12.5, color: "var(--c24)" }}>
+                    Custo de uma consulta ({config.pacoteAvulso.join(", ")}): <b style={{ fontFamily: MONO }}>{brl(config.custoPacoteAvulso)}</b>
+                    <span style={{ display: "block", marginTop: 3 }}>Se usar toda a franquia: <b style={{ fontFamily: MONO }}>{brl(config.custoPacoteAvulso * config.franquiaAvulsasMes)}</b> por mês</span>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                    <div>
+                      <label htmlFor="sv-margem-av" style={labelBase}>Margem da extra</label>
+                      <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                        <input id="sv-margem-av" type="number" min={0} max={1000} step={5} disabled={config.precoAvulsaExtraFixo != null}
+                          style={{ ...inputBase, fontFamily: MONO, paddingRight: 26, opacity: config.precoAvulsaExtraFixo != null ? 0.5 : 1 }}
+                          value={config.margemAvulsaPerc} onChange={(e) => setConfig({ ...config, margemAvulsaPerc: Number(e.target.value) || 0 })} />
+                        <span style={{ position: "absolute", right: 9, fontSize: 12, color: "var(--c17)" }}>%</span>
+                      </div>
+                    </div>
+                    <div>
+                      <label htmlFor="sv-preco-av" style={labelBase}>Preço da consulta extra</label>
+                      <input id="sv-preco-av" type="number" min={0} step={0.5} style={{ ...inputBase, fontFamily: MONO }}
+                        placeholder={brl(precoExtraAvulsa({ ...config, precoAvulsaExtraFixo: null }))}
+                        value={config.precoAvulsaExtraFixo ?? ""}
+                        onChange={(e) => setConfig({ ...config, precoAvulsaExtraFixo: e.target.value === "" ? null : Number(e.target.value) })} />
+                    </div>
+                  </div>
+                  <span style={{ fontSize: 12.5, color: "var(--c18)" }}>
+                    O cliente paga <b style={{ fontFamily: MONO, color: VINHO }}>{brl(precoExtra)}</b> por consulta extra
+                    {config.precoAvulsaExtraFixo != null ? " (preço fixo; apague para voltar a usar a margem)." : ` (custo + ${config.margemAvulsaPerc}%).`}
+                  </span>
                 </div>
                 <div>
                   <TituloSecao icone="ti-file-invoice" direita={linha && (
@@ -188,7 +219,7 @@ export default function ServicosClientePage() {
                   <p style={{ fontSize: 13.5, color: "var(--c14)", margin: 0, background: "var(--c21)", border: "1px solid var(--c15)", borderRadius: 10, padding: 12 }}>
                     {linha || "Ligue pelo menos um serviço para montar a linha."}
                   </p>
-                  {linha && <p style={{ fontSize: 11.5, color: "var(--c17)", margin: "6px 2px 0" }}>Inclui também {config.franquiaAvulsasMes} consultas avulsas por mês. Valor arredondado para cima nos centavos de dez em dez.</p>}
+                  {linha && <p style={{ fontSize: 11.5, color: "var(--c17)", margin: "6px 2px 0" }}>Valor por veículo arredondado para cima nos centavos de dez em dez.</p>}
                 </div>
               </div>
             </>
