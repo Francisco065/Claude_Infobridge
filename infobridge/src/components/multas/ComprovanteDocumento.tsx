@@ -49,12 +49,12 @@ const dataHora = (iso: string) =>
 const vazio = (v: unknown) => v == null || v === "" || (Array.isArray(v) && v.length === 0);
 const s = (v: unknown) => (vazio(v) ? "—" : String(v));
 
-function Campos({ linhas }: { linhas: [string, React.ReactNode][] }) {
+function Campos({ linhas }: { linhas: [string, unknown][] }) {
   const visiveis = linhas.filter(([, v]) => !vazio(v));
   if (!visiveis.length) return <p style={{ fontSize: "9pt", color: CINZA, margin: 0 }}>Sem dados retornados.</p>;
   return (
     <table className="cp-campos"><tbody>
-      {visiveis.map(([k, v]) => <tr key={k}><td>{k}</td><td>{v}</td></tr>)}
+      {visiveis.map(([k, v]) => <tr key={k}><td>{k}</td><td>{typeof v === "object" ? (v as React.ReactNode) : String(v)}</td></tr>)}
     </tbody></table>
   );
 }
@@ -163,7 +163,7 @@ export default function ComprovanteDocumento({ comprovante: c, resultados, onVol
 }) {
   const emitidoEm = new Date().toISOString();
   const urlVerificar = typeof window !== "undefined" ? `${window.location.origin}/verificar` : "/verificar";
-  const dados: [string, React.ReactNode][] = [
+  const dados: [string, unknown][] = [
     ["Veículo", [c.dados.placa && `Placa ${c.dados.placa}`, c.dados.renavam && `RENAVAM ${c.dados.renavam}`].filter(Boolean).join(" · ")],
     ["Motorista", c.dados.cpf ? `CPF ${c.dados.cpf}` : null],
     ["Transportador", c.dados.documentoAntt ? `Documento ${c.dados.documentoAntt}` : null],

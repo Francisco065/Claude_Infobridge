@@ -43,7 +43,7 @@ export type ResultadoAvulsa = {
 
 /** Catálogo da consulta avulsa: o que cada serviço precisa e quanto custa (Direct Data, 30/12/2026). */
 export const CATALOGO_AVULSO: { servico: ServicoAvulso; nome: string; preco: number; precisa: "placa" | "placa_renavam" | "cpf" | "doc_antt"; grupo: "veiculo" | "motorista" | "transportador"; dica?: string }[] = [
-  { servico: "multas_radar", nome: "Multas pela placa (Radar do Serpro)", preco: 0.36, precisa: "placa", grupo: "veiculo" },
+  { servico: "multas_radar", nome: "Multas pela placa (base nacional de infrações)", preco: 0.36, precisa: "placa", grupo: "veiculo" },
   { servico: "prf_infracoes", nome: "Infrações da PRF", preco: 0.36, precisa: "placa_renavam", grupo: "veiculo", dica: "Precisa do RENAVAM" },
   { servico: "estadual", nome: "Situação no Detran do estado", preco: 1.90, precisa: "placa", grupo: "veiculo", dica: "Licenciamento, débitos e restrições" },
   { servico: "renainf", nome: "RENAINF", preco: 2.10, precisa: "placa", grupo: "veiculo" },
@@ -56,7 +56,7 @@ export const CATALOGO_AVULSO: { servico: ServicoAvulso; nome: string; preco: num
 ];
 
 export const NOME_FONTE: Record<string, string> = {
-  multas_radar: "Radar (Serpro)", prf_infracoes: "PRF", renainf: "RENAINF", estadual: "Detran",
+  multas_radar: "Base nacional", prf_infracoes: "PRF", renainf: "RENAINF", estadual: "Detran",
 };
 
 export const RESULTADO_TEXTO: Record<string, string> = {

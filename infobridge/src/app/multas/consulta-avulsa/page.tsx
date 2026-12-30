@@ -12,6 +12,7 @@ import {
   Cabecalho, Rodape, SemAcessoInterno, TituloSecao,
 } from "@/components/margem/ui";
 import { useSessao, Aviso } from "@/components/multas/ui";
+import ComprovanteDocumento from "@/components/multas/ComprovanteDocumento";
 
 type EmpresaLista = { id: string; nome: string; nomeFantasia?: string; ativo: boolean };
 
@@ -69,6 +70,7 @@ export default function ConsultaAvulsaPage() {
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
   const [resultado, setResultado] = useState<ResultadoAvulsa | null>(null);
+  const [emitindo, setEmitindo] = useState(false);
 
   const interno = typeof window !== "undefined" && ehAdminInterno();
 
@@ -130,6 +132,10 @@ export default function ConsultaAvulsaPage() {
 
   const nomeEmpresa = permissoesDaSessao().empresaId ? null : empresas.find((x) => x.id === empresaId);
 
+  if (emitindo && resultado?.comprovante) {
+    return <ComprovanteDocumento comprovante={resultado.comprovante} resultados={resultado.resultados} onVoltar={() => setEmitindo(false)} />;
+  }
+
   return (
     <div className="ib-page" style={{ minHeight: "100vh", background: "var(--c33)", fontFamily: SANS }}>
       <style>{`
@@ -151,9 +157,19 @@ export default function ConsultaAvulsaPage() {
 
           {resultado && (
             <div style={painel}>
-              <TituloSecao icone="ti-file-search" direita={<button style={botaoSecundario} onClick={() => setResultado(null)}><i className="ti ti-plus" aria-hidden /> Nova consulta</button>}>
+              <TituloSecao icone="ti-file-search" direita={
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {resultado.comprovante && <button style={botaoPrimario} onClick={() => setEmitindo(true)}><i className="ti ti-file-certificate" aria-hidden /> Emitir comprovante</button>}
+                  <button style={botaoSecundario} onClick={() => { setResultado(null); setEmitindo(false); }}><i className="ti ti-plus" aria-hidden /> Nova consulta</button>
+                </div>
+              }>
                 Resultado
               </TituloSecao>
+              {resultado.comprovante && (
+                <p style={{ fontSize: 12.5, color: "var(--c10)", margin: "0 0 6px" }}>
+                  Consulta nº <b style={{ fontFamily: MONO, color: "var(--c18)" }}>{resultado.comprovante.numero}</b>. O comprovante só pode ser emitido agora, porque o resultado não fica guardado.
+                </p>
+              )}
               <p style={{ fontSize: 12.5, color: resultado.franquia.excedeu ? AMARELO : "var(--c10)", margin: "0 0 12px" }}>
                 {resultado.franquia.usadasNoMes} de {resultado.franquia.incluidas} consultas avulsas do mês usadas
                 {resultado.franquia.excedeu

@@ -49,7 +49,7 @@ export const soDigitos = (v?: string | null) => (v ?? '').replace(/\D/g, '');
 /** Catálogo dos serviços usados pelo Infobridge. A chave é o ServicoConsulta. */
 export const SERVICOS_DIRECTDATA: Record<string, DefinicaoServico> = {
   multas_radar: {
-    caminho: '/api/ConsultaVeicularMultasRadar', nome: 'Multas pela placa (Radar do Serpro)',
+    caminho: '/api/ConsultaVeicularMultasRadar', nome: 'Multas pela placa (base nacional de infrações)',
     preco: 0.36, chave: 'placa',
     parametros: (d) => ({
       Placa: soAlfanumerico(d.placa),
