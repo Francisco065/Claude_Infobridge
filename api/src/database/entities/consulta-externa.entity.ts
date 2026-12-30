@@ -158,6 +158,23 @@ export class ConsultaRegistro {
   @Column({ name: 'solicitante_nome', length: 200, nullable: true })
   solicitanteNome: string | null;
 
+  /** Ajuste da análise de cobrança dupla: não repassar esta consulta ao cliente. */
+  @Column({ name: 'nao_cobrar_cliente', default: false })
+  naoCobrarCliente: boolean;
+
+  /** Marcada para pedir estorno ao fornecedor (consultaUid vai na lista exportada). */
+  @Column({ default: false })
+  contestada: boolean;
+
+  @Column({ name: 'ajuste_motivo', type: 'text', nullable: true })
+  ajusteMotivo: string | null;
+
+  @Column({ name: 'ajustado_por', type: 'uuid', nullable: true })
+  ajustadoPor: string | null;
+
+  @Column({ name: 'ajustado_em', type: 'timestamptz', nullable: true })
+  ajustadoEm: Date | null;
+
   @CreateDateColumn({ name: 'criado_em', type: 'timestamptz' })
   criadoEm: Date;
 }

@@ -80,6 +80,7 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
       { chave: "multas", href: "/multas", icone: "ti-receipt-2", label: "Multas e painel", ver: verMultas },
       { chave: "multas", href: "/multas/consulta-avulsa", icone: "ti-user-search", label: "Consulta avulsa", ver: verMultas },
       { chave: "multas", href: "/multas/servicos", icone: "ti-adjustments-dollar", label: "Serviços por cliente", ver: interno },
+      { chave: "multas", href: "/multas/cobrancas", icone: "ti-copy-off", label: "Cobranças duplicadas", ver: interno },
     ] },
     { id: "cadastros", label: "Cadastros", icone: "ti-folder", itens: [
       { chave: "cadastros", href: "/cadastros", icone: "ti-id-badge-2", label: "Motoristas", ver: verCadastros },

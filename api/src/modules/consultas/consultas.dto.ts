@@ -89,3 +89,17 @@ export class SalvarServicosClienteDto {
   @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(10000)
   precoAvulsaExtra?: number | null;
 }
+
+export class AjusteCobrancaDto {
+  @ApiPropertyOptional({ description: 'Não repassar esta consulta ao cliente' })
+  @IsOptional() @IsBoolean()
+  naoCobrarCliente?: boolean;
+
+  @ApiPropertyOptional({ description: 'Marcar para pedir estorno ao fornecedor' })
+  @IsOptional() @IsBoolean()
+  contestada?: boolean;
+
+  @ApiPropertyOptional({ example: 'Consulta repetida pelo cliente no mesmo dia' })
+  @IsOptional() @IsString() @Length(0, 300)
+  motivo?: string;
+}

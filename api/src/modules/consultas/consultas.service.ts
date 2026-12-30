@@ -11,7 +11,7 @@ import { Empresa } from '../../database/entities/empresa.entity';
 import {
   SERVICOS_DIRECTDATA, consultarDirectData, chaveDaConsulta, faltaParaConsultar, DadosConsulta,
 } from './directdata.client';
-import { ConsultaAvulsaDto, SalvarServicosClienteDto } from './consultas.dto';
+import { ConsultaAvulsaDto, SalvarServicosClienteDto, AjusteCobrancaDto } from './consultas.dto';
 
 /** Tira do retorno o que identificaria a fonte do dado: campos de origem,
  *  links e comprovantes do fornecedor, e textos que citem fornecedores. O
@@ -255,7 +255,7 @@ export class ConsultasService {
     return this.db.query(
       `SELECT r.id, r.empresa_id, e.nome AS empresa, r.servico, r.origem, r.chave,
               r.finalidade, r.solicitado_por, r.ciente_em, r.status_http, r.resultado,
-              r.consulta_uid, r.custo::float AS custo, r.criado_em
+              r.consulta_uid, r.custo::float AS custo, r.nao_cobrar_cliente, r.contestada, r.criado_em
          FROM consulta_registro r
          LEFT JOIN empresas e ON e.id = r.empresa_id
         WHERE r.tenant_id = $1
@@ -266,6 +266,87 @@ export class ConsultasService {
         LIMIT 1000`,
       [tenantId, filtros.empresaId ?? null, filtros.de ?? null, filtros.ate ?? null],
     );
+  }
+
+  /**
+   * Análise de cobrança dupla (equipe Infobridge). Para cada consulta cobrada,
+   * olha a consulta cobrada anterior do mesmo serviço e da mesma placa/CPF no
+   * mesmo cliente e diz por que as duas podem ter sido cobradas:
+   *   mesmo_pedido          o mesmo serviço saiu duas vezes no mesmo pedido avulso
+   *   avulsa_repetida       o cliente repetiu a avulsa em menos de 24 h
+   *   avulsa_apos_rotina    avulsa de algo que a rotina consultou há menos de 24 h
+   *   rotina_antes_do_prazo a rotina repetiu antes de 6 dias
+   *   tentativa_com_erro    a anterior deu erro ou ficou em processamento e foi cobrada
+   */
+  async duplicadas(tenantId: string, filtros: { de?: string; ate?: string; empresaId?: string }) {
+    const data = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+    const uuid = (v?: string) => (v && /^[0-9a-f-]{36}$/i.test(v) ? v : null);
+    const de = data(filtros.de) ?? new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+    const ate = data(filtros.ate);
+    const rows = await this.db.query(
+      `WITH cobradas AS (
+         SELECT r.*, COALESCE(NULLIF(e.nome_fantasia, ''), e.nome) AS empresa,
+                LAG(r.id)          OVER w AS ant_id,
+                LAG(r.criado_em)   OVER w AS ant_em,
+                LAG(r.origem)      OVER w AS ant_origem,
+                LAG(r.resultado)   OVER w AS ant_resultado,
+                LAG(r.pedido_id)   OVER w AS ant_pedido,
+                LAG(r.consulta_uid) OVER w AS ant_uid
+           FROM consulta_registro r
+           LEFT JOIN empresas e ON e.id = r.empresa_id
+          WHERE r.tenant_id = $1 AND r.custo > 0
+            AND r.criado_em >= $2::date - 7
+            AND ($3::date IS NULL OR r.criado_em < $3::date + 1)
+            AND ($4::uuid IS NULL OR r.empresa_id = $4::uuid)
+         WINDOW w AS (PARTITION BY r.empresa_id, r.servico, r.chave ORDER BY r.criado_em)
+       )
+       SELECT *, CASE
+           WHEN pedido_id IS NOT NULL AND pedido_id = ant_pedido THEN 'mesmo_pedido'
+           WHEN ant_resultado IN ('erro', 'em_processamento', 'manutencao') AND criado_em - ant_em < interval '7 days' THEN 'tentativa_com_erro'
+           WHEN origem = 'avulsa' AND ant_origem = 'avulsa' AND criado_em - ant_em < interval '24 hours' THEN 'avulsa_repetida'
+           WHEN origem <> ant_origem AND criado_em - ant_em < interval '24 hours' THEN 'avulsa_apos_rotina'
+           WHEN origem = 'rotina' AND ant_origem = 'rotina' AND criado_em - ant_em < interval '6 days' THEN 'rotina_antes_do_prazo'
+         END AS motivo
+         FROM cobradas
+        WHERE ant_id IS NOT NULL AND criado_em >= $2::date
+        ORDER BY criado_em DESC`,
+      [tenantId, de, ate, uuid(filtros.empresaId)],
+    );
+    const duplicadas = rows.filter((r: any) => r.motivo).map((r: any) => ({
+      id: r.id, criadoEm: r.criado_em, empresaId: r.empresa_id, empresa: r.empresa, servico: r.servico,
+      servicoNome: SERVICOS_DIRECTDATA[r.servico]?.nome ?? r.servico,
+      chave: /^\d{11}$/.test(r.chave) ? mascararCpf(r.chave) : r.chave,
+      origem: r.origem, resultado: r.resultado, custo: Number(r.custo), consultaUid: r.consulta_uid,
+      motivo: r.motivo, naoCobrarCliente: r.nao_cobrar_cliente, contestada: r.contestada, ajusteMotivo: r.ajuste_motivo,
+      anterior: { id: r.ant_id, criadoEm: r.ant_em, origem: r.ant_origem, resultado: r.ant_resultado, consultaUid: r.ant_uid },
+    }));
+    const [{ total, valor }] = await this.db.query(
+      `SELECT COUNT(*)::int AS total, COALESCE(SUM(custo), 0)::float AS valor FROM consulta_registro
+        WHERE tenant_id = $1 AND custo > 0 AND criado_em >= $2::date
+          AND ($3::date IS NULL OR criado_em < $3::date + 1)
+          AND ($4::uuid IS NULL OR empresa_id = $4::uuid)`,
+      [tenantId, de, ate, uuid(filtros.empresaId)],
+    );
+    return {
+      periodo: { de, ate },
+      cobradas: { total, valor },
+      duplicadas: { total: duplicadas.length, valor: Math.round(duplicadas.reduce((a: number, d: any) => a + d.custo, 0) * 100) / 100 },
+      itens: duplicadas,
+    };
+  }
+
+  /** Ajuste de uma consulta na análise: não cobrar do cliente e/ou contestar com o fornecedor. */
+  async ajustarCobranca(tenantId: string, id: string, usuarioId: string, dto: AjusteCobrancaDto) {
+    const repo = this.db.getRepository(ConsultaRegistro);
+    const r = await repo.findOne({ where: { id, tenantId } });
+    if (!r) throw new NotFoundException('Consulta não encontrada.');
+    if (dto.naoCobrarCliente != null) r.naoCobrarCliente = dto.naoCobrarCliente;
+    if (dto.contestada != null) r.contestada = dto.contestada;
+    if (dto.motivo !== undefined) r.ajusteMotivo = dto.motivo || null;
+    r.ajustadoPor = usuarioId ?? null;
+    r.ajustadoEm = new Date();
+    await repo.save(r);
+    return { id: r.id, naoCobrarCliente: r.naoCobrarCliente, contestada: r.contestada, ajusteMotivo: r.ajusteMotivo };
   }
 
   /** Multas da frota, vindas da rotina. Cliente vê só as dele. */

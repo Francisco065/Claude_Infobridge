@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Put, Post, Body, Param, Query, UseGuards, ParseUUIDPipe, HttpCode, HttpStatus,
+  Controller, Get, Put, Post, Patch, Body, Param, Query, UseGuards, ParseUUIDPipe, HttpCode, HttpStatus,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard, RolesGuard } from '../../common/guards/guards';
@@ -7,7 +7,7 @@ import { AdminInternoGuard }        from '../../common/guards/admin-interno.guar
 import { TenantId, Roles, EmpresaScope, UserId, Public } from '../../common/decorators/decorators';
 import { UsuarioPerfil }            from '../../database/entities/enums';
 import { ConsultasService }         from './consultas.service';
-import { ConsultaAvulsaDto, SalvarServicosClienteDto } from './consultas.dto';
+import { ConsultaAvulsaDto, SalvarServicosClienteDto, AjusteCobrancaDto } from './consultas.dto';
 
 /**
  * Consultas externas (Direct Data): multas da frota, consulta avulsa de
@@ -71,6 +71,32 @@ export class ConsultasController {
     @Body() dto: SalvarServicosClienteDto,
   ) {
     return this.consultas.salvarServicos(tenantId, empresaId, dto);
+  }
+
+  @Get('duplicadas')
+  @UseGuards(AdminInternoGuard)
+  @Roles(UsuarioPerfil.ADMIN)
+  @ApiOperation({ summary: '[Admin interno] Cobranças duplicadas no registro de consultas, com o motivo' })
+  duplicadas(
+    @TenantId() tenantId: string,
+    @Query('de') de?: string,
+    @Query('ate') ate?: string,
+    @Query('empresaId') empresaId?: string,
+  ) {
+    return this.consultas.duplicadas(tenantId, { de, ate, empresaId });
+  }
+
+  @Patch('registro/:id/ajuste')
+  @UseGuards(AdminInternoGuard)
+  @Roles(UsuarioPerfil.ADMIN)
+  @ApiOperation({ summary: '[Admin interno] Não cobrar do cliente e/ou contestar com o fornecedor' })
+  ajustarCobranca(
+    @TenantId() tenantId: string,
+    @UserId() usuarioId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AjusteCobrancaDto,
+  ) {
+    return this.consultas.ajustarCobranca(tenantId, id, usuarioId, dto);
   }
 
   @Get('registro')
