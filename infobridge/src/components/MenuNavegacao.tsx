@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { podeAcessar, ehAdminTotal, ehSomenteSac } from "@/lib/api";
+import { podeAcessar, ehAdminTotal, ehSomenteSac, ehGestorOuAdmin } from "@/lib/api";
 import { ehAdminInterno } from "@/lib/propostas";
 
 const VINHO = "var(--c2)";
 const SANS = "'IBM Plex Sans', system-ui, sans-serif";
 
-type Chave = "cadastros" | "empresas" | "usuarios" | "mapa-ao-vivo" | "info-analise" | "performance" | "ranking" | "carbono" | "app-motorista" | "propostas" | "margem" | "crm";
+type Chave = "cadastros" | "empresas" | "usuarios" | "mapa-ao-vivo" | "info-analise" | "performance" | "ranking" | "carbono" | "app-motorista" | "propostas" | "margem" | "crm" | "multas";
 
 type ItemMenu = { chave: Chave; href: string; icone: string; label: string; ver: boolean; secao?: string };
 type GrupoMenu = { id: string; label: string; icone: string; itens: ItemMenu[] };
@@ -28,7 +28,7 @@ const itemDrop = (atual: boolean): React.CSSProperties => ({
 /**
  * Menu de navegação padrão, igual em todas as telas, em grupos:
  * Mapa ao vivo · Análises (Info Análise, Carbono) · Performance (Performance, Ranking, App do motorista)
- * · Cadastros (Motoristas, Veículos, Usuários) · Comercial (só admin interno: CRM, com as demais telas nas abas,
+ * · Multas (Multas e painel, Consulta avulsa, Serviços por cliente) · Cadastros (Motoristas, Veículos, Usuários) · Comercial (só admin interno: CRM, com as demais telas nas abas,
  * SAC, Empresas, Propostas, Margem, Simulador, Custos e equipamentos).
  *
  * Cada item mantém a MESMA regra de acesso de antes (o menu só esconde; quem barra de verdade é a API e
@@ -59,6 +59,7 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
   const soSac = !interno && ehSomenteSac();
   const verCadastros = podeAcessar("cadastros");
   const verAnalise = podeAcessar("info-analise");
+  const verMultas = !soSac && (interno || ehGestorOuAdmin());
 
   const grupos: GrupoMenu[] = [
     { id: "mapa", label: "Mapa ao vivo", icone: "ti-map-2", itens: [
@@ -73,6 +74,12 @@ export default function MenuNavegacao({ atual }: { atual: Chave }) {
       { chave: "performance", href: "/performance", icone: "ti-report-analytics", label: "Performance", ver: podeAcessar("performance") },
       { chave: "ranking", href: "/ranking", icone: "ti-trophy", label: "Ranking", ver: podeAcessar("ranking") },
       { chave: "app-motorista", href: "/app-motorista", icone: "ti-device-mobile", label: "App do motorista", ver: podeAcessar("app-motorista") },
+    ] },
+    // Multas da frota (Direct Data). Clientes veem as próprias; serviços por cliente só a administração interna.
+    { id: "multas", label: "Multas", icone: "ti-receipt-2", itens: [
+      { chave: "multas", href: "/multas", icone: "ti-receipt-2", label: "Multas e painel", ver: verMultas },
+      { chave: "multas", href: "/multas/consulta-avulsa", icone: "ti-user-search", label: "Consulta avulsa", ver: verMultas },
+      { chave: "multas", href: "/multas/servicos", icone: "ti-adjustments-dollar", label: "Serviços por cliente", ver: interno },
     ] },
     { id: "cadastros", label: "Cadastros", icone: "ti-folder", itens: [
       { chave: "cadastros", href: "/cadastros", icone: "ti-id-badge-2", label: "Motoristas", ver: verCadastros },

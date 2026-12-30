@@ -47,6 +47,8 @@ export interface ServicoConfig {
   ativo: boolean;
   /** De quantos em quantos dias a rotina consulta cada veículo (7 = semanal). */
   intervaloDias: number;
+  /** Margem da Infobridge sobre o custo do serviço, em % (100 = cobra o dobro). */
+  margemPerc?: number;
 }
 
 @Entity('servico_consulta_cliente')

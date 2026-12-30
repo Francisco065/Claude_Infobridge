@@ -1,6 +1,6 @@
 import {
   IsArray, ArrayNotEmpty, ArrayMaxSize, IsIn, IsOptional, IsString, Length, Matches,
-  IsBoolean, Equals, IsUUID, IsInt, Min, Max, ValidateNested,
+  IsBoolean, Equals, IsUUID, IsInt, IsNumber, Min, Max, ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -66,6 +66,10 @@ export class ServicoConfigDto {
   @ApiProperty({ example: 7, description: 'De quantos em quantos dias consulta cada veículo' })
   @IsInt() @Min(1) @Max(90)
   intervaloDias: number;
+
+  @ApiPropertyOptional({ example: 100, description: 'Margem sobre o custo, em %' })
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(1000)
+  margemPerc?: number;
 }
 
 export class SalvarServicosClienteDto {

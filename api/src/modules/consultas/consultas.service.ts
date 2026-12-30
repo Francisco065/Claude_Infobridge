@@ -15,7 +15,7 @@ import { ConsultaAvulsaDto, SalvarServicosClienteDto } from './consultas.dto';
 /** Padrão de um cliente novo: Radar semanal ligado; o resto desligado. */
 export function servicosPadrao(): ServicoConfig[] {
   return SERVICOS_ROTINA.map((servico) => ({
-    servico, ativo: servico === 'multas_radar', intervaloDias: 7,
+    servico, ativo: servico === 'multas_radar', intervaloDias: 7, margemPerc: 100,
   }));
 }
 
@@ -113,7 +113,9 @@ export class ConsultasService {
     await this.empresaDaConsulta(tenantId, undefined, empresaId);
     const repo = this.db.getRepository(ServicoConsultaCliente);
     const atual = await repo.findOne({ where: { tenantId, empresaId } });
-    const servicos = dto.servicos.map((s) => ({ servico: s.servico, ativo: s.ativo, intervaloDias: s.intervaloDias }));
+    const servicos = dto.servicos.map((s) => ({
+      servico: s.servico, ativo: s.ativo, intervaloDias: s.intervaloDias, margemPerc: s.margemPerc ?? 100,
+    }));
     if (atual) {
       atual.servicos = servicos;
       if (dto.franquiaAvulsasMes != null) atual.franquiaAvulsasMes = dto.franquiaAvulsasMes;

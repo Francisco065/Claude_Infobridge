@@ -43,3 +43,11 @@ cada consulta real desconta do saldo pré-pago.
 2. Como buscar o resultado quando a resposta vem 201/202 (assíncrona): hoje fica registrado como `em_processamento` e a rotina tenta de novo no dia seguinte.
 3. Parâmetros de Gravame, Renajud e Roubo e Furto (usamos `PLACA`).
 4. Se consulta com erro (500) ou em processamento é cobrada.
+
+## Telas do painel (menu Multas)
+
+- `/multas`: multas da frota com busca, fonte e "só em aberto"; aba Painel com veículos que mais recebem multa, infrações que se repetem, cidades, órgãos, gravidade e meses. Gestor e admin (cliente vê só as dele).
+- `/multas/consulta-avulsa`: escolha das consultas por grupo (veículo, motorista, transportador), dados, finalidade e o ciente do cliente (orientação, sem barreira). Mostra o resultado na hora e a franquia usada no mês. Custo só aparece para a equipe Infobridge.
+- `/multas/servicos` (admin interno): por cliente, liga/desliga cada serviço da rotina, frequência, margem em %, custo e valor a cobrar por veículo e no mês, franquia de avulsas e a linha pronta para a proposta.
+
+Ainda não feitas: indicação de condutor (depende do e-Frotas/Serpro) e foto/digitais (Serpro).
