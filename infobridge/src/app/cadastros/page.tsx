@@ -49,6 +49,7 @@ type Veiculo = {
   frota?: string;
   capacidadeTanqueL?: number | null;
   consumoReferenciaKml?: number | null;
+  renavam?: string | null;
   motoristaId?: string | null;
   motorista?: { id?: string; nome?: string } | null;
 };
@@ -215,6 +216,8 @@ export default function CadastrosPage() {
   const [salvandoTanque, setSalvandoTanque] = useState<string | null>(null);
   const [kmlRef, setKmlRef] = useState<Record<string, string>>({}); // edição inline do km/L de referência
   const [salvandoKml, setSalvandoKml] = useState<string | null>(null);
+  const [renavam, setRenavam] = useState<Record<string, string>>({}); // edição inline do RENAVAM (consulta de multas da PRF)
+  const [salvandoRenavam, setSalvandoRenavam] = useState<string | null>(null);
 
   const sair = useCallback(() => { limparSessao(); setToken(null); }, []);
 
@@ -406,6 +409,23 @@ export default function CadastrosPage() {
       setErro(e?.message ?? "Erro ao salvar km/L de referência");
     } finally {
       setSalvandoKml(null);
+    }
+  }
+
+  async function salvarRenavam(veiId: string, placa: string) {
+    if (!token) return;
+    const r = (renavam[veiId] ?? "").replace(/\D/g, "");
+    if (r.length !== 11) { setErro("O RENAVAM tem 11 dígitos."); return; }
+    setSalvandoRenavam(veiId); setErro(""); setAviso("");
+    try {
+      await apiPatch(`/veiculos/${veiId}`, token, { renavam: r });
+      setAviso(`RENAVAM de ${placa} salvo.`);
+      setRenavam((t) => { const n = { ...t }; delete n[veiId]; return n; });
+      await carregar(token);
+    } catch (e: any) {
+      setErro(e?.message ?? "Erro ao salvar o RENAVAM");
+    } finally {
+      setSalvandoRenavam(null);
     }
   }
 
@@ -762,6 +782,27 @@ export default function CadastrosPage() {
                             <div style={{ fontSize: 11.5, color: "var(--c10)", marginTop: 4 }}>
                               <i className="ti ti-leaf" aria-hidden="true" style={{ fontSize: 13, marginRight: 4, color: "var(--c3)" }} />Referência: {String(v.consumoReferenciaKml).replace(".", ",")} km/L
                             </div>
+                          ) : null}
+                          {podeEditar ? (
+                            <div style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 6, marginLeft: 10 }} title="RENAVAM: a consulta de multas da PRF só funciona com placa e RENAVAM">
+                              <i className="ti ti-receipt-2" aria-hidden="true" style={{ fontSize: 14, color: VINHO }} />
+                              <input
+                                type="text" inputMode="numeric" maxLength={11}
+                                value={renavam[v.id] ?? (v.renavam ?? "")}
+                                onChange={(e) => setRenavam((t) => ({ ...t, [v.id]: e.target.value.replace(/\D/g, "") }))}
+                                onKeyDown={(e) => { if (e.key === "Enter") salvarRenavam(v.id, v.placa ?? "veículo"); }}
+                                placeholder="RENAVAM"
+                                style={{ ...inp, width: 120, padding: "5px 8px", fontSize: 12, fontFamily: MONO }}
+                              />
+                              {(renavam[v.id] !== undefined && renavam[v.id] !== (v.renavam ?? "")) && (
+                                <button onClick={() => salvarRenavam(v.id, v.placa ?? "veículo")} disabled={salvandoRenavam === v.id}
+                                  style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "var(--c46)", border: "none", borderRadius: 7, padding: "5px 9px", color: "#FFFFFF", fontSize: 11, fontWeight: 600, cursor: "pointer", fontFamily: SANS }}>
+                                  <i className="ti ti-device-floppy" aria-hidden="true" style={{ fontSize: 13 }} />{salvandoRenavam === v.id ? "…" : "Salvar"}
+                                </button>
+                              )}
+                            </div>
+                          ) : v.renavam ? (
+                            <div style={{ fontSize: 11.5, color: "var(--c10)", marginTop: 4 }}>RENAVAM: {v.renavam}</div>
                           ) : null}
                         </div>
 
