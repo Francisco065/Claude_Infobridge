@@ -179,19 +179,36 @@ export default function ServicosClientePage() {
               <div style={{ ...painel, display: "grid", gridTemplateColumns: "minmax(260px, 340px) 1fr", gap: 16, alignItems: "start" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   <TituloSecao icone="ti-user-search">Consulta avulsa</TituloSecao>
+                  <div role="radiogroup" aria-label="Franquia de consultas avulsas" style={{ display: "flex", gap: 8 }}>
+                    {[{ v: true, t: "Com franquia" }, { v: false, t: "Sem franquia" }].map((o) => {
+                      const marcado = (config.franquiaAvulsasMes > 0) === o.v;
+                      return (
+                        <button key={o.t} type="button" role="radio" aria-checked={marcado}
+                          onClick={() => setConfig({ ...config, franquiaAvulsasMes: o.v ? (config.franquiaAvulsasMes > 0 ? config.franquiaAvulsasMes : 20) : 0 })}
+                          style={{ flex: 1, padding: "8px 10px", borderRadius: 9, fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: SANS,
+                            border: `1px solid ${marcado ? VINHO : "var(--c15)"}`, background: marcado ? "var(--c25)" : "var(--c12)", color: marcado ? VINHO : "var(--c24)" }}>
+                          {o.t}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {config.franquiaAvulsasMes > 0 ? (
                   <div>
                     <label htmlFor="sv-franquia" style={labelBase}>Consultas avulsas incluídas por mês</label>
-                    <input id="sv-franquia" type="number" min={0} max={10000} style={{ ...inputBase, fontFamily: MONO }}
-                      value={config.franquiaAvulsasMes} onChange={(e) => setConfig({ ...config, franquiaAvulsasMes: Number(e.target.value) || 0 })} />
+                    <input id="sv-franquia" type="number" min={1} max={10000} style={{ ...inputBase, fontFamily: MONO }}
+                      value={config.franquiaAvulsasMes} onChange={(e) => setConfig({ ...config, franquiaAvulsasMes: Math.max(1, Number(e.target.value) || 1) })} />
                     <span style={{ fontSize: 11.5, color: "var(--c17)", display: "block", marginTop: 4 }}>Acima disso a consulta entra como extra. Ninguém é impedido de consultar.</span>
                   </div>
+                  ) : (
+                    <span style={{ fontSize: 11.5, color: "var(--c17)" }}>Toda consulta avulsa é cobrada à parte, pelo preço abaixo. Ninguém é impedido de consultar.</span>
+                  )}
                   <div style={{ background: "var(--c21)", border: "1px solid var(--c15)", borderRadius: 10, padding: 10, fontSize: 12.5, color: "var(--c24)" }}>
                     Custo de uma consulta ({config.pacoteAvulso.join(", ")}): <b style={{ fontFamily: MONO }}>{brl(config.custoPacoteAvulso)}</b>
-                    <span style={{ display: "block", marginTop: 3 }}>Se usar toda a franquia: <b style={{ fontFamily: MONO }}>{brl(config.custoPacoteAvulso * config.franquiaAvulsasMes)}</b> por mês</span>
+                    {config.franquiaAvulsasMes > 0 && <span style={{ display: "block", marginTop: 3 }}>Se usar toda a franquia: <b style={{ fontFamily: MONO }}>{brl(config.custoPacoteAvulso * config.franquiaAvulsasMes)}</b> por mês</span>}
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                     <div>
-                      <label htmlFor="sv-margem-av" style={labelBase}>Margem da extra</label>
+                      <label htmlFor="sv-margem-av" style={labelBase}>{config.franquiaAvulsasMes > 0 ? "Margem da extra" : "Margem da avulsa"}</label>
                       <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
                         <input id="sv-margem-av" type="number" min={0} max={1000} step={5} disabled={config.precoAvulsaExtraFixo != null}
                           style={{ ...inputBase, fontFamily: MONO, paddingRight: 26, opacity: config.precoAvulsaExtraFixo != null ? 0.5 : 1 }}
@@ -200,7 +217,7 @@ export default function ServicosClientePage() {
                       </div>
                     </div>
                     <div>
-                      <label htmlFor="sv-preco-av" style={labelBase}>Preço da consulta extra</label>
+                      <label htmlFor="sv-preco-av" style={labelBase}>{config.franquiaAvulsasMes > 0 ? "Preço da consulta extra" : "Preço da consulta avulsa"}</label>
                       <input id="sv-preco-av" type="number" min={0} step={0.5} style={{ ...inputBase, fontFamily: MONO }}
                         placeholder={brl(precoExtraAvulsa({ ...config, precoAvulsaExtraFixo: null }))}
                         value={config.precoAvulsaExtraFixo ?? ""}
@@ -208,7 +225,7 @@ export default function ServicosClientePage() {
                     </div>
                   </div>
                   <span style={{ fontSize: 12.5, color: "var(--c18)" }}>
-                    O cliente paga <b style={{ fontFamily: MONO, color: VINHO }}>{brl(precoExtra)}</b> por consulta extra
+                    O cliente paga <b style={{ fontFamily: MONO, color: VINHO }}>{brl(precoExtra)}</b> por consulta {config.franquiaAvulsasMes > 0 ? "extra" : "avulsa"}
                     {config.precoAvulsaExtraFixo != null ? " (preço fixo; apague para voltar a usar a margem)." : ` (custo + ${config.margemAvulsaPerc}%).`}
                   </span>
                 </div>

@@ -104,7 +104,10 @@ export function resumoCliente(servicos: ServicoCliente[], veiculos: number) {
 /** Texto da linha da proposta comercial, com o preço por veículo arredondado para cima. */
 export function linhaProposta(servicos: ServicoCliente[], avulsa?: { franquia: number; precoExtra: number }) {
   const ativos = servicos.filter((s) => s.ativo);
-  const extra = avulsa ? ` Inclui ${avulsa.franquia} consultas avulsas por mês; a consulta avulsa extra custa ${brl(avulsa.precoExtra)}.` : "";
+  const extra = !avulsa ? ""
+    : avulsa.franquia > 0
+      ? ` Inclui ${avulsa.franquia} consultas avulsas por mês; a consulta avulsa extra custa ${brl(avulsa.precoExtra)}.`
+      : ` Consulta avulsa sem franquia: ${brl(avulsa.precoExtra)} por consulta.`;
   if (!ativos.length) return avulsa ? `Consulta avulsa de veículo e motorista.${extra}` : "";
   const { precoVeiculo } = resumoCliente(servicos, 1);
   const preco = Math.ceil(precoVeiculo * 10) / 10;

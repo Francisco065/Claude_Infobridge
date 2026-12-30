@@ -153,6 +153,19 @@ def _linha_leitura(r: dict) -> tuple:
     )
 
 
+_SQL_VINCULAR_PELA_PLACA = """
+    WITH cand AS (
+        SELECT id FROM veiculos
+        WHERE  tenant_id = $1::uuid AND id_multiportal IS NULL
+          AND  UPPER(REGEXP_REPLACE(COALESCE(placa, ''), '[^A-Za-z0-9]', '', 'g')) = $3
+    )
+    UPDATE veiculos SET id_multiportal = $2, atualizado_em = NOW()
+    WHERE  id IN (SELECT id FROM cand)
+      AND  (SELECT COUNT(*) FROM cand) = 1
+      AND  NOT EXISTS (SELECT 1 FROM veiculos WHERE tenant_id = $1::uuid AND id_multiportal = $2)
+"""
+
+
 async def _polling_tenant(tenant: dict, db: asyncpg.Connection) -> dict:
     password = base64.b64decode(tenant['password_enc'].encode()).decode()
     client = MultiportalClientSimple(
@@ -174,6 +187,13 @@ async def _polling_tenant(tenant: dict, db: asyncpg.Connection) -> dict:
         id_multiportal = veiculo_raw.get('id')
         if not id_multiportal:
             continue
+
+        # Veículo cadastrado direto no Infobridge (cliente só de multas, sem
+        # equipamento) com a mesma placa: recebe este ID da Multiportal em vez
+        # de nascer um segundo registro. Só quando há exatamente um candidato.
+        placa_norm = ''.join(ch for ch in str(veiculo_raw.get('placa') or '').upper() if ch.isalnum())
+        if placa_norm:
+            await db.execute(_SQL_VINCULAR_PELA_PLACA, tenant['tenant_id'], id_multiportal, placa_norm)
 
         # Garante que o veículo exista no nosso banco (sincronização automática
         # a partir da Multiportal). Cria com os campos disponíveis; se já existir,

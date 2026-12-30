@@ -138,12 +138,18 @@ export default function ConsultaAvulsaPage() {
                   Consulta nº <b style={{ fontFamily: MONO, color: "var(--c18)" }}>{resultado.comprovante.numero}</b>. O comprovante só pode ser emitido agora, porque o resultado não fica guardado.
                 </p>
               )}
+              {resultado.franquia.incluidas === 0 ? (
+                <p style={{ fontSize: 12.5, color: "var(--c10)", margin: "0 0 12px" }}>
+                  {resultado.franquia.usadasNoMes} {resultado.franquia.usadasNoMes === 1 ? "consulta avulsa" : "consultas avulsas"} no mês. O contrato não tem franquia, então cada consulta é cobrada à parte{resultado.franquia.precoExtra != null ? `, ${brl(resultado.franquia.precoExtra)}` : ""}.
+                </p>
+              ) : (
               <p style={{ fontSize: 12.5, color: resultado.franquia.excedeu ? AMARELO : "var(--c10)", margin: "0 0 12px" }}>
                 {resultado.franquia.usadasNoMes} de {resultado.franquia.incluidas} consultas avulsas do mês usadas
                 {resultado.franquia.excedeu
                   ? `. Esta passou da franquia e entra como consulta extra${resultado.franquia.precoExtra != null ? `, de ${brl(resultado.franquia.precoExtra)}` : ""}.`
                   : "."}
               </p>
+              )}
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 {resultado.resultados.map((r) => {
                   const ok = r.resultado === "ok";
@@ -236,7 +242,7 @@ export default function ConsultaAvulsaPage() {
                     Estou ciente de que a Infobridge apenas opera esta consulta e de que os dados foram cedidos pelo motorista, com a autorização prévia dele.
                   </span>
                 </label>
-                {nomeEmpresa && <span style={{ fontSize: 12, color: "var(--c10)" }}>A consulta conta na franquia de {nomeEmpresa.nomeFantasia || nomeEmpresa.nome}.</span>}
+                {nomeEmpresa && <span style={{ fontSize: 12, color: "var(--c10)" }}>A consulta entra na conta de {nomeEmpresa.nomeFantasia || nomeEmpresa.nome}.</span>}
                 <button type="submit" style={{ ...botaoPrimario, justifyContent: "center", opacity: enviando ? 0.7 : 1 }} disabled={enviando}>
                   <i className={`ti ${enviando ? "ti-loader-2" : "ti-search"}`} aria-hidden /> {enviando ? "Consultando..." : "Consultar"}
                 </button>

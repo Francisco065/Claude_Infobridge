@@ -76,6 +76,10 @@ export class CriarEmpresaDto {
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => ResponsavelDto)
   responsaveis?: ResponsavelDto[];
 
+  @ApiPropertyOptional({ default: true, description: 'Falso = cliente só de multas, sem telemetria' })
+  @IsOptional() @IsBoolean()
+  telemetria?: boolean;
+
   @ApiPropertyOptional({ type: [String], description: 'UUIDs dos veículos vinculados à empresa' })
   @IsOptional() @IsArray() @IsUUID('all', { each: true })
   veiculoIds?: string[];

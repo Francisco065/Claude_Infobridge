@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
-  apiFetch, apiPost, apiPatch, apiDelete, podeAcessar, primeiraTelaPermitida, ehGestorOuAdmin, ehAdminTotal,
+  apiFetch, apiPost, apiPatch, apiDelete, podeAcessar, primeiraTelaPermitida, ehGestorOuAdmin, ehAdminTotal, ehAdminInterno,
   salvarSessao, carregarSessao, limparSessao,
 } from "@/lib/api";
 import LoginForm from "@/components/LoginForm";
@@ -50,6 +50,7 @@ type Veiculo = {
   capacidadeTanqueL?: number | null;
   consumoReferenciaKml?: number | null;
   renavam?: string | null;
+  idMultiportal?: number | string | null;
   motoristaId?: string | null;
   motorista?: { id?: string; nome?: string } | null;
 };
@@ -179,6 +180,116 @@ function ModalNovoMotorista({ onFechar, onCriar, salvando, empresas, exigeEmpres
   );
 }
 
+// ── Modal: Novo veículo (cadastro direto, sem equipamento) ───────
+const placaOk = (p: string) => /^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(p.toUpperCase().replace(/[^A-Z0-9]/gi, ""));
+
+function ModalNovoVeiculo({ onFechar, onCriar, salvando, empresas, exigeEmpresa }: {
+  onFechar: () => void;
+  onCriar: (dados: { placa: string; renavam?: string; marca?: string; modelo?: string; anoFabricacao?: number; frota?: string; empresaId?: string }) => void;
+  salvando: boolean;
+  empresas: { id: string; nome: string }[];
+  exigeEmpresa: boolean;
+}) {
+  const [placa, setPlaca] = useState("");
+  const [renavam, setRenavam] = useState("");
+  const [marca, setMarca] = useState("");
+  const [modelo, setModelo] = useState("");
+  const [ano, setAno] = useState("");
+  const [frota, setFrota] = useState("");
+  const [empresaId, setEmpresaId] = useState("");
+
+  const placaLimpa = placa.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const placaInvalida = placaLimpa.length === 7 && !placaOk(placaLimpa);
+  const renavamInvalido = renavam.length > 0 && renavam.length !== 11;
+  const anoN = ano ? Number(ano) : undefined;
+  const anoInvalido = anoN !== undefined && (anoN < 1950 || anoN > 2100);
+  const podeCriar = placaOk(placaLimpa) && !renavamInvalido && !anoInvalido && (!exigeEmpresa || !!empresaId);
+
+  const input: React.CSSProperties = {
+    width: "100%", boxSizing: "border-box", background: "var(--c12)", border: "1px solid var(--c13)",
+    borderRadius: 10, padding: "10px 12px", fontSize: 13, color: "var(--c14)", fontFamily: SANS, outline: "none",
+  };
+  const label: React.CSSProperties = { fontSize: 12, color: "var(--c24)", display: "block", marginBottom: 5 };
+  const opcional = <span style={{ color: "var(--c44)", fontWeight: 400 }}>(opcional)</span>;
+
+  return (
+    <div onClick={onFechar} style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(24,18,18,.42)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Novo veículo" style={{ width: "100%", maxWidth: 460, background: "var(--c12)", borderRadius: 16, boxShadow: "0 24px 60px rgba(20,16,16,.32)", overflow: "hidden" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 11, padding: "18px 22px", borderBottom: "1px solid var(--c35)" }}>
+          <span style={{ width: 36, height: 36, borderRadius: 10, background: "var(--c41)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <i className="ti ti-truck" aria-hidden="true" style={{ fontSize: 18, color: AZUL }} />
+          </span>
+          <div style={{ flex: 1 }}>
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--c14)" }}>Novo veículo</h3>
+            <div style={{ fontSize: 11.5, color: "var(--c17)", marginTop: 1 }}>Campos com <span style={{ color: VINHO }}>*</span> são obrigatórios</div>
+          </div>
+          <button onClick={onFechar} aria-label="Fechar" style={{ background: "none", border: "none", cursor: "pointer", color: "var(--c22)", display: "flex", padding: 4 }}>
+            <i className="ti ti-x" aria-hidden="true" style={{ fontSize: 18 }} />
+          </button>
+        </div>
+        <div style={{ padding: "20px 22px", display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div>
+              <label htmlFor="nv-placa" style={label}>Placa <span style={{ color: VINHO }}>*</span></label>
+              <input id="nv-placa" aria-invalid={placaInvalida} style={{ ...input, fontFamily: MONO, textTransform: "uppercase" }} value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 8))} placeholder="ABC1D23" />
+              {placaInvalida && <span style={{ fontSize: 11, color: VERMELHO, display: "block", marginTop: 3 }}>Placa inválida</span>}
+            </div>
+            <div>
+              <label htmlFor="nv-renavam" style={label}>RENAVAM {opcional}</label>
+              <input id="nv-renavam" aria-invalid={renavamInvalido} style={{ ...input, fontFamily: MONO }} value={renavam} onChange={(e) => setRenavam(e.target.value.replace(/\D/g, "").slice(0, 11))} inputMode="numeric" placeholder="00000000000" />
+              {renavamInvalido && <span style={{ fontSize: 11, color: VERMELHO, display: "block", marginTop: 3 }}>O RENAVAM tem 11 dígitos</span>}
+            </div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div>
+              <label htmlFor="nv-marca" style={label}>Marca {opcional}</label>
+              <input id="nv-marca" style={input} value={marca} onChange={(e) => setMarca(e.target.value)} placeholder="Volvo" />
+            </div>
+            <div>
+              <label htmlFor="nv-modelo" style={label}>Modelo {opcional}</label>
+              <input id="nv-modelo" style={input} value={modelo} onChange={(e) => setModelo(e.target.value)} placeholder="FH 540" />
+            </div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div>
+              <label htmlFor="nv-ano" style={label}>Ano de fabricação {opcional}</label>
+              <input id="nv-ano" aria-invalid={anoInvalido} style={{ ...input, fontFamily: MONO }} value={ano} onChange={(e) => setAno(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" placeholder="2022" />
+            </div>
+            <div>
+              <label htmlFor="nv-frota" style={label}>Frota {opcional}</label>
+              <input id="nv-frota" style={input} value={frota} onChange={(e) => setFrota(e.target.value)} placeholder="Frota 12" />
+            </div>
+          </div>
+          {exigeEmpresa && (
+            <div>
+              <label htmlFor="nv-emp" style={label}>Cliente <span style={{ color: VINHO }}>*</span></label>
+              <select id="nv-emp" style={input} value={empresaId} onChange={(e) => setEmpresaId(e.target.value)}>
+                <option value="">Selecione o cliente…</option>
+                {empresas.map((emp) => <option key={emp.id} value={emp.id}>{emp.nome}</option>)}
+              </select>
+            </div>
+          )}
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 7, fontSize: 11.5, color: "var(--c10)", lineHeight: 1.5 }}>
+            <i className="ti ti-info-circle" aria-hidden="true" style={{ fontSize: 14, marginTop: 1, flexShrink: 0, color: "var(--c17)" }} />
+            Serve para a consulta de multas, sem rastreador. Se o veículo receber rastreador depois, ele é ligado ao equipamento pela placa, sem duplicar. Com RENAVAM, a consulta inclui as infrações da PRF.
+          </div>
+        </div>
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, padding: "16px 22px", borderTop: "1px solid var(--c35)", background: "var(--c45)" }}>
+          <button onClick={onFechar} style={{ background: "var(--c12)", border: "1px solid var(--c19)", borderRadius: 9, padding: "9px 16px", fontSize: 13, color: "var(--c24)", cursor: "pointer", fontFamily: SANS, fontWeight: 500 }}>Cancelar</button>
+          <button onClick={() => podeCriar && onCriar({
+              placa: placaLimpa, renavam: renavam || undefined, marca: marca.trim() || undefined, modelo: modelo.trim() || undefined,
+              anoFabricacao: anoN, frota: frota.trim() || undefined, empresaId: empresaId || undefined,
+            })}
+            disabled={!podeCriar || salvando}
+            style={{ display: "inline-flex", alignItems: "center", gap: 7, background: "var(--c46)", color: "#FFFFFF", border: "none", borderRadius: 9, padding: "9px 18px", fontSize: 13, fontWeight: 600, cursor: !podeCriar || salvando ? "not-allowed" : "pointer", fontFamily: SANS, whiteSpace: "nowrap", opacity: !podeCriar || salvando ? 0.5 : 1 }}>
+            <i className="ti ti-check" aria-hidden="true" style={{ fontSize: 16 }} />{salvando ? "Salvando…" : "Cadastrar veículo"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Página principal ──────────────────────────────────────────
 export default function CadastrosPage() {
   const [token, setToken] = useState<string | null>(null);
@@ -204,6 +315,8 @@ export default function CadastrosPage() {
   // Modal de criação
   const [modalAberto, setModalAberto] = useState(false);
   const [salvandoMoto, setSalvandoMoto] = useState(false);
+  const [modalVeiculo, setModalVeiculo] = useState(false);
+  const [salvandoVei, setSalvandoVei] = useState(false);
 
   // Vínculo inline
   const [vincMotoId, setVincMotoId] = useState<string | null>(null);
@@ -356,6 +469,23 @@ export default function CadastrosPage() {
       setErro(e?.message ?? "Erro ao criar motorista");
     } finally {
       setSalvandoMoto(false);
+    }
+  }
+
+  async function criarVeiculo(dados: { placa: string; renavam?: string; marca?: string; modelo?: string; anoFabricacao?: number; frota?: string; empresaId?: string }) {
+    if (!token) return;
+    setSalvandoVei(true); setErro(""); setAviso("");
+    try {
+      const novo = await apiPost<{ placa?: string; vinculadoAoEquipamento?: boolean }>("/veiculos", token, dados);
+      setAviso(novo.vinculadoAoEquipamento
+        ? `Veículo ${novo.placa ?? dados.placa} já vinha do rastreador e foi ligado ao cliente.`
+        : `Veículo ${novo.placa ?? dados.placa} cadastrado.`);
+      setModalVeiculo(false);
+      await carregar(token);
+    } catch (e: any) {
+      setErro(e?.message ?? "Erro ao cadastrar veículo");
+    } finally {
+      setSalvandoVei(false);
     }
   }
 
@@ -709,9 +839,15 @@ export default function CadastrosPage() {
                     <h2 style={tituloSec}>Veículos da frota</h2>
                     <span style={contador}>{veiculosFiltrados.length}</span>
                   </div>
+                  {podeEditar ? (
+                  <button onClick={() => setModalVeiculo(true)} style={{ display: "inline-flex", alignItems: "center", gap: 7, background: "var(--c46)", color: "#FFFFFF", border: "none", borderRadius: 9, padding: "9px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: SANS, whiteSpace: "nowrap", flexShrink: 0 }}>
+                    <i className="ti ti-truck" aria-hidden="true" style={{ fontSize: 16 }} />Novo veículo
+                  </button>
+                  ) : (
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, color: "var(--c17)" }}>
-                    <i className="ti ti-cloud-download" aria-hidden="true" style={{ fontSize: 14 }} />Importados da API · somente leitura
+                    <i className="ti ti-cloud-download" aria-hidden="true" style={{ fontSize: 14 }} />Somente leitura
                   </span>
+                  )}
                 </div>
 
                 {carregando ? (
@@ -719,7 +855,7 @@ export default function CadastrosPage() {
                 ) : veiculosFiltrados.length === 0 ? (
                   <div style={{ textAlign: "center", padding: "36px 16px", color: "var(--c17)" }}>
                     <i className="ti ti-truck-off" aria-hidden="true" style={{ fontSize: 30, color: "var(--c52)" }} />
-                    <p style={{ fontSize: 13, margin: "8px 0 0" }}>{buscaVei ? "Nenhum veículo corresponde à busca." : "Nenhum veículo importado ainda."}</p>
+                    <p style={{ fontSize: 13, margin: "8px 0 0" }}>{buscaVei ? "Nenhum veículo corresponde à busca." : "Nenhum veículo cadastrado ainda."}</p>
                   </div>
                 ) : (
                   veiculosFiltrados.map((v) => {
@@ -733,6 +869,9 @@ export default function CadastrosPage() {
                           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                             <span style={{ fontFamily: MONO, fontSize: 14, fontWeight: 700, color: "var(--c14)" }}>{v.placa ?? "(sem placa)"}</span>
                             {v.frota && <span style={{ fontSize: 11, color: "var(--c17)" }}>{v.frota}</span>}
+                            {v.idMultiportal == null && (
+                              <span title="Cadastrado direto, sem rastreador: entra só na consulta de multas" style={{ fontSize: 10.5, fontWeight: 600, color: "var(--c10)", background: "var(--c45)", border: "1px solid var(--c35)", borderRadius: 999, padding: "1px 8px" }}>Sem rastreador</span>
+                            )}
                           </div>
                           <div style={{ fontSize: 11.5, color: "var(--c10)", marginTop: 2 }}>{modeloDe(v) || "—"}</div>
                           {podeEditar ? (
@@ -868,6 +1007,9 @@ export default function CadastrosPage() {
         </div>
       </div>
 
+      {modalVeiculo && (
+        <ModalNovoVeiculo onFechar={() => setModalVeiculo(false)} onCriar={criarVeiculo} salvando={salvandoVei} empresas={empresas} exigeEmpresa={ehAdminInterno()} />
+      )}
       {modalAberto && (
         <ModalNovoMotorista onFechar={() => setModalAberto(false)} onCriar={criarMotorista} salvando={salvandoMoto} empresas={empresas} exigeEmpresa={ehAdminTotal()} />
       )}

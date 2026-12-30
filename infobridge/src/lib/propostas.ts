@@ -27,6 +27,8 @@ export type Proposta = {
   clienteCidade: string | null;
   clienteUf: string | null;
   quantidadeVeiculos: number;
+  /** completa = plataforma com rastreador; multas = só consulta de multas. */
+  modalidade?: Modalidade;
   itens: ItemProposta[];
   totalMensal: number;
   totalUnico: number;
@@ -108,12 +110,19 @@ export const fmtCnpj = (c?: string | null) =>
     ? c.replace(/\D/g, "").replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5")
     : (c ?? "");
 
+export type Modalidade = "completa" | "multas";
+
 /** Modelos de item para adicionar com um clique (valores ficam em branco para preencher). */
-export const MODELOS_ITEM: { label: string; item: Omit<ItemProposta, "quantidade" | "valorUnitario"> }[] = [
-  { label: "Plataforma por veículo", item: { descricao: "Plataforma Infobridge por veículo: painel de gestão, app do motorista e rastreador com chip de dados inclusos", tipo: "mensal", descontoPerc: 0 } },
-  { label: "Instalação", item: { descricao: "Instalação do rastreador, por veículo", tipo: "unico", descontoPerc: 0 } },
-  { label: "Implantação", item: { descricao: "Implantação: cadastro da frota, configuração e treinamento dos gestores", tipo: "unico", descontoPerc: 0 } },
+export const MODELOS_ITEM: { label: string; item: Omit<ItemProposta, "quantidade" | "valorUnitario">; modalidade?: Modalidade }[] = [
+  { label: "Plataforma por veículo", modalidade: "completa", item: { descricao: "Plataforma Infobridge por veículo: painel de gestão, app do motorista e rastreador com chip de dados inclusos", tipo: "mensal", descontoPerc: 0 } },
+  { label: "Instalação", modalidade: "completa", item: { descricao: "Instalação do rastreador, por veículo", tipo: "unico", descontoPerc: 0 } },
+  { label: "Consulta de multas por veículo", item: { descricao: "Consulta automática de multas por veículo, toda semana, com painel e prazos de defesa e recurso", tipo: "mensal", descontoPerc: 0 } },
+  { label: "Implantação", modalidade: "completa", item: { descricao: "Implantação: cadastro da frota, configuração e treinamento dos gestores", tipo: "unico", descontoPerc: 0 } },
+  { label: "Implantação", modalidade: "multas", item: { descricao: "Implantação: cadastro da frota e treinamento dos gestores", tipo: "unico", descontoPerc: 0 } },
 ];
+
+/** Modelos que valem para a modalidade (sem modalidade = vale para as duas). */
+export const modelosDaModalidade = (m: Modalidade) => MODELOS_ITEM.filter((x) => !x.modalidade || x.modalidade === m);
 
 export const PADROES = {
   validadeDias: 15,
@@ -130,6 +139,19 @@ export const SOLUCOES: { icone: string; titulo: string; texto: string }[] = [
   { icone: "ti-leaf", titulo: "Carbono", texto: "Estimativa do CO₂ emitido pela frota a partir do diesel consumido, para relatórios de sustentabilidade." },
   { icone: "ti-device-mobile", titulo: "App do motorista", texto: "O motorista acompanha a própria nota, recebe dicas, vê metas e justifica eventos pelo celular." },
 ];
+
+/** O que a Infobridge entrega na proposta só de multas. Cita só órgãos públicos. */
+export const SOLUCOES_MULTAS: { icone: string; titulo: string; texto: string }[] = [
+  { icone: "ti-receipt-2", titulo: "Multas da frota", texto: "Consulta automática toda semana das multas de cada veículo na Senatran, na PRF e no Detran, sem precisar entrar em cada site." },
+  { icone: "ti-calendar-due", titulo: "Prazos", texto: "Prazo de defesa e de recurso de cada multa, para não perder a data e evitar pagar mais." },
+  { icone: "ti-chart-bar", titulo: "Painel", texto: "Valor, pontos e gravidade por veículo, por órgão e por mês, para ver onde agir primeiro." },
+  { icone: "ti-user-search", titulo: "Consulta avulsa", texto: "Consulta de veículo, motorista ou transportador terceiro antes de contratar, com comprovante para guardar." },
+];
+
+/** Frase de abertura do resumo da proposta, conforme a modalidade. */
+export const resumoModalidade = (m: Modalidade | undefined) => m === "multas"
+  ? "com a consulta automática de multas da Infobridge: multas, pontos e prazos de cada veículo num só lugar, sem precisar entrar no site de cada órgão."
+  : "com a plataforma Infobridge: dados do motor transformados em indicadores, nota do motorista e ações pra reduzir custo e risco na estrada.";
 
 export const EMPRESA_EMISSORA = {
   razaoSocial: "INFOBRIDGE CONSULTORIA AVANCADA EM DADOS LTDA",

@@ -1,11 +1,15 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { InjectDataSource }   from '@nestjs/typeorm';
 import { DataSource }         from 'typeorm';
 import { Veiculo }            from '../../database/entities/veiculo.entity';
 import { TenantAwareRepository }        from '../../database/tenant-aware.repository';
 import { VeiculoNaoEncontradoException } from '../../common/filters/http-exception.filter';
 import { RespostaPaginadaDto }          from '../../common/dto/paginacao.dto';
-import { AtualizarVeiculoDto, FiltroVeiculoDto } from './veiculos.dto';
+import { AtualizarVeiculoDto, FiltroVeiculoDto, CriarVeiculoDto } from './veiculos.dto';
+
+/** Placa só com letras e números, em maiúsculas (ABC-1D23 → ABC1D23). */
+export const placaNormalizada = (p?: string | null) => (p ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const SQL_PLACA = "UPPER(REGEXP_REPLACE(COALESCE(v.placa, ''), '[^A-Za-z0-9]', '', 'g'))";
 
 @Injectable()
 export class VeiculosService {
@@ -130,12 +134,78 @@ export class VeiculosService {
     return this.buscarPorId(tenantId, id, empresaId);
   }
 
+  /**
+   * Cadastro direto (sem equipamento). Não duplica a placa no tenant:
+   * - já existe na mesma empresa → avisa;
+   * - veio da Multiportal e ainda não tem empresa → liga à empresa (vínculo);
+   * - está em outra empresa → recusa.
+   */
+  async criar(tenantId: string, dto: CriarVeiculoDto, empresaScope?: string) {
+    if (empresaScope && dto.empresaId && dto.empresaId !== empresaScope) {
+      throw new ForbiddenException('Você só pode cadastrar veículos da sua empresa.');
+    }
+    const empresaId = empresaScope ?? dto.empresaId;
+    if (!empresaId) throw new BadRequestException('Escolha o cliente do veículo.');
+    const placa = placaNormalizada(dto.placa);
+
+    const repo = this.db.getRepository(Veiculo);
+    const iguais = await repo.createQueryBuilder('v')
+      .where('v.tenant_id = :tenantId', { tenantId })
+      .andWhere(`${SQL_PLACA} = :placa`, { placa })
+      .getMany();
+
+    const daEmpresa = iguais.find((v) => v.empresaId === empresaId);
+    if (daEmpresa) throw new ConflictException(`A placa ${placa} já está cadastrada neste cliente.`);
+    if (iguais.some((v) => v.empresaId)) {
+      throw new ConflictException(empresaScope
+        ? `A placa ${placa} já está cadastrada. Fale com a Infobridge.`
+        : `A placa ${placa} já está cadastrada em outro cliente.`);
+    }
+
+    const extras = {
+      renavam: dto.renavam ?? undefined, marca: dto.marca ?? undefined, modelo: dto.modelo ?? undefined,
+      anoFabricacao: dto.anoFabricacao ?? undefined, frota: dto.frota ?? undefined,
+    };
+    const semDono = iguais[0];
+    if (semDono) {
+      // Veio da Multiportal sem cliente: liga ao cliente e completa os dados.
+      await repo.update(semDono.id, {
+        empresaId, ativo: true,
+        ...Object.fromEntries(Object.entries(extras).filter(([k, v]) => v !== undefined && !(semDono as any)[k])),
+      });
+      this.logger.log(`Veículo ${placa} da Multiportal ligado à empresa ${empresaId} [tenant: ${tenantId}]`);
+      return { ...(await this.buscarPorId(tenantId, semDono.id)), vinculadoAoEquipamento: true };
+    }
+
+    const novo = await repo.save(repo.create({
+      tenantId, empresaId, placa, idMultiportal: null, ativo: true, ...extras,
+    }));
+    this.logger.log(`Veículo ${placa} cadastrado sem equipamento [tenant: ${tenantId}]`);
+    return { ...(await this.buscarPorId(tenantId, novo.id)), vinculadoAoEquipamento: false };
+  }
+
+  /** Veículo cadastrado direto (sem equipamento) com a mesma placa: recebe o
+   *  ID da Multiportal em vez de nascer um segundo registro. Só quando há um. */
+  private async vincularPelaPlaca(tenantId: string, idMultiportal: number, placa?: string | null) {
+    const p = placaNormalizada(placa);
+    if (!p) return null;
+    const semEquip = await this.db.getRepository(Veiculo).createQueryBuilder('v')
+      .where('v.tenant_id = :tenantId AND v.id_multiportal IS NULL', { tenantId })
+      .andWhere(`${SQL_PLACA} = :p`, { p })
+      .getMany();
+    if (semEquip.length !== 1) return null;
+    await this.db.getRepository(Veiculo).update(semEquip[0].id, { idMultiportal });
+    this.logger.log(`Veículo ${p} ligado ao equipamento da Multiportal ${idMultiportal} [tenant: ${tenantId}]`);
+    return semEquip[0];
+  }
+
   async sincronizarDaMultiportal(tenantId: string, veiculosMultiportal: any[]) {
     let novos = 0, atualizados = 0;
     const repo = this.db.getRepository(Veiculo);
 
     for (const v of veiculosMultiportal) {
-      const existente = await repo.findOne({ where: { tenantId, idMultiportal: v.id } });
+      const existente = (await repo.findOne({ where: { tenantId, idMultiportal: v.id } }))
+        ?? (await this.vincularPelaPlaca(tenantId, v.id, v.placa));
       const dados = {
         tenantId, idMultiportal: v.id, placa: v.placa ?? undefined,
         marca: v.marca ?? undefined, modelo: v.modelo ?? undefined,

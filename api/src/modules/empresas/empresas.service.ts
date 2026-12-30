@@ -62,6 +62,7 @@ export class EmpresasService {
       representanteComercial: dto.representanteComercial,
       tipo:                   dto.tipo ?? EmpresaTipo.OUTROS,
       responsaveis:           dto.responsaveis ?? [],
+      telemetria:             dto.telemetria ?? true,
       ativo:                  true,
     });
 
@@ -89,6 +90,7 @@ export class EmpresasService {
       representanteComercial: dto.representanteComercial ?? empresa.representanteComercial,
       tipo:                   dto.tipo ?? empresa.tipo,
       responsaveis:           dto.responsaveis ?? empresa.responsaveis,
+      telemetria:             dto.telemetria ?? empresa.telemetria,
       ativo:                  dto.ativo ?? empresa.ativo,
     });
 

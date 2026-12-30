@@ -4,7 +4,7 @@ import { useState } from "react";
 import { type Empresa } from "@/lib/api";
 import {
   type Proposta, type ItemProposta, type TipoItem,
-  totalItem, totais, brl, numeroProposta, fmtCnpj, MODELOS_ITEM, PADROES,
+  totalItem, totais, brl, numeroProposta, fmtCnpj, MODELOS_ITEM, modelosDaModalidade, type Modalidade, PADROES,
 } from "@/lib/propostas";
 
 // ── Paleta / tipografia ───────────────────────────────────────
@@ -96,6 +96,7 @@ export default function ModalProposta({
   const [clienteUf, setClienteUf] = useState(ini.uf);
   const [qtdVeiculos, setQtdVeiculos] = useState(ini.qtd);
   const [itens, setItens] = useState<ItemForm[]>(() => (editando?.itens ?? []).map(itemParaForm));
+  const [modalidade, setModalidade] = useState<Modalidade>(editando?.modalidade ?? "completa");
   const [validade, setValidade] = useState(String(editando?.validadeDias ?? PADROES.validadeDias));
   const [formaPagamento, setFormaPagamento] = useState(editando ? (editando.formaPagamento ?? "") : PADROES.formaPagamento);
   const [prazoImplantacao, setPrazoImplantacao] = useState(editando ? (editando.prazoImplantacao ?? "") : PADROES.prazoImplantacao);
@@ -120,6 +121,7 @@ export default function ModalProposta({
     setClienteCidade(e.cidade ?? "");
     setClienteUf(e.uf ?? "");
     if (e.totalVeiculos) setQtdVeiculos(String(e.totalVeiculos));
+    if (!editando) setModalidade(e.telemetria === false ? "multas" : "completa");
   }
 
   const qtd = Math.max(1, parseInt(qtdVeiculos, 10) || 1);
@@ -157,6 +159,7 @@ export default function ModalProposta({
       clienteNome: clienteNome.trim(), clienteCnpj: cnpj || null,
       clienteContato, clienteEmail, clienteTelefone, clienteCidade, clienteUf: clienteUf.trim().toUpperCase(),
       quantidadeVeiculos: qtd,
+      modalidade,
       itens: itensCalc.map((i) => ({ ...i, valorUnitario: Math.round(i.valorUnitario * 100) / 100, quantidade: Math.round(i.quantidade * 100) / 100 })),
       validadeDias: val,
       formaPagamento, prazoImplantacao, observacoes,
@@ -210,13 +213,27 @@ export default function ModalProposta({
             </div>
           </div>
 
+          {/* Modalidade */}
+          <div style={caixa}>
+            <h3 style={tituloCaixa}>O que está sendo proposto</h3>
+            <div role="radiogroup" aria-label="Modalidade da proposta" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {([["completa", "Plataforma completa (com rastreador)"], ["multas", "Só consulta de multas"]] as [Modalidade, string][]).map(([v, t]) => (
+                <button key={v} type="button" role="radio" aria-checked={modalidade === v} onClick={() => setModalidade(v)}
+                  style={{ ...botaoSecundario, padding: "7px 12px", fontSize: 12.5, borderColor: modalidade === v ? "var(--c2)" : undefined, color: modalidade === v ? "var(--c2)" : undefined, fontWeight: modalidade === v ? 700 : 500 }}>
+                  {t}
+                </button>
+              ))}
+            </div>
+            <p style={{ fontSize: 12, color: "var(--c10)", margin: "6px 0 0" }}>Muda o texto de abertura, o quadro do que a Infobridge entrega e os itens sugeridos abaixo.</p>
+          </div>
+
           {/* Itens */}
           <div style={caixa}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
               <h3 style={tituloCaixa}>Valores negociados</h3>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                {MODELOS_ITEM.map((m) => (
-                  <button key={m.label} type="button" onClick={() => adicionar(m)} style={{ ...botaoSecundario, padding: "5px 9px", fontSize: 12 }}>
+                {modelosDaModalidade(modalidade).map((m) => (
+                  <button key={`${m.label}-${m.modalidade ?? ""}`} type="button" onClick={() => adicionar(m)} style={{ ...botaoSecundario, padding: "5px 9px", fontSize: 12 }}>
                     <i className="ti ti-plus" aria-hidden="true" style={{ fontSize: 13 }} />{m.label}
                   </button>
                 ))}

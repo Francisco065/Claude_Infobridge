@@ -32,10 +32,12 @@ export class Veiculo {
 
   /**
    * ID do veículo no sistema Multiportal (campo "id" do objeto Veiculo).
-   * Usado nas chamadas da API como "veiculoid".
+   * Usado nas chamadas da API como "veiculoid". Vazio no veículo cadastrado
+   * direto no Infobridge (cliente só de multas, sem equipamento); quando o
+   * veículo aparece depois na Multiportal, o vínculo é feito pela placa.
    */
-  @Column({ name: 'id_multiportal', type: 'bigint' })
-  idMultiportal: number;
+  @Column({ name: 'id_multiportal', type: 'bigint', nullable: true })
+  idMultiportal: number | null;
 
   @Column({ length: 10, nullable: true })
   placa: string;

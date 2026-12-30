@@ -81,6 +81,10 @@ export class PropostaComercial {
 
   // ── Escopo e valores ──────────────────────────────────────
   /** Tamanho da frota atendida (aparece no texto da proposta). */
+  /** 'completa' = plataforma com rastreador; 'multas' = só consulta de multas. */
+  @Column({ type: 'varchar', length: 20, default: 'completa' })
+  modalidade: string;
+
   @Column({ name: 'quantidade_veiculos', type: 'int', default: 1 })
   quantidadeVeiculos: number;
 

@@ -77,6 +77,7 @@ function ModalEmpresa({
   const [nomeFantasia, setNomeFantasia] = useState("");
   const [representante, setRepresentante] = useState("");
   const [tipo, setTipo] = useState("outros");
+  const [telemetria, setTelemetria] = useState(true);
   const [cep, setCep] = useState("");
   const [logradouro, setLogradouro] = useState("");
   const [numero, setNumero] = useState("");
@@ -95,6 +96,7 @@ function ModalEmpresa({
       setNomeFantasia(editando.nomeFantasia ?? "");
       setRepresentante(editando.representanteComercial ?? "");
       setTipo(editando.tipo ?? "outros");
+      setTelemetria(editando.telemetria !== false);
       setCep(editando.cep ?? "");
       setLogradouro(editando.logradouro ?? "");
       setNumero(editando.numero ?? "");
@@ -147,6 +149,7 @@ function ModalEmpresa({
       nomeFantasia: nomeFantasia.trim() || undefined,
       representanteComercial: representante.trim() || undefined,
       tipo,
+      telemetria,
       cep: cep ? cep.replace(/\D/g, "") : undefined,
       logradouro: logradouro.trim() || undefined,
       numero: numero.trim() || undefined,
@@ -249,6 +252,19 @@ function ModalEmpresa({
                 {EMPRESA_TIPOS.map((t) => <option key={t.v} value={t.v}>{t.label}</option>)}
               </select>
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="emp-contrato" style={labelBase}>O que o cliente contratou</label>
+            <select id="emp-contrato" style={inputBase} value={telemetria ? "completo" : "multas"} onChange={(e) => setTelemetria(e.target.value === "completo")}>
+              <option value="completo">Plataforma completa (rastreador e telemetria)</option>
+              <option value="multas">Só consulta de multas (sem rastreador)</option>
+            </select>
+            {!telemetria && (
+              <span style={{ fontSize: 11.5, color: "var(--c17)", display: "block", marginTop: 4 }}>
+                Os usuários do cliente veem Multas e Cadastros; Mapa, Análises e Performance ficam escondidos. Vale a partir do próximo login.
+              </span>
+            )}
           </div>
 
           {/* Responsáveis */}
@@ -496,6 +512,7 @@ export default function EmpresasPage() {
                         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                           <span style={{ fontSize: 15, fontWeight: 700, color: "var(--c14)" }}>{e.nome}</span>
                           <span style={{ fontSize: 10, fontWeight: 600, color: AZUL, background: "var(--c8)", borderRadius: 6, padding: "2px 7px", textTransform: "uppercase", letterSpacing: 0.5 }}>{tipoLabel(e.tipo)}</span>
+                          {e.telemetria === false && <span style={{ fontSize: 10, fontWeight: 600, color: VINHO, background: "var(--c25)", borderRadius: 6, padding: "2px 7px", textTransform: "uppercase", letterSpacing: 0.5 }}>Só multas</span>}
                           {e.ativo === false && <span style={{ fontSize: 10, fontWeight: 600, color: VERMELHO, background: "var(--c28)", borderRadius: 6, padding: "2px 7px" }}>Inativa</span>}
                         </div>
                         <div style={{ fontSize: 12, color: "var(--c17)", marginTop: 3 }}>

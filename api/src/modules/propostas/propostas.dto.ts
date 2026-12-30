@@ -78,6 +78,10 @@ export class CriarPropostaDto {
   @IsInt() @Min(1) @Max(365)
   validadeDias: number;
 
+  @ApiPropertyOptional({ enum: ['completa', 'multas'], default: 'completa' })
+  @IsOptional() @IsIn(['completa', 'multas'])
+  modalidade?: 'completa' | 'multas';
+
   @ApiPropertyOptional() @IsOptional() @vazioParaNull() @IsString() @Length(1, 1000)
   formaPagamento?: string | null;
 

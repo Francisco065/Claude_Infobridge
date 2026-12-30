@@ -6,7 +6,7 @@
 
 import {
   type Proposta, totalItem, brl, numeroProposta, dataBR, validoAte, fmtCnpj,
-  SOLUCOES, EMPRESA_EMISSORA,
+  SOLUCOES, SOLUCOES_MULTAS, resumoModalidade, EMPRESA_EMISSORA,
 } from "@/lib/propostas";
 
 const VINHO = "#6E1414";
@@ -140,8 +140,7 @@ export default function PropostaDocumento({ p }: { p: Proposta }) {
           {/* Resumo executivo */}
           <div className="pc-bloco pc-secao" style={{ display: "grid", gridTemplateColumns: Number(p.totalUnico) > 0 ? "2fr 1fr 1fr" : "2fr 1fr", gap: 8 }}>
             <div style={{ fontSize: "10pt", lineHeight: 1.5, color: TEXTO, paddingRight: 6 }}>
-              Gestão da frota de <b>{p.quantidadeVeiculos} {p.quantidadeVeiculos === 1 ? "veículo" : "veículos"}</b> com a plataforma Infobridge:
-              dados do motor transformados em indicadores, nota do motorista e ações pra reduzir custo e risco na estrada.
+              Gestão da frota de <b>{p.quantidadeVeiculos} {p.quantidadeVeiculos === 1 ? "veículo" : "veículos"}</b> {resumoModalidade(p.modalidade)}
             </div>
             {[
               ["Mensal", brl(p.totalMensal)],
@@ -157,8 +156,8 @@ export default function PropostaDocumento({ p }: { p: Proposta }) {
           {/* O que entregamos */}
           <div className="pc-bloco pc-secao">
             {secao("O que a Infobridge entrega")}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-              {SOLUCOES.map((s) => (
+            <div style={{ display: "grid", gridTemplateColumns: p.modalidade === "multas" ? "1fr 1fr" : "1fr 1fr 1fr", gap: 8 }}>
+              {(p.modalidade === "multas" ? SOLUCOES_MULTAS : SOLUCOES).map((s) => (
                 <div key={s.titulo} style={{ border: `1px solid ${LINHA}`, borderRadius: 8, padding: "8px 10px" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "9.5pt", fontWeight: 700, color: VINHO }}>
                     <i className={`ti ${s.icone}`} aria-hidden="true" style={{ fontSize: 14, color: AMBAR }} />{s.titulo}

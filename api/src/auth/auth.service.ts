@@ -14,6 +14,7 @@ import { randomBytes }       from 'crypto';
 import { createClient }      from 'redis';
 
 import { Usuario }                from '../database/entities/usuario.entity';
+import { Empresa }                from '../database/entities/empresa.entity';
 import {
   CredenciaisInvalidasException,
   TokenInvalidoException,
@@ -218,12 +219,20 @@ export class AuthService {
   async hashSenha(senha: string) { return bcrypt.hash(senha, BCRYPT_ROUNDS); }
 
   private async _tokens(usuario: Usuario) {
+    // Cliente só de multas (empresa sem telemetria): o menu esconde as telas
+    // de telemetria. Sem empresa (equipe Infobridge) vale como com telemetria.
+    let telemetria = true;
+    if (usuario.empresaId) {
+      const e = await this.db.getRepository(Empresa).findOne({ where: { id: usuario.empresaId }, select: { id: true, telemetria: true } });
+      if (e && e.telemetria === false) telemetria = false;
+    }
     const payload = {
       sub: usuario.id, tenantId: usuario.tenantId,
       email: usuario.email, perfil: usuario.perfil, isSuperAdmin: false,
       nome: usuario.nome,
       acessoTotal: usuario.acessoTotal, telas: usuario.telas ?? [],
       empresaId: usuario.empresaId ?? null,
+      telemetria,
       precisaTrocarSenha: usuario.precisaTrocarSenha,
     };
     // typ separa os dois: o JwtStrategy recusa o de renovação como login.

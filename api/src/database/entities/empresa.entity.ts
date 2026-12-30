@@ -81,6 +81,11 @@ export class Empresa {
   @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
   responsaveis: ResponsavelEmpresa[];
 
+  /** Cliente com telemetria (rastreador na Multiportal). Falso = só consulta
+   *  de multas: o menu esconde Mapa, Análises e Performance. */
+  @Column({ default: true })
+  telemetria: boolean;
+
   @Column({ default: true })
   ativo: boolean;
 

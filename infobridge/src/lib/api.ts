@@ -81,7 +81,7 @@ export function telasEfetivas(perfil: string | undefined, telas: string[] | unde
   return Array.from(t);
 }
 
-export type Permissoes = { id?: string; acessoTotal: boolean; telas: string[]; perfil?: string; nome?: string; empresaId?: string | null };
+export type Permissoes = { id?: string; acessoTotal: boolean; telas: string[]; perfil?: string; nome?: string; empresaId?: string | null; telemetria?: boolean };
 
 export function permissoesDaSessao(): Permissoes {
   const s = carregarSessao();
@@ -102,6 +102,8 @@ export function permissoesDaSessao(): Permissoes {
       perfil: p.perfil,
       nome: p.nome,
       empresaId: p.empresaId ?? null,
+      // Token antigo (sem o campo) vale como cliente com telemetria.
+      telemetria: p.telemetria !== false,
     };
   } catch {
     return { acessoTotal: false, telas: [] };
@@ -110,8 +112,17 @@ export function permissoesDaSessao(): Permissoes {
 
 // Admin do tenant e quem tem acessoTotal enxergam tudo; demais, só as telas liberadas.
 // Somente leitura não gerencia usuários nem o app do motorista (a API recusa).
+/** Telas que dependem do rastreador: somem para o cliente só de multas. */
+const TELAS_TELEMETRIA = new Set(["info-analise", "performance", "ranking", "mapa-ao-vivo", "app-motorista"]);
+
+/** Falso só para usuário de cliente contratado só para a consulta de multas. */
+export function temTelemetria(): boolean {
+  return permissoesDaSessao().telemetria !== false;
+}
+
 export function podeAcessar(tela: string): boolean {
   const p = permissoesDaSessao();
+  if (p.telemetria === false && TELAS_TELEMETRIA.has(tela)) return false;
   if (p.perfil === "readonly" && (tela === "usuarios" || tela === "app-motorista")) return false;
   if (p.perfil === "admin" || p.acessoTotal) return true;
   return telasEfetivas(p.perfil, p.telas).includes(tela);
@@ -131,6 +142,7 @@ export function ehSomenteSac(): boolean {
 // Href da primeira tela que o usuário pode acessar (para redirecionamento/fallback).
 export function primeiraTelaPermitida(): string {
   if (ehSomenteSac()) return "/crm?aba=whatsapp";
+  if (!temTelemetria()) return "/multas";
   const t = TELAS.find((x) => podeAcessar(x.key));
   return t?.href ?? "/info-analise";
 }
@@ -218,6 +230,8 @@ export type Empresa = {
   representanteComercial?: string;
   tipo: "transportadora" | "embarcador" | "consultoria" | "outros";
   responsaveis: ResponsavelEmpresa[];
+  /** Falso = cliente só de multas, sem rastreador. */
+  telemetria?: boolean;
   ativo: boolean;
   veiculos?: { id: string; placa?: string }[];
   totalVeiculos?: number;
