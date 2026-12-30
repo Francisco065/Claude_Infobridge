@@ -136,17 +136,19 @@ async def rodar(db, token: str, dry: bool = False, limite: int | None = None,
                     resumo['parou_no_limite'] = True
                     return resumo
                 resumo['consultas'] += 1
-                resumo['custo_estimado'] = round(resumo['custo_estimado'] + preco, 2)
                 if dry:
+                    resumo['custo_estimado'] = round(resumo['custo_estimado'] + preco, 2)
                     continue
                 dados = {'placa': v['placa'], 'renavam': v['renavam']}
                 r = await dd.consultar(servico, dados, token, enviar=enviar)
                 resumo['por_resultado'][r.resultado] = resumo['por_resultado'].get(r.resultado, 0) + 1
+                # sem_saldo, token recusado e falha de rede não chegam a ser cobrados
+                custo = 0 if r.resultado in SEM_CUSTO or r.status_http == 0 else preco
+                resumo['custo_estimado'] = round(resumo['custo_estimado'] + custo, 2)
                 await db.execute(
                     _SQL_REGISTRO, cfg['tenant_id'], cfg['empresa_id'], servico,
                     dd.so_alfanumerico(v['placa']), v['veiculo_id'], FINALIDADE,
-                    r.status_http, r.resultado, r.consulta_uid,
-                    0 if r.resultado in SEM_CUSTO or r.status_http == 0 else preco, r.mensagem)
+                    r.status_http, r.resultado, r.consulta_uid, custo, r.mensagem)
                 if r.resultado == 'ok':
                     for m in dd.normalizar(servico, v['placa'], r.retorno):
                         await db.execute(
