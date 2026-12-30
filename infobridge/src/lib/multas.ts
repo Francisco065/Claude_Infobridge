@@ -41,7 +41,7 @@ export type ResultadoAvulsa = {
   franquia: { incluidas: number; usadasNoMes: number; excedeu: boolean; precoExtra?: number };
 };
 
-/** Catálogo da consulta avulsa: o que cada serviço precisa e quanto custa (Direct Data, 30/12/2026). */
+/** Catálogo da consulta avulsa: o que cada serviço precisa e quanto custa (preço de tabela em 30/12/2026). */
 export const CATALOGO_AVULSO: { servico: ServicoAvulso; nome: string; preco: number; precisa: "placa" | "placa_renavam" | "cpf" | "doc_antt"; grupo: "veiculo" | "motorista" | "transportador"; dica?: string }[] = [
   { servico: "multas_radar", nome: "Multas pela placa (base nacional de infrações)", preco: 0.36, precisa: "placa", grupo: "veiculo" },
   { servico: "prf_infracoes", nome: "Infrações da PRF", preco: 0.36, precisa: "placa_renavam", grupo: "veiculo", dica: "Precisa do RENAVAM" },
@@ -60,9 +60,10 @@ export const NOME_FONTE: Record<string, string> = {
 };
 
 export const RESULTADO_TEXTO: Record<string, string> = {
-  ok: "Consultado", nao_encontrado: "Nada encontrado", em_processamento: "Em processamento na Direct Data",
-  sem_saldo: "Sem saldo na Direct Data", nao_autenticado: "Token da Direct Data recusado",
-  manutencao: "Consulta em manutenção na Direct Data", erro: "A Direct Data não conseguiu consultar",
+  ok: "Consultado", nao_encontrado: "Nada encontrado",
+  em_processamento: "Consulta em processamento. Tente de novo em alguns minutos",
+  sem_saldo: "Consulta indisponível no momento", nao_autenticado: "Consulta indisponível no momento",
+  manutencao: "Consulta em manutenção no momento", erro: "Não foi possível consultar agora",
 };
 
 export const brl = (v: number | null | undefined, casas = 2) =>

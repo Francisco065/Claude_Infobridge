@@ -177,7 +177,7 @@ export default function MultasPage() {
                 })}
                 {filtradas.length === 0 && <p style={{ fontSize: 13, color: "var(--c10)", padding: "16px 8px", margin: 0 }}>Nenhuma multa com esses filtros.</p>}
                 <p style={{ fontSize: 11.5, color: "var(--c17)", margin: "10px 2px 0" }}>
-                  A mesma infração pode vir por mais de uma fonte (Radar, PRF, RENAINF). Valores e prazos são os informados pelos órgãos na última consulta.
+                  A mesma infração pode aparecer em mais de um órgão (PRF, Senatran/RENAINF e o órgão que autuou). Valores e prazos são os informados pelos órgãos na última consulta.
                 </p>
               </div>
             </div>

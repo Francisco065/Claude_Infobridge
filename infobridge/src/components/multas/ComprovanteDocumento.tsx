@@ -43,6 +43,17 @@ const CSS = `
 }
 `;
 
+/** Mesmas tabelas do comprovante, com as cores do tema, para a tela de resultado. */
+export const CSS_RESULTADO_TELA = `
+.cp-campos{width:100%;border-collapse:collapse;font-size:13px}
+.cp-campos td{border-bottom:1px solid var(--c35);padding:6px 6px;vertical-align:top;color:var(--c14)}
+.cp-campos td:first-child{color:var(--c10);width:170px;font-size:12.5px}
+.cp-tab{width:100%;border-collapse:collapse;font-size:12.5px}
+.cp-tab th{background:var(--c21);color:var(--c10);font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;text-align:left;padding:6px;border-bottom:1px solid var(--c35)}
+.cp-tab td{border-bottom:1px solid var(--c35);padding:6px;vertical-align:top;color:var(--c14)}
+.cp-num{font-family:${MONO};white-space:nowrap}
+`;
+
 const dataHora = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }).replace(",", " às");
 
@@ -144,7 +155,7 @@ function Generico({ d }: { d: Obj }) {
     .map(([k, v]) => [rot(k), typeof v === "boolean" ? (v ? "Sim" : "Não") : (v as React.ReactNode)])} />;
 }
 
-function parteResultado(r: ResultadoAvulsa["resultados"][number]): { titulo: string; fonte?: string; corpo: React.ReactNode } {
+export function parteResultado(r: ResultadoAvulsa["resultados"][number]): { titulo: string; fonte?: string; corpo: React.ReactNode } {
   const t = TITULO_COMPROVANTE[r.servico] ?? { titulo: r.nome };
   const d = o(r.dados);
   let corpo: React.ReactNode;

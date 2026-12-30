@@ -210,7 +210,7 @@ export async function consultarDirectData(
       statusHttp: 0,
       resultado: 'erro',
       consultaUid: null,
-      mensagem: tempo ? 'A Direct Data não respondeu a tempo' : limparMensagem(String(e?.message ?? e), token),
+      mensagem: tempo ? 'A consulta demorou demais para responder' : limparMensagem(String(e?.message ?? e), token),
       retorno: null,
     };
   } finally {

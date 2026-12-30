@@ -12,44 +12,9 @@ import {
   Cabecalho, Rodape, SemAcessoInterno, TituloSecao,
 } from "@/components/margem/ui";
 import { useSessao, Aviso } from "@/components/multas/ui";
-import ComprovanteDocumento from "@/components/multas/ComprovanteDocumento";
+import ComprovanteDocumento, { parteResultado, CSS_RESULTADO_TELA } from "@/components/multas/ComprovanteDocumento";
 
 type EmpresaLista = { id: string; nome: string; nomeFantasia?: string; ativo: boolean };
-
-/** "dataPrimeiraCNH" -> "Data primeira CNH" */
-function rotulo(chave: string) {
-  const t = chave.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase();
-  return t.charAt(0).toUpperCase() + t.slice(1).replace(/\bcnh\b/g, "CNH").replace(/\buf\b/g, "UF").replace(/\brg\b/g, "RG").replace(/\bcpf\b/g, "CPF");
-}
-
-/** Mostra o retorno da Direct Data como lista simples de campos, sem montar tela por serviço. */
-function Dados({ dados, nivel = 0 }: { dados: unknown; nivel?: number }) {
-  if (dados == null || dados === "") return <span style={{ color: "var(--c10)" }}>—</span>;
-  if (typeof dados !== "object") return <span>{String(dados)}</span>;
-  if (Array.isArray(dados)) {
-    if (!dados.length) return <span style={{ color: "var(--c10)" }}>Nenhum</span>;
-    return (
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {dados.slice(0, 50).map((d, i) => (
-          <div key={i} style={{ border: "1px solid var(--c35)", borderRadius: 10, padding: 10 }}><Dados dados={d} nivel={nivel + 1} /></div>
-        ))}
-        {dados.length > 50 && <span style={{ fontSize: 12, color: "var(--c10)" }}>E mais {dados.length - 50}.</span>}
-      </div>
-    );
-  }
-  const campos = Object.entries(dados as Record<string, unknown>).filter(([, v]) => v !== null && v !== "" && !(Array.isArray(v) && v.length === 0));
-  if (!campos.length) return <span style={{ color: "var(--c10)" }}>Sem dados</span>;
-  return (
-    <dl style={{ display: "grid", gridTemplateColumns: "minmax(120px, 190px) 1fr", gap: "6px 12px", margin: 0, fontSize: 13 }}>
-      {campos.map(([k, v]) => (
-        <div key={k} style={{ display: "contents" }}>
-          <dt style={{ color: "var(--c10)" }}>{rotulo(k)}</dt>
-          <dd style={{ margin: 0, color: "var(--c14)", minWidth: 0, overflowWrap: "anywhere" }}><Dados dados={v} nivel={nivel + 1} /></dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
 
 const GRUPOS: { id: "veiculo" | "motorista" | "transportador"; titulo: string; icone: string }[] = [
   { id: "veiculo", titulo: "Veículo", icone: "ti-truck" },
@@ -142,6 +107,7 @@ export default function ConsultaAvulsaPage() {
         .ti { font-family: 'tabler-icons' !important; font-style: normal; }
         .ca-grid { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
         .ca-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        ${CSS_RESULTADO_TELA}
         @media (max-width: 980px) { .ca-grid, .ca-campos { grid-template-columns: 1fr; } }
       `}</style>
       <div style={{ width: "100%", background: "var(--c12)", overflow: "hidden" }}>
@@ -186,8 +152,7 @@ export default function ConsultaAvulsaPage() {
                         <b style={{ fontSize: 14, color: "var(--c14)" }}>{r.nome}</b>
                         <span style={{ fontSize: 12.5, color: cor, fontWeight: 600 }}>{RESULTADO_TEXTO[r.resultado] ?? r.resultado}</span>
                       </div>
-                      {ok && <Dados dados={r.dados} />}
-                      {!ok && r.mensagem && <p style={{ fontSize: 12.5, color: "var(--c10)", margin: "6px 0 0" }}>{r.mensagem}</p>}
+                      {ok && parteResultado(r).corpo}
                     </div>
                   );
                 })}
@@ -217,8 +182,8 @@ export default function ConsultaAvulsaPage() {
                   </fieldset>
                 ))}
                 <p style={{ fontSize: 11.5, color: "var(--c17)", margin: 0 }}>
-                  Foto e digitais da CNH entram quando a consulta pelo Serpro for liberada.
-                  {interno && <> Custo desta consulta na Direct Data: <b style={{ fontFamily: MONO }}>{brl(custo)}</b> (cobrado também quando não encontra).</>}
+                  Foto e digitais da CNH ainda não estão disponíveis.
+                  {interno && <> Custo desta consulta para a Infobridge: <b style={{ fontFamily: MONO }}>{brl(custo)}</b> (cobrado também quando não encontra).</>}
                 </p>
               </div>
 

@@ -13,6 +13,25 @@ import {
 } from './directdata.client';
 import { ConsultaAvulsaDto, SalvarServicosClienteDto } from './consultas.dto';
 
+/** Tira do retorno o que identificaria a fonte do dado: campos de origem,
+ *  links e comprovantes do fornecedor, e textos que citem fornecedores. O
+ *  cliente só vê a informação (regra do Francisco, 30/12/2026). */
+const CAMPO_DE_FONTE = /^(fonte|fontes|origem|fornecedor|provedor|base|url.*|link.*|comprovante.*|consulta(uid|nome)?)$/i;
+const TEXTO_DE_FORNECEDOR = /direct ?data|directd|infosimples|serpro|radar\.serpro/i;
+export function semFornecedor(v: any): any {
+  if (Array.isArray(v)) return v.map(semFornecedor);
+  if (v && typeof v === 'object') {
+    const saida: Record<string, any> = {};
+    for (const [k, x] of Object.entries(v)) {
+      if (CAMPO_DE_FONTE.test(k)) continue;
+      saida[k] = semFornecedor(x);
+    }
+    return saida;
+  }
+  if (typeof v === 'string' && TEXTO_DE_FORNECEDOR.test(v)) return null;
+  return v;
+}
+
 const soDigitosLocal = (v?: string | null) => (v ?? '').replace(/\D/g, '');
 
 /** Número do comprovante: IB-AV-AAAAMMDD-XXXXXXXX (começo do pedido). */
@@ -56,12 +75,17 @@ export class ConsultasService {
 
   /** Chamadas reais só com DIRECTDATA_CONSULTAS_ATIVAS=true: cada uma desconta do saldo. */
   private tokenOuBloqueio(): string {
+    // O cliente nunca vê o nome do fornecedor: a mensagem é neutra e o motivo fica só no log.
+    const indisponivel = 'Consulta avulsa indisponível no momento. Tente de novo mais tarde.';
     if (process.env.DIRECTDATA_CONSULTAS_ATIVAS !== 'true') {
-      throw new ServiceUnavailableException(
-        'Consultas à Direct Data desligadas neste ambiente (DIRECTDATA_CONSULTAS_ATIVAS).');
+      this.logger.warn('Consulta avulsa recusada: DIRECTDATA_CONSULTAS_ATIVAS desligada');
+      throw new ServiceUnavailableException(indisponivel);
     }
     const token = process.env.DIRECTDATA_TOKEN;
-    if (!token) throw new ServiceUnavailableException('DIRECTDATA_TOKEN não configurado.');
+    if (!token) {
+      this.logger.warn('Consulta avulsa recusada: DIRECTDATA_TOKEN ausente');
+      throw new ServiceUnavailableException(indisponivel);
+    }
     return token;
   }
 
@@ -111,7 +135,9 @@ export class ConsultasService {
         mensagem: r.mensagem,
         pedidoId, codigoVerificacao, solicitanteNome,
       });
-      return { servico, nome: def.nome, resultado: r.resultado, mensagem: r.mensagem, dados: r.retorno };
+      // Para o cliente: sem a mensagem crua do fornecedor (fica só no registro) e
+      // sem campos que digam de onde o dado veio.
+      return { servico, nome: def.nome, resultado: r.resultado, mensagem: null, dados: semFornecedor(r.retorno) };
     }));
 
     const usadas = await this.avulsasNoMes(tenantId, empresaId);
