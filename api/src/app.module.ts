@@ -24,6 +24,7 @@ import { MotoristaAppModule } from './modules/motorista-app/motorista-app.module
 import { PropostasModule }  from './modules/propostas/propostas.module';
 import { MargemModule }     from './modules/margem/margem.module';
 import { CrmModule }        from './modules/crm/crm.module';
+import { ConsultasModule }  from './modules/consultas/consultas.module';
 
 @Module({
   imports: [
@@ -71,6 +72,7 @@ import { CrmModule }        from './modules/crm/crm.module';
     HealthModule,
     MotoristaAppModule,
     PropostasModule,
+    ConsultasModule,
     MargemModule,
     CrmModule,
   ],

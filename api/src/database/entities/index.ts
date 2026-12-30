@@ -60,6 +60,7 @@ import { PropostaComercial }       from './proposta-comercial.entity';
 import { MargemConfig }            from './margem-config.entity';
 import { ContratoCliente }         from './contrato-cliente.entity';
 import { CrmConta, CrmContato, CrmAtividade, CrmMensagemWhatsapp, CrmWhatsappConfig } from './crm.entity';
+import { ServicoConsultaCliente, ConsultaRegistro, Multa } from './consulta-externa.entity';
 
 export const ALL_ENTITIES = [
   Tenant,
@@ -93,4 +94,8 @@ export const ALL_ENTITIES = [
   CrmAtividade,
   CrmMensagemWhatsapp,
   CrmWhatsappConfig,
+  // Consultas externas (Direct Data): serviços por cliente, registro e multas
+  ServicoConsultaCliente,
+  ConsultaRegistro,
+  Multa,
 ];

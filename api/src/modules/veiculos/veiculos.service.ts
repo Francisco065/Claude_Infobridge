@@ -121,6 +121,7 @@ export class VeiculosService {
 
     await this.repo(tenantId).update(id, {
       placa:               dto.placa               ?? veiculo.placa,
+      renavam:             dto.renavam             ?? veiculo.renavam,
       consumoReferenciaKml: dto.consumoReferenciaKml ?? veiculo.consumoReferenciaKml,
       capacidadeTanqueL:   dto.capacidadeTanqueL   ?? veiculo.capacidadeTanqueL,
       tipoDispositivo:     dto.tipoDispositivo      ?? veiculo.tipoDispositivo,

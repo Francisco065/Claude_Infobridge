@@ -37,6 +37,7 @@ from ingestao.worker_dados_novos import processar_posicao, extrair_componente
 from ingestao.multiportal_client_simple import MultiportalClientSimple
 from motor.calculador_indicadores import _calcular_periodo
 from motor.calculador_nota import _calcular_e_salvar as _calcular_nota
+from consultas import rotina_multas
 
 log = structlog.get_logger(__name__)
 cfg = get_settings()
@@ -643,6 +644,38 @@ async def _loop_recalculo():
         await asyncio.sleep(interval)
 
 
+# ── Loop da rotina de multas (Direct Data) ────────────────────
+
+def _multas_ativa() -> bool:
+    """Cada consulta desconta do saldo pré-pago: só roda com a chave ligada."""
+    return os.getenv('DIRECTDATA_ROTINA_ATIVA') == 'true' and bool(os.getenv('DIRECTDATA_TOKEN'))
+
+
+async def _rodar_multas(dry: bool = False) -> dict:
+    db = await asyncpg.connect(cfg.database_url)
+    try:
+        return await rotina_multas.rodar(db, os.getenv('DIRECTDATA_TOKEN', ''), dry=dry)
+    finally:
+        await db.close()
+
+
+async def _loop_multas():
+    """De hora em hora procura veículos com consulta de multas vencida.
+    O intervalo de cada serviço (semanal por padrão) fica na configuração
+    do cliente; este loop só decide quando olhar."""
+    interval = int(os.getenv('MULTAS_INTERVAL', '3600'))
+    await asyncio.sleep(int(os.getenv('MULTAS_INICIAL_DELAY', '300')))
+    while _running:
+        if _multas_ativa():
+            try:
+                resumo = await asyncio.wait_for(_rodar_multas(), timeout=_CALC_TIMEOUT_S)
+                log.info('multas.ciclo', **{k: v for k, v in resumo.items() if k != 'por_resultado'},
+                         por_resultado=resumo.get('por_resultado'))
+            except Exception as e:
+                log.error('multas.erro_geral', error=str(e)[:300])
+        await asyncio.sleep(interval)
+
+
 # ── Loop de polling ───────────────────────────────────────────
 
 async def _loop():
@@ -719,11 +752,13 @@ async def lifespan(app: FastAPI):
     t_poll = asyncio.create_task(_loop())
     t_calc = asyncio.create_task(_loop_recalculo())
     t_dog  = asyncio.create_task(_loop_watchdog())
+    t_mul  = asyncio.create_task(_loop_multas())
     yield
     _running = False
     t_poll.cancel()
     t_calc.cancel()
     t_dog.cancel()
+    t_mul.cancel()
 
 
 api = FastAPI(title='Infobridge Worker', lifespan=lifespan)
@@ -934,6 +969,17 @@ async def polling_manual():
     resumo = await _polling_todos()
     return {'status': 'ok', **resumo}
 
+
+
+@api.post('/jobs/multas')
+async def multas_manual(dry: bool = True):
+    """Rotina de multas sob demanda. Por padrão dry=true: só conta quantas
+    consultas faria e quanto custaria, sem chamar a Direct Data. Com dry=false
+    exige DIRECTDATA_ROTINA_ATIVA=true, porque cada consulta desconta do saldo."""
+    if not dry and not _multas_ativa():
+        return JSONResponse({'detail': 'Rotina de multas desligada (DIRECTDATA_ROTINA_ATIVA) '
+                                       'ou DIRECTDATA_TOKEN ausente.'}, status_code=409)
+    return {'status': 'ok', **(await _rodar_multas(dry=dry))}
 
 @api.post('/jobs/vincular-telemetria')
 async def vincular_telemetria():

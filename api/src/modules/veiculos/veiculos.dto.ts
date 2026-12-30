@@ -1,4 +1,4 @@
-import { IsOptional, IsNumber, IsPositive, IsString, Length, IsEnum } from 'class-validator';
+import { IsOptional, IsNumber, IsPositive, IsString, Length, IsEnum, Matches } from 'class-validator';
 import { Type }             from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { TipoDispositivo }  from '../../database/entities/enums';
@@ -7,6 +7,11 @@ export class AtualizarVeiculoDto {
   @ApiPropertyOptional()
   @IsOptional() @IsString() @Length(7, 10)
   placa?: string;
+
+  /** RENAVAM (11 dígitos), usado na consulta de multas da PRF. */
+  @ApiPropertyOptional({ example: '12345678901' })
+  @IsOptional() @Matches(/^\d{11}$/, { message: 'RENAVAM deve ter 11 dígitos' })
+  renavam?: string;
 
   @ApiPropertyOptional()
   @IsOptional() @Type(() => Number) @IsNumber() @IsPositive()

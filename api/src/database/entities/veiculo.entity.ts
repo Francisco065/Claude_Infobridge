@@ -40,6 +40,11 @@ export class Veiculo {
   @Column({ length: 10, nullable: true })
   placa: string;
 
+  /** RENAVAM (11 dígitos). A consulta de multas da PRF pela Direct Data exige
+   *  placa + RENAVAM; o Radar do Serpro aceita os dois. Preenchido no cadastro. */
+  @Column({ length: 11, nullable: true })
+  renavam: string | null;
+
   @Column({ length: 100, nullable: true })
   marca: string;
 
