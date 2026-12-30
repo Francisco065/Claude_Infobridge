@@ -13,9 +13,9 @@ Grava:
 Proteções contra gasto:
   - Só roda com DIRECTDATA_ROTINA_ATIVA=true (o loop confere antes).
   - No máximo DIRECTDATA_LIMITE_POR_CICLO consultas por ciclo (padrão 200).
-  - Um veículo que teve qualquer tentativa nas últimas 20 h não é consultado
-    de novo no mesmo serviço (evita repetir em erro ou em processamento,
-    que a Direct Data também pode cobrar).
+  - Um veículo que teve tentativa nas últimas 20 h não é consultado de novo
+    no mesmo serviço (evita repetir em erro ou em processamento, que a Direct
+    Data também pode cobrar). Sem saldo e token recusado não contam.
   - dry=True só conta o que seria consultado, sem chamar a Direct Data.
 """
 from __future__ import annotations
@@ -31,6 +31,10 @@ log = structlog.get_logger(__name__)
 
 FINALIDADE = 'Rotina de multas da frota do cliente'
 
+# Recusas antes de consultar: não são cobradas e não travam o veículo (com saldo
+# ou token corrigido, a próxima rodada consulta de novo).
+SEM_CUSTO = ('sem_saldo', 'nao_autenticado')
+
 _SQL_PENDENTES = """
     SELECT v.id::text AS veiculo_id, v.placa, v.renavam
       FROM veiculos v
@@ -42,7 +46,8 @@ _SQL_PENDENTES = """
                 AND r.chave = regexp_replace(upper(v.placa), '[^A-Z0-9]', '', 'g')
                 AND (   (r.resultado IN ('ok', 'nao_encontrado')
                          AND r.criado_em > NOW() - make_interval(days => $4::int))
-                     OR r.criado_em > NOW() - interval '20 hours'))
+                     OR (r.criado_em > NOW() - interval '20 hours'
+                         AND r.resultado NOT IN ('sem_saldo', 'nao_autenticado'))))
      ORDER BY v.placa
 """
 
@@ -131,7 +136,7 @@ async def rodar(db, token: str, dry: bool = False, limite: int | None = None,
                     _SQL_REGISTRO, cfg['tenant_id'], cfg['empresa_id'], servico,
                     dd.so_alfanumerico(v['placa']), v['veiculo_id'], FINALIDADE,
                     r.status_http, r.resultado, r.consulta_uid,
-                    0 if r.status_http == 0 else preco, r.mensagem)
+                    0 if r.resultado in SEM_CUSTO or r.status_http == 0 else preco, r.mensagem)
                 if r.resultado == 'ok':
                     for m in dd.normalizar(servico, v['placa'], r.retorno):
                         await db.execute(

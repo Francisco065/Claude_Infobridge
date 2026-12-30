@@ -131,7 +131,8 @@ export class ConsultasService {
         finalidade: dto.finalidade, solicitadoPor: usuarioId ?? null, cienteEm,
         statusHttp: r.statusHttp, resultado: r.resultado, consultaUid: r.consultaUid,
         // A Direct Data cobra também "não encontrado"; erro de rede não é cobrado.
-        custo: r.statusHttp === 0 ? 0 : def.preco,
+        // sem_saldo e token recusado são recusas antes da consulta: sem custo.
+        custo: r.statusHttp === 0 || r.resultado === 'sem_saldo' || r.resultado === 'nao_autenticado' ? 0 : def.preco,
         mensagem: r.mensagem,
         pedidoId, codigoVerificacao, solicitanteNome,
       });

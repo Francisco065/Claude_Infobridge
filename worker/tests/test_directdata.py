@@ -158,8 +158,10 @@ def test_rotina_para_sem_saldo_e_no_limite():
         chamadas.append(url)
         return 403, '{}'
 
-    res = rodar(rotina_multas.rodar(BancoFalso(VEICULOS), TOKEN, enviar=sem_saldo))
+    db = BancoFalso(VEICULOS)
+    res = rodar(rotina_multas.rodar(db, TOKEN, enviar=sem_saldo))
     assert res['parou_por'] == 'sem_saldo' and len(chamadas) == 1
+    assert db.registros[0][9] == 0  # recusa por falta de saldo não conta custo
 
     res = rodar(rotina_multas.rodar(BancoFalso(VEICULOS), TOKEN, dry=True, limite=1))
     assert res['consultas'] == 1 and res['parou_no_limite']
