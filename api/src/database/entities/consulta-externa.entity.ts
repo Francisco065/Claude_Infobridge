@@ -71,6 +71,15 @@ export class ServicoConsultaCliente {
   @Column({ name: 'franquia_avulsas_mes', type: 'int', default: 20 })
   franquiaAvulsasMes: number;
 
+  /** Margem sobre o custo da consulta avulsa extra, em % (100 = cobra o dobro). */
+  @Column({ name: 'margem_avulsa_perc', type: 'numeric', precision: 7, scale: 2, default: 100, transformer: numero })
+  margemAvulsaPerc: number;
+
+  /** Preço fixo da consulta avulsa extra (acima da franquia). Null = custo do
+   *  pacote padrão com a margem acima. */
+  @Column({ name: 'preco_avulsa_extra', type: 'numeric', precision: 10, scale: 2, nullable: true, transformer: numero })
+  precoAvulsaExtra: number | null;
+
   @UpdateDateColumn({ name: 'atualizado_em', type: 'timestamptz' })
   atualizadoEm: Date;
 }

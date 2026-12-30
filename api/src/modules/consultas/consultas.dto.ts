@@ -80,4 +80,12 @@ export class SalvarServicosClienteDto {
   @ApiPropertyOptional({ example: 20 })
   @IsOptional() @IsInt() @Min(0) @Max(10000)
   franquiaAvulsasMes?: number;
+
+  @ApiPropertyOptional({ example: 100, description: 'Margem da consulta avulsa extra, em %' })
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(1000)
+  margemAvulsaPerc?: number;
+
+  @ApiPropertyOptional({ example: 15, nullable: true, description: 'Preço fixo da avulsa extra; null usa custo + margem' })
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(10000)
+  precoAvulsaExtra?: number | null;
 }
