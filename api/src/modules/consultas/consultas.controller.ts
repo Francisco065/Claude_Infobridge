@@ -73,6 +73,14 @@ export class ConsultasController {
     return this.consultas.salvarServicos(tenantId, empresaId, dto);
   }
 
+  @Get('precos')
+  @UseGuards(AdminInternoGuard)
+  @Roles(UsuarioPerfil.ADMIN)
+  @ApiOperation({ summary: '[Admin interno] Custo de cada consulta no fornecedor' })
+  precos() {
+    return this.consultas.precos();
+  }
+
   @Get('duplicadas')
   @UseGuards(AdminInternoGuard)
   @Roles(UsuarioPerfil.ADMIN)

@@ -36,11 +36,13 @@ export default function ConsultaAvulsaPage() {
   const [erro, setErro] = useState("");
   const [resultado, setResultado] = useState<ResultadoAvulsa | null>(null);
   const [emitindo, setEmitindo] = useState(false);
+  const [precos, setPrecos] = useState<Record<string, number>>({});
 
   const interno = typeof window !== "undefined" && ehAdminInterno();
 
   const carregar = useCallback(async (tk: string) => {
     if (!ehAdminInterno()) return; // cliente consulta sempre na própria empresa
+    apiFetch<Record<string, number>>("/consultas/precos", tk).then((p) => setPrecos(p ?? {})).catch(() => {});
     try { setEmpresas((await apiFetch<EmpresaLista[]>("/empresas", tk) ?? []).filter((e) => e.ativo)); }
     catch (e: unknown) { setErro((e as Error).message ?? "Erro ao carregar os clientes"); }
   }, []);
@@ -50,7 +52,7 @@ export default function ConsultaAvulsaPage() {
 
   const escolhidos = useMemo(() => CATALOGO_AVULSO.filter((c) => marcados.has(c.servico)), [marcados]);
   const precisa = (p: string) => escolhidos.some((c) => c.precisa === p || (p === "placa" && c.precisa === "placa_renavam"));
-  const custo = escolhidos.reduce((a, c) => a + c.preco, 0);
+  const custo = escolhidos.reduce((a, c) => a + (precos[c.servico] ?? 0), 0);
 
   if (!s.conferida) return <TelaCarregando />;
   if (!s.token) return <LoginForm onLogin={s.entrar} />;
@@ -176,7 +178,7 @@ export default function ConsultaAvulsaPage() {
                           {c.nome}
                           {c.dica && <span style={{ display: "block", fontSize: 11.5, color: "var(--c10)" }}>{c.dica}</span>}
                         </span>
-                        {interno && <span style={{ fontFamily: MONO, fontSize: 12, color: "var(--c17)" }}>{brl(c.preco)}</span>}
+                        {interno && <span style={{ fontFamily: MONO, fontSize: 12, color: "var(--c17)" }}>{brl(precos[c.servico])}</span>}
                       </label>
                     ))}
                   </fieldset>

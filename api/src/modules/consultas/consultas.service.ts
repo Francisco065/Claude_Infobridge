@@ -278,6 +278,11 @@ export class ConsultasService {
    *   rotina_antes_do_prazo a rotina repetiu antes de 6 dias
    *   tentativa_com_erro    a anterior deu erro ou ficou em processamento e foi cobrada
    */
+  /** Custo de cada serviço no fornecedor (só equipe interna). */
+  precos(): Record<string, number> {
+    return Object.fromEntries(Object.entries(SERVICOS_DIRECTDATA).map(([k, d]) => [k, d.preco]));
+  }
+
   async duplicadas(tenantId: string, filtros: { de?: string; ate?: string; empresaId?: string }) {
     const data = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
     const uuid = (v?: string) => (v && /^[0-9a-f-]{36}$/i.test(v) ? v : null);

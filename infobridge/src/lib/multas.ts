@@ -41,18 +41,19 @@ export type ResultadoAvulsa = {
   franquia: { incluidas: number; usadasNoMes: number; excedeu: boolean; precoExtra?: number };
 };
 
-/** Catálogo da consulta avulsa: o que cada serviço precisa e quanto custa (preço de tabela em 30/12/2026). */
-export const CATALOGO_AVULSO: { servico: ServicoAvulso; nome: string; preco: number; precisa: "placa" | "placa_renavam" | "cpf" | "doc_antt"; grupo: "veiculo" | "motorista" | "transportador"; dica?: string }[] = [
-  { servico: "multas_radar", nome: "Multas pela placa (base nacional de infrações)", preco: 0.36, precisa: "placa", grupo: "veiculo" },
-  { servico: "prf_infracoes", nome: "Infrações da PRF", preco: 0.36, precisa: "placa_renavam", grupo: "veiculo", dica: "Precisa do RENAVAM" },
-  { servico: "estadual", nome: "Situação no Detran do estado", preco: 1.90, precisa: "placa", grupo: "veiculo", dica: "Licenciamento, débitos e restrições" },
-  { servico: "renainf", nome: "RENAINF", preco: 2.10, precisa: "placa", grupo: "veiculo" },
-  { servico: "roubo_furto", nome: "Roubo e furto", preco: 1.45, precisa: "placa", grupo: "veiculo" },
-  { servico: "gravame", nome: "Gravame (financiamento)", preco: 1.80, precisa: "placa", grupo: "veiculo" },
-  { servico: "renajud", nome: "Renajud (bloqueio judicial)", preco: 1.90, precisa: "placa", grupo: "veiculo" },
-  { servico: "cnh_completa", nome: "CNH completa", preco: 4.85, precisa: "cpf", grupo: "motorista", dica: "Validade, categoria, bloqueios e exame toxicológico" },
-  { servico: "cnh_plus", nome: "CNH plus", preco: 1.45, precisa: "cpf", grupo: "motorista", dica: "Validade e categoria" },
-  { servico: "antt_regularidade", nome: "Regularidade na ANTT", preco: 0.36, precisa: "doc_antt", grupo: "transportador", dica: "CPF, CNPJ ou RNTRC do transportador" },
+/** Catálogo da consulta avulsa: o que cada serviço precisa. O custo não fica aqui
+ *  (o código da página chega a todo usuário); a equipe interna busca em /consultas/precos. */
+export const CATALOGO_AVULSO: { servico: ServicoAvulso; nome: string; precisa: "placa" | "placa_renavam" | "cpf" | "doc_antt"; grupo: "veiculo" | "motorista" | "transportador"; dica?: string }[] = [
+  { servico: "multas_radar", nome: "Multas pela placa (base nacional de infrações)", precisa: "placa", grupo: "veiculo" },
+  { servico: "prf_infracoes", nome: "Infrações da PRF", precisa: "placa_renavam", grupo: "veiculo", dica: "Precisa do RENAVAM" },
+  { servico: "estadual", nome: "Situação no Detran do estado", precisa: "placa", grupo: "veiculo", dica: "Licenciamento, débitos e restrições" },
+  { servico: "renainf", nome: "RENAINF", precisa: "placa", grupo: "veiculo" },
+  { servico: "roubo_furto", nome: "Roubo e furto", precisa: "placa", grupo: "veiculo" },
+  { servico: "gravame", nome: "Gravame (financiamento)", precisa: "placa", grupo: "veiculo" },
+  { servico: "renajud", nome: "Renajud (bloqueio judicial)", precisa: "placa", grupo: "veiculo" },
+  { servico: "cnh_completa", nome: "CNH completa", precisa: "cpf", grupo: "motorista", dica: "Validade, categoria, bloqueios e exame toxicológico" },
+  { servico: "cnh_plus", nome: "CNH plus", precisa: "cpf", grupo: "motorista", dica: "Validade e categoria" },
+  { servico: "antt_regularidade", nome: "Regularidade na ANTT", precisa: "doc_antt", grupo: "transportador", dica: "CPF, CNPJ ou RNTRC do transportador" },
 ];
 
 export const NOME_FONTE: Record<string, string> = {
