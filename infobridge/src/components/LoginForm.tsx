@@ -99,7 +99,7 @@ export default function LoginForm({
   async function esqueciSenha() {
     setErro(""); setInfo("");
     if (!email) { setErro("Digite o seu e-mail no campo acima e clique de novo em Esqueci minha senha."); return; }
-    const aviso = "Pedido enviado. Quem cuida dos usuários do painel vai ver o pedido e te passar uma senha provisória. No primeiro acesso com ela, você cria a sua senha nova.";
+    const aviso = "Pronto. Se este e-mail tiver acesso ao painel, vai chegar nele um link para criar uma senha nova (vale por 1 hora). Não chegou em alguns minutos? Olhe a caixa de spam ou fale com quem cuida dos usuários do painel.";
     try {
       await apiSolicitarReset(email);
       setInfo(aviso);

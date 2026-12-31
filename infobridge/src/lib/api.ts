@@ -280,14 +280,38 @@ export async function apiPatch<T>(path: string, token: string, body: unknown): P
   return res.json().catch(() => ({})) as Promise<T>;
 }
 
-// "Esqueci minha senha" — rota pública; só registra o pedido, que aparece na
-// tela de Usuários para quem gerencia usuários definir uma senha provisória.
+// "Esqueci minha senha" — rota pública. A API manda um link por e-mail (vale
+// 1 hora). Sem e-mail configurado, o pedido aparece na tela de Usuários.
+// A resposta é sempre igual, exista ou não o e-mail.
 export async function apiSolicitarReset(email: string): Promise<void> {
   await fetch(`${PROXY}/auth/solicitar-reset-senha`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email }),
   });
+}
+
+async function _postPublico<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${PROXY}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.error?.message ?? err?.mensagem ?? err?.message ?? `Erro ${res.status}`);
+  }
+  return res.json().catch(() => ({})) as Promise<T>;
+}
+
+// Link de criar/trocar senha mandado por e-mail (rotas públicas).
+export function apiValidarLinkSenha(token: string) {
+  return _postPublico<{ nome: string; email: string; tipo: "criar" | "redefinir"; expiraEm: string }>(
+    "/auth/validar-link-senha", { token });
+}
+
+export function apiDefinirSenhaPeloLink(token: string, novaSenha: string) {
+  return _postPublico<Record<string, never>>("/auth/confirmar-reset-senha", { token, novaSenha });
 }
 
 export async function apiPost<T>(path: string, token: string, body: unknown): Promise<T> {

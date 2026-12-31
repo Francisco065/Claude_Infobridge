@@ -18,12 +18,17 @@ export class CriarUsuarioDto {
   @IsOptional() @IsEnum(UsuarioPerfil)
   perfil?: UsuarioPerfil;
 
-  @ApiProperty()
+  @ApiPropertyOptional({ description: 'Sem senha, a pessoa recebe por e-mail um link para criar a própria.' })
+  @IsOptional()
   @IsString() @MinLength(8) @MaxLength(50)
   @Matches(/^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*])/, {
     message: 'Senha deve conter maiúscula, número e caractere especial',
   })
-  senha: string;
+  senha?: string;
+
+  @ApiPropertyOptional({ description: 'Manda o e-mail de acesso (login e endereço; com link de criar senha quando não há senha). Padrão: sim.', default: true })
+  @IsOptional() @IsBoolean()
+  enviarEmail?: boolean;
 
   @ApiPropertyOptional({ description: 'Acesso geral a todas as telas', default: false })
   @IsOptional() @IsBoolean()

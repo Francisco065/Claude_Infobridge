@@ -22,8 +22,11 @@ import {
 } from '../common/filters/http-exception.filter';
 import {
   LoginDto, RefreshTokenDto, AlterarSenhaDto,
-  SolicitarResetSenhaDto, ConfirmarResetSenhaDto,
+  SolicitarResetSenhaDto, ConfirmarResetSenhaDto, ValidarTokenSenhaDto,
 } from './dto/auth.dto';
+import { AcessoEmailService } from '../modules/email/acesso-email.service';
+
+const LINK_INVALIDO = 'Este link não vale mais: já foi usado, passou do prazo ou foi trocado por um mais novo. Peça outro em "Esqueci minha senha".';
 
 const BCRYPT_ROUNDS = 12;
 
@@ -39,11 +42,13 @@ export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private redisClient: ReturnType<typeof createClient> | null = null;
   private readonly falhasLogin = new Map<string, { falhas: number; primeira: number; bloqueadoAte: number }>();
+  private readonly pedidosReset = new Map<string, { inicioJanela: number; qtd: number; ultimo: number }>();
 
   constructor(
     @InjectDataSource() private readonly db: DataSource,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly acessoEmail: AcessoEmailService,
   ) {}
 
   // ── Redis (lazy singleton) ────────────────────────────────
@@ -174,35 +179,74 @@ export class AuthService {
 
   // ── Reset de Senha ────────────────────────────────────────
   /**
-   * Registra o PEDIDO de redefinição (pedido_senha_em). NÃO altera senha nenhuma.
-   * O pedido aparece na tela de Usuários para quem gerencia usuários, que define
-   * uma senha provisória (troca obrigatória no próximo login).
+   * "Esqueci minha senha": manda por e-mail um link de uso único (vale 1 hora)
+   * para a pessoa criar uma senha nova. Não muda a senha atual.
    *
-   * A implementação anterior gravava uma senha fixa conhecida no usuário a
-   * partir de uma rota pública — qualquer pessoa que soubesse um e-mail
-   * cadastrado assumia a conta (inclusive de admin). Enquanto não houver
-   * infraestrutura de e-mail para um fluxo com token de uso único, a
-   * redefinição acontece apenas pelo caminho autenticado
-   * `PATCH /usuarios/:id/redefinir-senha`, restrito a administradores.
+   * A resposta é sempre a mesma e sai na hora, exista ou não o e-mail, para não
+   * revelar quais endereços estão cadastrados (nem pelo tempo de resposta).
    *
-   * A resposta é sempre a mesma, exista ou não o e-mail, para não revelar
-   * quais endereços estão cadastrados.
+   * Se o envio de e-mail não estiver configurado ou falhar, fica o caminho
+   * antigo: o pedido aparece na tela de Usuários (pedido_senha_em) para quem
+   * gerencia usuários mandar o link ou definir uma senha provisória.
+   *
+   * Limite por e-mail: 1 envio a cada 60 s e 5 por hora (evita encher a caixa
+   * de alguém de propósito).
    */
   async solicitarResetSenha(dto: SolicitarResetSenhaDto) {
-    const u = await this.db.getRepository(Usuario).findOne({ where: { email: dto.email.toLowerCase(), ativo: true } });
-    if (!u) return;
-    // Repetir o pedido não muda nada além do horário.
-    await this.db.getRepository(Usuario).update(u.id, { pedidoSenhaEm: new Date() });
-    this.logger.log(`Pedido de redefinição de senha registrado: ${u.email} (aparece na tela de Usuários)`);
+    const email = dto.email.toLowerCase().trim();
+    if (!this._podePedirReset(email)) return;
+    void this._processarReset(email).catch((e) =>
+      this.logger.error(`Falha no pedido de redefinição para ${email}: ${e?.message ?? e}`));
   }
 
+  private async _processarReset(email: string) {
+    const u = await this.db.getRepository(Usuario).findOne({ where: { email, ativo: true } });
+    if (!u) return;
+    const r = await this.acessoEmail.enviarRedefinicao(u, null);
+    if (r.enviado) return;
+    // Sem e-mail: o pedido aparece na tela de Usuários.
+    await this.db.getRepository(Usuario).update(u.id, { pedidoSenhaEm: new Date() });
+    this.logger.log(`Pedido de redefinição registrado na tela de Usuários: ${u.email}`);
+  }
+
+  private _podePedirReset(email: string) {
+    const agora = Date.now();
+    let p = this.pedidosReset.get(email);
+    if (!p || agora - p.inicioJanela > 60 * 60_000) p = { inicioJanela: agora, qtd: 0, ultimo: 0 };
+    if (agora - p.ultimo < 60_000 || p.qtd >= 5) return false;
+    p.qtd += 1; p.ultimo = agora;
+    this.pedidosReset.set(email, p);
+    if (this.pedidosReset.size > 5000) {
+      for (const [k, v] of this.pedidosReset) if (agora - v.inicioJanela > 60 * 60_000) this.pedidosReset.delete(k);
+    }
+    return true;
+  }
+
+  /** Confere o link antes de a pessoa digitar a senha (mostra o nome e o tipo). */
+  async validarLinkSenha(dto: ValidarTokenSenhaDto) {
+    const achado = await this.acessoEmail.buscarLinkValido(dto.token);
+    if (!achado) throw new BadRequestException(LINK_INVALIDO);
+    return {
+      nome: achado.usuario.nome,
+      email: achado.usuario.email,
+      tipo: achado.token.tipo,
+      expiraEm: achado.token.expiraEm,
+    };
+  }
+
+  /** Cria ou troca a senha com o link do e-mail. O link só funciona uma vez. */
   async confirmarResetSenha(dto: ConfirmarResetSenhaDto) {
-    const r    = await this.redis();
-    const raw  = await r.get(`reset:${dto.token}`);
-    if (!raw) throw new TokenInvalidoException();
-    const { userId } = JSON.parse(raw);
-    await this.db.getRepository(Usuario).update(userId, { senhaHash: await bcrypt.hash(dto.novaSenha, BCRYPT_ROUNDS) });
-    await r.del(`reset:${dto.token}`);
+    const achado = await this.acessoEmail.buscarLinkValido(dto.token);
+    if (!achado) throw new BadRequestException(LINK_INVALIDO);
+    const senhaHash = await bcrypt.hash(dto.novaSenha, BCRYPT_ROUNDS);
+    if (!await this.acessoEmail.consumirLink(achado.token.id, achado.usuario.id)) {
+      throw new BadRequestException(LINK_INVALIDO);
+    }
+    await this.db.getRepository(Usuario).update(achado.usuario.id, {
+      senhaHash, precisaTrocarSenha: false, pedidoSenhaEm: null,
+    });
+    this.falhasLogin.delete(achado.usuario.email);
+    this.logger.log(`Senha ${achado.token.tipo === 'criar' ? 'criada' : 'trocada'} pelo link do e-mail: ${achado.usuario.email}`);
   }
 
   // ── Me ────────────────────────────────────────────────────

@@ -54,9 +54,10 @@ export class SolicitarResetSenhaDto {
 // ── Confirmar Reset de Senha ──────────────────────────────────
 
 export class ConfirmarResetSenhaDto {
-  @ApiProperty({ description: 'Token recebido por e-mail' })
+  @ApiProperty({ description: 'Token do link recebido por e-mail' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   token: string;
 
   @ApiProperty()
@@ -67,4 +68,14 @@ export class ConfirmarResetSenhaDto {
     message: 'Senha deve conter pelo menos 1 maiúscula, 1 número e 1 especial',
   })
   novaSenha: string;
+}
+
+// ── Conferir link de senha (antes de digitar a senha nova) ────
+
+export class ValidarTokenSenhaDto {
+  @ApiProperty({ description: 'Token do link recebido por e-mail' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  token: string;
 }

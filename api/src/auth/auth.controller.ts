@@ -7,7 +7,7 @@ import { Public }                                from '../common/decorators/deco
 import { CurrentUser, UserId }                   from '../common/decorators/decorators';
 import {
   LoginDto, RefreshTokenDto, AlterarSenhaDto,
-  SolicitarResetSenhaDto, ConfirmarResetSenhaDto,
+  SolicitarResetSenhaDto, ConfirmarResetSenhaDto, ValidarTokenSenhaDto,
 } from './dto/auth.dto';
 
 @ApiTags('Auth')
@@ -34,15 +34,23 @@ export class AuthController {
   @Public()
   @Post('solicitar-reset-senha')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Solicita e-mail de reset de senha' })
+  @ApiOperation({ summary: 'Esqueci minha senha: manda link por e-mail (resposta sempre igual)' })
   solicitarReset(@Body() dto: SolicitarResetSenhaDto) {
     return this.authService.solicitarResetSenha(dto);
   }
 
   @Public()
+  @Post('validar-link-senha')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Confere se o link de criar/trocar senha ainda vale' })
+  validarLink(@Body() dto: ValidarTokenSenhaDto) {
+    return this.authService.validarLinkSenha(dto);
+  }
+
+  @Public()
   @Post('confirmar-reset-senha')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Redefine senha com token do e-mail' })
+  @ApiOperation({ summary: 'Cria ou troca a senha com o link do e-mail (uso único)' })
   confirmarReset(@Body() dto: ConfirmarResetSenhaDto) {
     return this.authService.confirmarResetSenha(dto);
   }

@@ -2,6 +2,7 @@ import { Injectable, ConflictException, Logger, ForbiddenException } from '@nest
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, In }   from 'typeorm';
 import * as bcrypt          from 'bcrypt';
+import { randomBytes }      from 'crypto';
 import { Usuario }          from '../../database/entities/usuario.entity';
 import { Empresa }          from '../../database/entities/empresa.entity';
 import { UsuarioPerfil }    from '../../database/entities/enums';
@@ -13,6 +14,7 @@ import {
 import { PaginacaoDto, RespostaPaginadaDto } from '../../common/dto/paginacao.dto';
 import { CriarUsuarioDto, AtualizarUsuarioDto, RedefinirSenhaAdminDto } from './usuarios.dto';
 import { normalizarTelasParaSalvar, telasEfetivas } from '../../common/permissoes';
+import { AcessoEmailService } from '../email/acesso-email.service';
 
 const NIVEL: Record<string, number> = { admin: 4, gestor: 3, operador: 2, readonly: 1 };
 
@@ -20,7 +22,10 @@ const NIVEL: Record<string, number> = { admin: 4, gestor: 3, operador: 2, readon
 export class UsuariosService {
   private readonly logger = new Logger(UsuariosService.name);
 
-  constructor(@InjectDataSource() private readonly db: DataSource) {}
+  constructor(
+    @InjectDataSource() private readonly db: DataSource,
+    private readonly acessoEmail: AcessoEmailService,
+  ) {}
 
   private repo(tenantId: string) {
     return new TenantAwareRepository(Usuario, this.db, tenantId);
@@ -104,7 +109,7 @@ export class UsuariosService {
     }
   }
 
-  async criar(tenantId: string, dto: CriarUsuarioDto, solicitantePerfil?: string, empresaScope?: string) {
+  async criar(tenantId: string, dto: CriarUsuarioDto, solicitantePerfil?: string, empresaScope?: string, solicitanteId?: string) {
     this._barrarEscalonamento(dto, solicitantePerfil);
     if (empresaScope && dto.empresaId && dto.empresaId !== empresaScope) {
       throw new ForbiddenException('Você só pode criar usuários da sua empresa.');
@@ -112,7 +117,10 @@ export class UsuariosService {
     const emailExiste = await this.db.getRepository(Usuario).findOne({ where: { email: dto.email.toLowerCase() } });
     if (emailExiste) throw new EmailJaCadastradoException(dto.email);
 
-    const senhaHash = await bcrypt.hash(dto.senha, 12);
+    // Sem senha: grava uma aleatória que ninguém conhece; a pessoa cria a
+    // própria pelo link do e-mail.
+    const comSenha = !!dto.senha;
+    const senhaHash = await bcrypt.hash(dto.senha || randomBytes(32).toString('base64url'), 12);
     const usuario = await this.repo(tenantId).save({
       nome: dto.nome, email: dto.email.toLowerCase(), senhaHash,
       perfil: dto.perfil ?? UsuarioPerfil.OPERADOR, ativo: true,
@@ -124,7 +132,16 @@ export class UsuariosService {
 
     this.logger.log(`Usuário criado: ${usuario.email} [tenant: ${tenantId}]`);
     const { senhaHash: _, ...semSenha } = usuario;
-    return semSenha;
+
+    // E-mail de acesso. Uma falha no envio não desfaz o cadastro: a tela avisa
+    // e quem gerencia pode reenviar pelo botão de chave.
+    let emailAcesso: { enviado: boolean; motivo?: string } | null = null;
+    if (!comSenha || dto.enviarEmail !== false) {
+      emailAcesso = comSenha
+        ? await this.acessoEmail.enviarBoasVindas(usuario)
+        : await this.acessoEmail.enviarConvite(usuario, solicitanteId ?? null);
+    }
+    return { ...semSenha, emailAcesso };
   }
 
   async atualizar(tenantId: string, id: string, dto: AtualizarUsuarioDto, solicitanteId: string, solicitantePerfil?: string, empresaScope?: string) {
@@ -194,6 +211,28 @@ export class UsuariosService {
     const senhaHash = await bcrypt.hash(dto.novaSenha, 12);
     await this.repo(tenantId).update(id, { senhaHash, precisaTrocarSenha: true, pedidoSenhaEm: null } as any);
     this.logger.log(`Senha provisória definida para ${usuario.email} por ${solicitanteId} [tenant: ${tenantId}]`);
+  }
+
+  /**
+   * Manda para a pessoa um link de uso único (24 horas) para criar uma senha
+   * nova. A senha atual continua valendo até ela criar a nova. Quem ainda não
+   * entrou nenhuma vez recebe o e-mail de cadastro de novo.
+   */
+  async enviarLinkSenha(tenantId: string, id: string, solicitanteId: string, solicitantePerfil?: string, empresaScope?: string) {
+    if (id === solicitanteId) {
+      throw new ForbiddenException('Para trocar a sua própria senha, use o botão de chave no topo da tela.');
+    }
+    const usuario = await this.repo(tenantId).findById(id);
+    if (!usuario) throw new UsuarioNaoEncontradoException(id);
+    this._barrarForaDaEmpresa(usuario, empresaScope);
+    this._barrarAlvoAcima(usuario, solicitantePerfil);
+    if (!usuario.ativo) throw new ForbiddenException('Usuário inativo: ative a conta antes de mandar o link.');
+    const r = await this.acessoEmail.enviarRedefinicao(usuario, solicitanteId);
+    if (r.enviado) {
+      await this.repo(tenantId).update(id, { pedidoSenhaEm: null } as any);
+      this.logger.log(`Link de senha enviado para ${usuario.email} por ${solicitanteId} [tenant: ${tenantId}]`);
+    }
+    return r;
   }
 
   async desativar(tenantId: string, id: string, solicitanteId: string, empresaScope?: string) {

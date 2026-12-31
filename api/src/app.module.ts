@@ -25,6 +25,7 @@ import { PropostasModule }  from './modules/propostas/propostas.module';
 import { MargemModule }     from './modules/margem/margem.module';
 import { CrmModule }        from './modules/crm/crm.module';
 import { ConsultasModule }  from './modules/consultas/consultas.module';
+import { EmailModule }      from './modules/email/email.module';
 
 @Module({
   imports: [
@@ -59,6 +60,7 @@ import { ConsultasModule }  from './modules/consultas/consultas.module';
       inject: [ConfigService],
     }),
 
+    EmailModule,
     AuthModule,
     TenantsModule,
     UsuariosModule,

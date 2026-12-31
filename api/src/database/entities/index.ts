@@ -34,6 +34,7 @@ export { PropostaComercial }       from './proposta-comercial.entity';
 export { MargemConfig }            from './margem-config.entity';
 export { ContratoCliente }         from './contrato-cliente.entity';
 export { CrmConta, CrmContato, CrmAtividade, CrmMensagemWhatsapp, CrmWhatsappConfig } from './crm.entity';
+export { TokenSenha }              from './token-senha.entity';
 
 // ── Lista para TypeOrmModule.forFeature() ─────────────────────────
 import { Tenant }                  from './tenant.entity';
@@ -61,6 +62,7 @@ import { MargemConfig }            from './margem-config.entity';
 import { ContratoCliente }         from './contrato-cliente.entity';
 import { CrmConta, CrmContato, CrmAtividade, CrmMensagemWhatsapp, CrmWhatsappConfig } from './crm.entity';
 import { ServicoConsultaCliente, ConsultaRegistro, Multa } from './consulta-externa.entity';
+import { TokenSenha }              from './token-senha.entity';
 
 export const ALL_ENTITIES = [
   Tenant,
@@ -98,4 +100,6 @@ export const ALL_ENTITIES = [
   ServicoConsultaCliente,
   ConsultaRegistro,
   Multa,
+  // Links de criar/trocar senha mandados por e-mail
+  TokenSenha,
 ];

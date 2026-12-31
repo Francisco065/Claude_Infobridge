@@ -95,6 +95,9 @@ function FormUsuario({ inicial, onSalvar, onCancelar, salvando, modoEdicao, empr
   const [nome, setNome] = useState(inicial?.nome ?? "");
   const [email, setEmail] = useState(inicial?.email ?? "");
   const [senha, setSenha] = useState("");
+  // Cadastro novo: por padrão a pessoa recebe o link por e-mail e cria a senha.
+  const [comoSenha, setComoSenha] = useState<"email" | "agora">("email");
+  const [avisarPorEmail, setAvisarPorEmail] = useState(true);
   const [perfil, setPerfil] = useState(inicial?.perfil ?? "operador");
   const [empresaId, setEmpresaId] = useState(inicial?.empresaId ?? "");
   const [modoAcesso, setModoAcesso] = useState<"geral" | "personalizado" | "sac">(
@@ -111,7 +114,7 @@ function FormUsuario({ inicial, onSalvar, onCancelar, salvando, modoEdicao, empr
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setErro("");
-    if (!modoEdicao && !senhaForte(senha)) {
+    if (!modoEdicao && comoSenha === "agora" && !senhaForte(senha)) {
       setErro("Senha fraca: 8+ caracteres com maiúscula, número e caractere especial (!@#$%^&*).");
       return;
     }
@@ -134,7 +137,10 @@ function FormUsuario({ inicial, onSalvar, onCancelar, salvando, modoEdicao, empr
       telas: modoAcesso === "geral" ? [] : modoAcesso === "sac" ? ["sac"] : telasSel.filter((k) => k !== "sac"),
       empresaId: empresaId || null,
     };
-    if (!modoEdicao) dados.senha = senha;
+    if (!modoEdicao) {
+      if (comoSenha === "agora") { dados.senha = senha; dados.enviarEmail = avisarPorEmail; }
+      else dados.enviarEmail = true;
+    }
     onSalvar(dados);
   }
 
@@ -151,9 +157,27 @@ function FormUsuario({ inicial, onSalvar, onCancelar, salvando, modoEdicao, empr
       </div>
       {!modoEdicao && (
         <div>
-          <label style={labelBase}>Senha <span style={{ color: VINHO }}>*</span></label>
-          <input type="password" autoComplete="new-password" style={inputBase} value={senha} onChange={(e) => setSenha(e.target.value)} required placeholder="8+ com maiúscula, número e símbolo" />
-          {senha.length > 0 && !senhaForte(senha) && <span style={{ fontSize: 11, color: VERMELHO, display: "block", marginTop: 3 }}>Senha fraca</span>}
+          <span style={labelBase}>Senha <span style={{ color: VINHO }}>*</span></span>
+          <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+            <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 13, color: "var(--c18)", cursor: "pointer" }}>
+              <input type="radio" name="como-senha" checked={comoSenha === "email"} onChange={() => setComoSenha("email")} style={{ marginTop: 3 }} />
+              <span>A pessoa cria pelo e-mail <span style={{ fontSize: 11, color: "var(--c17)" }}>(recebe o login e um link que vale 72 horas)</span></span>
+            </label>
+            <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 13, color: "var(--c18)", cursor: "pointer" }}>
+              <input type="radio" name="como-senha" checked={comoSenha === "agora"} onChange={() => setComoSenha("agora")} style={{ marginTop: 3 }} />
+              <span>Definir a senha agora</span>
+            </label>
+          </div>
+          {comoSenha === "agora" && (
+            <div style={{ marginTop: 8 }}>
+              <input type="password" autoComplete="new-password" style={inputBase} value={senha} onChange={(e) => setSenha(e.target.value)} required placeholder="8+ com maiúscula, número e símbolo" />
+              {senha.length > 0 && !senhaForte(senha) && <span style={{ fontSize: 11, color: VERMELHO, display: "block", marginTop: 3 }}>Senha fraca</span>}
+              <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--c18)", cursor: "pointer", marginTop: 7 }}>
+                <input type="checkbox" checked={avisarPorEmail} onChange={(e) => setAvisarPorEmail(e.target.checked)} />
+                Mandar e-mail com o login e o endereço (a senha não vai no e-mail)
+              </label>
+            </div>
+          )}
         </div>
       )}
       <div>
@@ -289,8 +313,12 @@ export default function UsuariosPage() {
     if (!token) return;
     setSalvando(true); setErro(""); setAviso("");
     try {
-      const novo = await apiPost<Usuario>("/usuarios", token, dados);
-      setAviso(`Usuário “${novo.nome}” criado.`);
+      const novo = await apiPost<Usuario & { emailAcesso?: { enviado: boolean; motivo?: string } | null }>("/usuarios", token, dados);
+      const ea = novo.emailAcesso;
+      if (!ea) setAviso(`Usuário “${novo.nome}” criado.`);
+      else if (ea.enviado) setAviso(`Usuário “${novo.nome}” criado. O e-mail de acesso foi enviado para ${novo.email}.`);
+      else if (dados.senha) setAviso(`Usuário “${novo.nome}” criado, mas o e-mail de aviso não saiu (${ea.motivo ?? "erro no envio"}). Passe o login e a senha por um canal seu.`);
+      else setErro(`Usuário “${novo.nome}” criado, mas o e-mail com o link não saiu: ${ea.motivo ?? "erro no envio"} Use o botão de chave na linha da pessoa para tentar de novo ou definir uma senha provisória.`);
       await carregar(token);
     } catch (e: any) { setErro(e?.message ?? "Erro ao criar usuário"); }
     finally { setSalvando(false); }
@@ -387,7 +415,7 @@ export default function UsuariosPage() {
                 <i className="ti ti-key" aria-hidden="true" style={{ fontSize: 17, color: VINHO }} />
                 <span>
                   {pedidosSenha.length === 1 ? `${pedidosSenha[0].nome} pediu uma senha nova.` : `${pedidosSenha.length} pessoas pediram uma senha nova.`}
-                  {" "}Use o botão de chave na linha da pessoa para definir uma senha provisória.
+                  {" "}Use o botão de chave na linha da pessoa para mandar o link por e-mail ou definir uma senha provisória.
                 </span>
               </div>
             )}
@@ -499,7 +527,7 @@ export default function UsuariosPage() {
           token={token}
           usuario={redefinindo}
           onFechar={() => setRedefinindo(null)}
-          onConcluido={(nome) => { setAviso(`Senha provisória de “${nome}” salva.`); carregar(token); }}
+          onConcluido={(nome, como) => { setAviso(como === "link" ? `Link para criar a senha enviado a “${nome}”.` : `Senha provisória de “${nome}” salva.`); carregar(token); }}
         />
       )}
     </div>

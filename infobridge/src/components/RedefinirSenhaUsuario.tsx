@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { apiPatch } from "@/lib/api";
+import { apiPatch, apiPost } from "@/lib/api";
 
 const VINHO = "var(--c2)";
 const VERMELHO = "var(--c6)";
@@ -39,16 +39,21 @@ export function gerarSenhaProvisoria(): string {
 }
 
 /**
- * Janela para quem gerencia usuários definir uma senha provisória para outra
- * pessoa. A senha aparece uma vez aqui, para ser repassada; no próximo acesso a
- * pessoa é obrigada a criar uma senha nova (a API marca precisaTrocarSenha).
+ * Janela para quem gerencia usuários resolver a senha de outra pessoa:
+ *  - Mandar link por e-mail (padrão): a pessoa recebe um link de uso único
+ *    (vale 24 horas) e cria a senha nova. A senha atual segue valendo até lá.
+ *  - Senha provisória: aparece uma vez aqui, para ser repassada; no próximo
+ *    acesso a pessoa é obrigada a criar uma senha nova (precisaTrocarSenha).
  */
 export default function RedefinirSenhaUsuario({ token, usuario, onFechar, onConcluido }: {
   token: string;
   usuario: { id: string; nome: string; email: string };
   onFechar: () => void;
-  onConcluido: (nome: string) => void;
+  onConcluido: (nome: string, como: "link" | "provisoria") => void;
 }) {
+  const [modo, setModo] = useState<"escolha" | "provisoria">("escolha");
+  const [enviando, setEnviando] = useState(false);
+  const [linkEnviado, setLinkEnviado] = useState(false);
   const [senha, setSenha] = useState(() => gerarSenhaProvisoria());
   const [mostrar, setMostrar] = useState(true);
   const [erro, setErro] = useState("");
@@ -64,11 +69,29 @@ export default function RedefinirSenhaUsuario({ token, usuario, onFechar, onConc
     try {
       await apiPatch(`/usuarios/${usuario.id}/redefinir-senha`, token, { novaSenha: senha });
       setPronta(true);
-      onConcluido(usuario.nome);
+      onConcluido(usuario.nome, "provisoria");
     } catch (e: unknown) {
       setErro(e instanceof Error ? e.message : "Erro ao redefinir a senha.");
     } finally {
       setSalvando(false);
+    }
+  }
+
+  async function mandarLink() {
+    setErro("");
+    setEnviando(true);
+    try {
+      const r = await apiPost<{ enviado: boolean; motivo?: string }>(`/usuarios/${usuario.id}/enviar-link-senha`, token, {});
+      if (r?.enviado) {
+        setLinkEnviado(true);
+        onConcluido(usuario.nome, "link");
+      } else {
+        setErro(`O e-mail não saiu: ${r?.motivo ?? "erro no envio"} Se precisar agora, use a senha provisória.`);
+      }
+    } catch (e: unknown) {
+      setErro(e instanceof Error ? e.message : "Erro ao mandar o link.");
+    } finally {
+      setEnviando(false);
     }
   }
 
@@ -89,7 +112,34 @@ export default function RedefinirSenhaUsuario({ token, usuario, onFechar, onConc
         </h3>
         <p style={{ margin: "0 0 14px", fontSize: 12.5, color: "var(--c24)" }}>{usuario.nome} · {usuario.email}</p>
 
-        {pronta ? (
+        {modo === "escolha" ? (
+          linkEnviado ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <p role="status" style={{ fontSize: 13, color: "var(--c40)", margin: 0, display: "flex", alignItems: "center", gap: 7 }}>
+                <i className="ti ti-circle-check-filled" aria-hidden="true" style={{ fontSize: 16 }} />Link enviado para {usuario.email}.
+              </p>
+              <p style={{ fontSize: 12, color: "var(--c24)", margin: 0 }}>
+                O link vale por 24 horas e só funciona uma vez. A senha atual de {usuario.nome.split(" ")[0]} continua valendo até a nova ser criada.
+                Se não chegar, peça para olhar o spam.
+              </p>
+              <button onClick={fechar} style={{ width: "100%", background: "var(--c46)", color: "#FFFFFF", borderRadius: 10, padding: 11, fontSize: 14, fontWeight: 600, border: "none", cursor: "pointer", fontFamily: SANS }}>Fechar</button>
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {erro && <div role="alert" style={{ background: "var(--c28)", border: "1px solid var(--c36)", borderRadius: 10, padding: 10, color: VERMELHO, fontSize: 12 }}>{erro}</div>}
+              <p style={{ fontSize: 12.5, color: "var(--c24)", margin: 0 }}>
+                A pessoa recebe no e-mail um link para criar a senha nova sozinha. Ninguém vê a senha.
+              </p>
+              <button onClick={mandarLink} disabled={enviando} style={{ width: "100%", background: "var(--c46)", color: "#FFFFFF", borderRadius: 10, padding: 11, fontSize: 14, fontWeight: 600, border: "none", cursor: enviando ? "default" : "pointer", opacity: enviando ? 0.6 : 1, fontFamily: SANS, display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}>
+                <i className="ti ti-mail-forward" aria-hidden="true" />{enviando ? "Enviando…" : "Mandar link por e-mail"}
+              </button>
+              <button type="button" onClick={() => { setErro(""); setModo("provisoria"); }} style={{ background: "none", border: "none", color: VINHO, fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: SANS, padding: 4 }}>
+                Prefiro definir uma senha provisória
+              </button>
+              <button type="button" onClick={fechar} style={{ background: "var(--c12)", border: "1px solid var(--c19)", borderRadius: 10, padding: "10px 14px", fontSize: 13, color: "var(--c24)", cursor: "pointer", fontFamily: SANS }}>Cancelar</button>
+            </div>
+          )
+        ) : pronta ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <p role="status" style={{ fontSize: 13, color: "var(--c40)", margin: 0, display: "flex", alignItems: "center", gap: 7 }}>
               <i className="ti ti-circle-check-filled" aria-hidden="true" style={{ fontSize: 16 }} />Senha provisória salva.

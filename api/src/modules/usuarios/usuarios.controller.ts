@@ -35,8 +35,8 @@ export class UsuariosController {
 
   @Post()
   @ApiOperation({ summary: 'Cria um novo usuário no tenant' })
-  criar(@TenantId() tenantId: string, @Body() dto: CriarUsuarioDto, @CurrentUser() user: any, @EmpresaScope() empresaId?: string) {
-    return this.usuariosService.criar(tenantId, dto, user?.perfil, empresaId);
+  criar(@TenantId() tenantId: string, @Body() dto: CriarUsuarioDto, @CurrentUser() user: any, @UserId() solicitanteId: string, @EmpresaScope() empresaId?: string) {
+    return this.usuariosService.criar(tenantId, dto, user?.perfil, empresaId, solicitanteId);
   }
 
   @Patch(':id')
@@ -64,6 +64,19 @@ export class UsuariosController {
     @EmpresaScope() empresaId?: string,
   ) {
     return this.usuariosService.redefinirSenha(tenantId, id, dto, solicitanteId, user?.perfil, empresaId);
+  }
+
+  @Post(':id/enviar-link-senha')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Manda por e-mail um link de uso único para a pessoa criar uma senha nova' })
+  enviarLinkSenha(
+    @TenantId() tenantId: string,
+    @Param('id') id: string,
+    @UserId() solicitanteId: string,
+    @CurrentUser() user: any,
+    @EmpresaScope() empresaId?: string,
+  ) {
+    return this.usuariosService.enviarLinkSenha(tenantId, id, solicitanteId, user?.perfil, empresaId);
   }
 
   @Delete(':id')
