@@ -122,7 +122,11 @@ async def rodar(db, token: str, dry: bool = False, limite: int | None = None,
         return resumo
 
     configs = await db.fetch(
-        "SELECT tenant_id::text, empresa_id::text, servicos FROM servico_consulta_cliente")
+        # Conta de demonstração (dados fictícios) nunca entra: não gera consulta nem custo.
+        """SELECT s.tenant_id::text, s.empresa_id::text, s.servicos
+             FROM servico_consulta_cliente s
+             JOIN tenants t ON t.id = s.tenant_id
+            WHERE t.demonstracao IS NOT TRUE""")
     for cfg in configs:
         for servico, intervalo in _servicos_ativos(cfg['servicos']):
             preco = dd.SERVICOS[servico]['preco']

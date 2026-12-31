@@ -203,6 +203,12 @@ export default function ComprovanteDocumento({ comprovante: c, resultados, onVol
           </div>
         </div>
 
+        {c.demonstracao && (
+          <div style={{ margin: "3mm 0 0", padding: "2mm 3mm", border: `1px dashed ${AMBAR}`, borderRadius: 4, fontSize: "8.5pt", color: AMBAR, fontWeight: 600, textAlign: "center" }}>
+            DEMONSTRAÇÃO · dados fictícios, gerados para apresentação. Este documento não tem valor de consulta.
+          </div>
+        )}
+
         <div className="cp-secao">
           <h2>Quem pediu</h2>
           <Campos linhas={[

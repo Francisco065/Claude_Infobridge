@@ -133,6 +133,11 @@ export default function ConsultaAvulsaPage() {
               }>
                 Resultado
               </TituloSecao>
+              {resultado.comprovante?.demonstracao && (
+                <p style={{ fontSize: 12.5, color: AMARELO, fontWeight: 600, margin: "0 0 6px" }}>
+                  <i className="ti ti-presentation" aria-hidden /> Conta de demonstração: o resultado é fictício e nenhuma consulta real foi feita.
+                </p>
+              )}
               {resultado.comprovante && (
                 <p style={{ fontSize: 12.5, color: "var(--c10)", margin: "0 0 6px" }}>
                   Consulta nº <b style={{ fontFamily: MONO, color: "var(--c18)" }}>{resultado.comprovante.numero}</b>. O comprovante só pode ser emitido agora, porque o resultado não fica guardado.

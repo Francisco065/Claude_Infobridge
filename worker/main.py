@@ -759,6 +759,10 @@ async def _garantir_colunas():
                 ADD COLUMN IF NOT EXISTS km_rodado numeric(8,3)
             """
         )
+        # Marca da conta de demonstração (a API também cria pelo synchronize).
+        await db.execute(
+            "ALTER TABLE tenants ADD COLUMN IF NOT EXISTS demonstracao boolean NOT NULL DEFAULT false"
+        )
     finally:
         await db.close()
 

@@ -8,6 +8,7 @@ import {
   ConsultaRegistro, Multa, ServicoConsultaCliente, SERVICOS_ROTINA, ServicoConfig,
 } from '../../database/entities/consulta-externa.entity';
 import { Empresa } from '../../database/entities/empresa.entity';
+import { resultadoDemo } from './consultas.demo';
 import {
   SERVICOS_DIRECTDATA, consultarDirectData, chaveDaConsulta, faltaParaConsultar, DadosConsulta,
 } from './directdata.client';
@@ -74,6 +75,12 @@ export class ConsultasService {
   constructor(@InjectDataSource() private readonly db: DataSource) {}
 
   /** Chamadas reais só com DIRECTDATA_CONSULTAS_ATIVAS=true: cada uma desconta do saldo. */
+  /** Conta de demonstração (tenant marcado pelo gerador da demo). */
+  private async ehDemonstracao(tenantId: string): Promise<boolean> {
+    const [t] = await this.db.query(`SELECT demonstracao FROM tenants WHERE id = $1::uuid`, [tenantId]);
+    return t?.demonstracao === true;
+  }
+
   private tokenOuBloqueio(): string {
     // O cliente nunca vê o nome do fornecedor: a mensagem é neutra e o motivo fica só no log.
     const indisponivel = 'Consulta avulsa indisponível no momento. Tente de novo mais tarde.';
@@ -112,7 +119,9 @@ export class ConsultasService {
       throw new BadRequestException(faltas.map((x) => `${SERVICOS_DIRECTDATA[x.s]?.nome ?? x.s}: ${x.falta}`).join('; '));
     }
     const empresaId = await this.empresaDaConsulta(tenantId, escopo, dto.empresaId);
-    const token = this.tokenOuBloqueio();
+    // Conta de demonstração: nunca chama o fornecedor nem gasta saldo.
+    const demo = await this.ehDemonstracao(tenantId);
+    const token = demo ? '' : this.tokenOuBloqueio();
     const cienteEm = new Date();
     const repo = this.db.getRepository(ConsultaRegistro);
     const pedidoId = randomUUID();
@@ -124,15 +133,17 @@ export class ConsultasService {
 
     const resultados = await Promise.all(servicos.map(async (servico) => {
       const def = SERVICOS_DIRECTDATA[servico];
-      const r = await consultarDirectData(servico, dados, token);
+      const r = demo
+        ? { ...resultadoDemo(servico, dados), statusHttp: 200, consultaUid: null, mensagem: 'Demonstração: resultado fictício, sem consulta ao fornecedor' }
+        : await consultarDirectData(servico, dados, token);
       await repo.insert({
-        tenantId, empresaId, fornecedor: 'directdata', servico, origem: 'avulsa',
+        tenantId, empresaId, fornecedor: demo ? 'demonstracao' : 'directdata', servico, origem: 'avulsa',
         chave: chaveDaConsulta(servico, dados), veiculoId: null,
         finalidade: dto.finalidade, solicitadoPor: usuarioId ?? null, cienteEm,
         statusHttp: r.statusHttp, resultado: r.resultado, consultaUid: r.consultaUid,
         // A Direct Data cobra também "não encontrado"; erro de rede não é cobrado.
         // sem_saldo e token recusado são recusas antes da consulta: sem custo.
-        custo: r.statusHttp === 0 || r.resultado === 'sem_saldo' || r.resultado === 'nao_autenticado' ? 0 : def.preco,
+        custo: demo || r.statusHttp === 0 || r.resultado === 'sem_saldo' || r.resultado === 'nao_autenticado' ? 0 : def.preco,
         mensagem: r.mensagem,
         pedidoId, codigoVerificacao, solicitanteNome,
       });
@@ -148,6 +159,7 @@ export class ConsultasService {
     const cpf = soDigitosLocal(dto.cpf);
     const docAntt = soDigitosLocal(dto.rntrc || dto.cnpj);
     const comprovante = {
+      demonstracao: demo,
       numero: numeroComprovante(pedidoId, cienteEm),
       codigoVerificacao,
       consultadoEm: cienteEm.toISOString(),

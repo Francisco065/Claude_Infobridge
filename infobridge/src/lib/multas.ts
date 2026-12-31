@@ -29,6 +29,8 @@ export const precoExtraAvulsa = (c: Pick<ConfigServicosCliente, "custoPacoteAvul
   c.precoAvulsaExtraFixo != null ? c.precoAvulsaExtraFixo : Math.round(c.custoPacoteAvulso * (1 + (c.margemAvulsaPerc ?? 100) / 100) * 100) / 100;
 
 export type Comprovante = {
+  /** Conta de demonstração: resultado fictício, sem consulta real. */
+  demonstracao?: boolean;
   numero: string; codigoVerificacao: string; consultadoEm: string;
   empresa: { nome: string; razaoSocial: string; cnpj: string | null };
   solicitante: string | null; finalidade: string;

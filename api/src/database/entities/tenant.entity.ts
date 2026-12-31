@@ -32,6 +32,12 @@ export class Tenant {
   })
   plano: TenantPlano;
 
+  /** Conta de demonstração (dados fictícios). Nunca chama o fornecedor de
+   *  consultas: fica fora da rotina de multas e a consulta avulsa devolve dados
+   *  fictícios. Marcada pelo gerador da demo. */
+  @Column({ default: false })
+  demonstracao: boolean;
+
   @Column({ default: true })
   ativo: boolean;
 
