@@ -5,7 +5,8 @@ import { createHash, randomBytes } from 'crypto';
 
 import { Usuario }    from '../../database/entities/usuario.entity';
 import { TokenSenha } from '../../database/entities/token-senha.entity';
-import { enviarPorSmtp, lerConfigSmtp, ResultadoEnvio } from './email-smtp';
+import { enviarPorSmtp, lerConfigSmtp, Mensagem, ResultadoEnvio } from './email-smtp';
+import { enviarPorResend, lerConfigResend } from './email-resend';
 import { emailBoasVindas, emailConvite, emailRedefinir } from './email.templates';
 
 const HORA = 60 * 60_000;
@@ -41,12 +42,16 @@ export class AcessoEmailService {
     return (process.env.APP_URL ?? 'https://app.infobridge.com.br').replace(/\/+$/, '');
   }
 
+  /** Resend (API HTTPS) quando há RESEND_API_KEY; senão, SMTP. */
   get configurado() {
-    return lerConfigSmtp(process.env) !== null;
+    return lerConfigResend(process.env) !== null || lerConfigSmtp(process.env) !== null;
   }
 
-  private async enviar(msg: Parameters<typeof enviarPorSmtp>[1], contexto: string): Promise<ResultadoEnvio> {
-    const r = await enviarPorSmtp(lerConfigSmtp(process.env), msg);
+  private async enviar(msg: Mensagem, contexto: string): Promise<ResultadoEnvio> {
+    const resend = lerConfigResend(process.env);
+    const r = resend
+      ? await enviarPorResend(resend, msg)
+      : await enviarPorSmtp(lerConfigSmtp(process.env), msg);
     if (r.enviado) this.logger.log(`E-mail de ${contexto} enviado para ${msg.para}`);
     else this.logger.warn(`E-mail de ${contexto} não saiu para ${msg.para}: ${r.motivo}`);
     return r;
