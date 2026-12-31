@@ -30,7 +30,7 @@ export type ConfigSmtp = {
 
 export type Mensagem = { para: string; assunto: string; html: string; texto: string };
 
-export type ResultadoEnvio = { enviado: true } | { enviado: false; motivo: string };
+export type ResultadoEnvio = { enviado: boolean; motivo?: string };
 
 type Env = Record<string, string | undefined>;
 
