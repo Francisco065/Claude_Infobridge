@@ -642,6 +642,130 @@ async def _garantir_cpfs(db, tid: str) -> int:
     return feitos
 
 
+
+# ── Multas fictícias (tela Multas e painel) ───────────────────────────────────
+# Infrações comuns do CTB com gravidade, pontos e valor da tabela vigente.
+# Órgãos, locais e autos são fictícios e plausíveis para as rotas da frota.
+INFRACOES_DEMO = [
+    ('7455-0', 'Transitar em velocidade superior à máxima permitida em até 20%', 'Média', 4, 130.16),
+    ('7463-0', 'Transitar em velocidade superior à máxima permitida em mais de 20% até 50%', 'Grave', 5, 195.23),
+    ('7471-1', 'Transitar em velocidade superior à máxima permitida em mais de 50%', 'Gravíssima', 7, 880.41),
+    ('5185-1', 'Deixar o condutor de usar o cinto de segurança', 'Grave', 5, 195.23),
+    (None, 'Avançar o sinal vermelho do semáforo', 'Gravíssima', 7, 293.47),
+    (None, 'Estacionar em desacordo com a regulamentação', 'Leve', 3, 88.38),
+    (None, 'Dirigir veículo segurando ou manuseando telefone celular', 'Gravíssima', 7, 293.47),
+]
+# Por rota: (órgão autuador, fonte, município, UF, local)
+ORGAOS_ROTA = {
+    'SP-Curitiba (BR-116)': [('PRF', 'prf_infracoes', 'Registro', 'SP', 'BR-116, km 432'),
+                             ('PRF', 'prf_infracoes', 'Campina Grande do Sul', 'PR', 'BR-116, km 52')],
+    'SP-Rio (Dutra)': [('PRF', 'prf_infracoes', 'Resende', 'RJ', 'BR-116, km 310'),
+                       ('PREFEITURA MUNICIPAL DE SÃO JOSÉ DOS CAMPOS', 'multas_radar', 'São José dos Campos', 'SP', 'Av. Dr. Nelson D\'Ávila')],
+    'SP-Belo Horizonte (Fernão Dias)': [('PRF', 'prf_infracoes', 'Pouso Alegre', 'MG', 'BR-381, km 856'),
+                                        ('DETRAN-MG', 'multas_radar', 'Betim', 'MG', 'Av. Juiz Marco Túlio Isaac')],
+    'Campinas-Uberaba (Anhanguera)': [('DER-SP', 'multas_radar', 'Ribeirão Preto', 'SP', 'SP-330, km 312'),
+                                      ('PREFEITURA MUNICIPAL DE CAMPINAS', 'multas_radar', 'Campinas', 'SP', 'Av. John Boyd Dunlop')],
+    'Curitiba-Florianópolis (BR-376/101)': [('PRF', 'prf_infracoes', 'Garuva', 'SC', 'BR-101, km 1'),
+                                            ('PRF', 'prf_infracoes', 'Itajaí', 'SC', 'BR-101, km 116')],
+    'SP-Bauru (Castello Branco)': [('DER-SP', 'multas_radar', 'Boituva', 'SP', 'SP-280, km 112'),
+                                   ('DER-SP', 'multas_radar', 'Botucatu', 'SP', 'SP-280, km 221')],
+    'Goiânia-Uberlândia (BR-153)': [('PRF', 'prf_infracoes', 'Itumbiara', 'GO', 'BR-153, km 707'),
+                                    ('PREFEITURA MUNICIPAL DE UBERLÂNDIA', 'multas_radar', 'Uberlândia', 'MG', 'Av. João Naves de Ávila')],
+}
+# Chance de multa por semana, conforme o perfil de condução do motorista.
+CHANCE_MULTA = {'exemplar': 0.04, 'bom': 0.08, 'medio': 0.14, 'atencao': 0.22, 'critico': 0.32}
+MULTAS_JANELA_DIAS = 300
+
+
+def multas_demo(hoje: date) -> list[dict]:
+    """Multas fictícias de cada veículo nas semanas da janela. O sorteio é fixo
+    por placa e semana: rodar de novo dá as mesmas multas, e uma semana nova
+    pode trazer multa nova (como a consulta automática achando uma infração)."""
+    saida = []
+    seg = hoje - timedelta(days=hoje.weekday())
+    for idx, (placa, _m, _mod, _a, _k, _t, rota, _mot, perfil) in enumerate(FROTA):
+        for sem in range(1, MULTAS_JANELA_DIAS // 7 + 1):
+            ini = seg - timedelta(weeks=sem)
+            r = _rng('multa', placa, ini.isoformat())
+            if r.random() >= CHANCE_MULTA.get(perfil, 0.1):
+                continue
+            dia = ini + timedelta(days=r.randrange(7))
+            notificada = dia + timedelta(days=r.randint(12, 25))
+            if notificada > hoje:          # ainda não chegou ao órgão
+                continue
+            codigo, descricao, gravidade, pontos, valor = r.choice(INFRACOES_DEMO)
+            if perfil in ('exemplar', 'bom') and gravidade == 'Gravíssima':
+                codigo, descricao, gravidade, pontos, valor = INFRACOES_DEMO[0]
+            orgao, fonte, municipio, uf, local = r.choice(ORGAOS_ROTA[rota])
+            limite_defesa = notificada + timedelta(days=30)
+            limite_recurso = limite_defesa + timedelta(days=45)
+            sorte = r.random()
+            if hoje <= limite_defesa:
+                situacao = 'Em aberto - prazo de defesa'
+            elif hoje <= limite_recurso:
+                situacao = 'Paga' if sorte < 0.5 else 'Notificação de penalidade - prazo de recurso'
+            else:
+                situacao = 'Paga' if sorte < 0.85 else 'Vencida'
+            hora = f'{r.randint(5, 22):02d}:{r.randint(0, 59):02d}'
+            saida.append({
+                'placa': placa, 'fonte': fonte,
+                'numero_auto': f"{'S' if fonte == 'prf_infracoes' else r.choice('ABEGR')}{r.randint(100000000, 999999999)}",
+                'orgao': orgao, 'codigo': codigo, 'descricao': descricao,
+                'data': f'{dia:%d/%m/%Y} {hora}', 'local': local, 'municipio': municipio, 'uf': uf,
+                'pontos': pontos, 'gravidade': gravidade, 'valor': valor, 'situacao': situacao,
+                'limite_defesa': f'{limite_defesa:%d/%m/%Y}', 'limite_recurso': f'{limite_recurso:%d/%m/%Y}',
+                'primeira_vez': datetime.combine(notificada, time(9, 0), TZ),
+            })
+    return saida
+
+
+def renavam_ficticio(placa: str) -> str:
+    """RENAVAM fictício de 11 dígitos, fixo por placa (dígito verificador válido)."""
+    r = _rng('renavam', placa)
+    base = ''.join(str(r.randrange(10)) for _ in range(10))
+    soma = sum(int(c) * p for c, p in zip(base[::-1], [2, 3, 4, 5, 6, 7, 8, 9, 2, 3]))
+    dv = (soma * 10) % 11
+    return base + str(0 if dv == 10 else dv)
+
+
+async def _atualizar_multas_demo(db, tid: str, hoje: date) -> None:
+    """Marca o tenant como demonstração (a API e a rotina de multas nunca
+    consultam o fornecedor para ele), dá RENAVAM fictício aos veículos e grava
+    as multas fictícias. Só toca nesta empresa demo."""
+    await db.execute('ALTER TABLE tenants ADD COLUMN IF NOT EXISTS demonstracao boolean NOT NULL DEFAULT false')
+    await db.execute('UPDATE tenants SET demonstracao = true WHERE id = $1::uuid AND demonstracao IS NOT TRUE', tid)
+    if not await db.fetchval("SELECT to_regclass('public.multas') IS NOT NULL"):
+        print('Tabela de multas ainda não existe; multas da demo ficam para a próxima rodada')
+        return
+    veics = {r['placa']: r for r in await db.fetch(
+        'SELECT id::text AS vid, empresa_id::text AS emp, placa, renavam FROM veiculos '
+        'WHERE tenant_id = $1::uuid AND id_multiportal >= $2', tid, ID_MP_BASE)}
+    for placa, v in veics.items():
+        if not v['renavam']:
+            await db.execute('UPDATE veiculos SET renavam = $2 WHERE id = $1::uuid', v['vid'], renavam_ficticio(placa))
+    n = 0
+    for m in multas_demo(hoje):
+        v = veics.get(m['placa'])
+        if not v:
+            continue
+        await db.execute(
+            """INSERT INTO multas (
+                   tenant_id, empresa_id, veiculo_id, placa, fonte, numero_auto, orgao_autuador,
+                   codigo_infracao, descricao, data_infracao, local, municipio, uf, pontos,
+                   gravidade, valor, situacao, limite_defesa, limite_recurso, primeira_vez_em, visto_em)
+               VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
+                       $15, $16::float8, $17, $18, $19, $20, NOW())
+               ON CONFLICT (tenant_id, fonte, numero_auto) DO UPDATE SET
+                   situacao = EXCLUDED.situacao, visto_em = NOW()""",
+            tid, v['emp'], v['vid'], m['placa'], m['fonte'], m['numero_auto'], m['orgao'],
+            m['codigo'], m['descricao'], m['data'], m['local'], m['municipio'], m['uf'], m['pontos'],
+            m['gravidade'], m['valor'], m['situacao'], m['limite_defesa'], m['limite_recurso'], m['primeira_vez'])
+        n += 1
+    apagadas = await db.execute(
+        "DELETE FROM multas WHERE tenant_id = $1::uuid AND primeira_vez_em < NOW() - make_interval(days => $2)",
+        tid, MULTAS_JANELA_DIAS + 30)
+    print(f'Multas da demo: {n} conferidas; antigas removidas: {apagadas}')
+
 async def auto() -> None:
     import asyncpg
     dsn = os.getenv('DATABASE_URL')
@@ -736,6 +860,7 @@ async def auto() -> None:
             'DELETE FROM leitura_telemetria WHERE tenant_id = $1::uuid AND ts < $2', tid, corte)
         print(f'Demo atualizada: {total} posições novas ou conferidas; antigas removidas: {apagadas}')
         await _fechar_meses_anteriores(db, tid, corte.date(), hoje)
+        await _atualizar_multas_demo(db, tid, hoje)
         # Retrato do que o mapa ao vivo mostra agora (última leitura de cada veículo)
         ult_rows = await db.fetch(
             """SELECT v.placa, lt.ts, lt.velocidade, lt.rpm, lt.ignicao, lt.nivel_combustivel_pct
