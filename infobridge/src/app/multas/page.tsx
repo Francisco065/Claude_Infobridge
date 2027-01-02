@@ -6,10 +6,11 @@ import { type Multa, NOME_FONTE, brl, agrupar, dataBr, multaAberta, soAlfanumeri
 import LoginForm from "@/components/LoginForm";
 import TelaCarregando from "@/components/TelaCarregando";
 import {
-  VINHO, AZUL, VERDE, AMARELO, VERMELHO, TINT, MONO, SANS, inputBase, labelBase, botaoSecundario, painel,
+  VINHO, AZUL, VERDE, AMARELO, VERMELHO, CINZA, TINT, MONO, SANS, inputBase, labelBase, botaoSecundario, painel,
   Cabecalho, Rodape, SemAcessoInterno, TituloSecao, Cartao,
 } from "@/components/margem/ui";
-import { useSessao, Aviso, Abas, Barras } from "@/components/multas/ui";
+import { useSessao, Aviso, Abas } from "@/components/multas/ui";
+import { CSS_GRAFICOS, BarrasH, PorDiaDaSemana, PagasVencidas, EvolucaoMensal, COR_GRAVIDADE, ORDEM_GRAVIDADE } from "@/components/multas/graficos";
 
 type Aba = "multas" | "painel";
 
@@ -24,6 +25,9 @@ export default function MultasPage() {
   const [fonte, setFonte] = useState("");
   const [soAbertas, setSoAbertas] = useState(true);
   const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null);
+  const [ano, setAno] = useState("");
+  const [de, setDe] = useState("");   // AAAA-MM
+  const [ate, setAte] = useState(""); // AAAA-MM
 
   const carregar = useCallback(async (tk: string) => {
     setCarregando(true); setErro("");
@@ -47,6 +51,15 @@ export default function MultasPage() {
   }, [multas, busca, fonte, soAbertas]);
 
   const abertas = useMemo(() => multas.filter(multaAberta), [multas]);
+
+  // Painel: filtro por ano e por período (mês da infração).
+  const anos = useMemo(() => Array.from(new Set(multas.map((m) => dataBr(m.dataInfracao)?.getFullYear()).filter(Boolean) as number[])).sort((a, b) => b - a), [multas]);
+  const doPeriodo = useMemo(() => multas.filter((m) => {
+    const d = dataBr(m.dataInfracao);
+    if (!d) return !ano && !de && !ate;
+    const mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    return (!ano || d.getFullYear() === Number(ano)) && (!de || mes >= de) && (!ate || mes <= ate);
+  }), [multas, ano, de, ate]);
   const kpi = useMemo(() => {
     const valor = abertas.reduce((a, m) => a + (m.valor ?? 0), 0);
     const pontos = abertas.reduce((a, m) => a + (m.pontos ?? 0), 0);
@@ -73,12 +86,16 @@ export default function MultasPage() {
         .mt-cab { font-size: 10px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--c17); }
         .mt-num { font-family: ${MONO}; font-size: 13px; color: var(--c18); font-feature-settings: 'tnum'; }
         .mt-painel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .mt-largo { grid-column: span 2; }
+        .mt-filtros-painel { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+        ${CSS_GRAFICOS}
         .mt-filtros { display: grid; grid-template-columns: minmax(220px, 1fr) 200px auto; gap: 10px; align-items: end; }
         @media (max-width: 1100px) {
           .mt-kpis { grid-template-columns: repeat(2, 1fr); }
           .mt-linha { grid-template-columns: 92px 1fr 100px 110px; }
           .mt-extra { display: none; }
           .mt-painel { grid-template-columns: 1fr; }
+          .mt-largo { grid-column: auto; }
         }
         @media (max-width: 680px) {
           .mt-kpis { grid-template-columns: 1fr; }
@@ -106,10 +123,10 @@ export default function MultasPage() {
           <div className="mt-kpis">
             <Cartao icone="ti-receipt-2" cor={VINHO} tint={TINT.vinho} valor={String(abertas.length)} rotulo="Multas em aberto"
               detalhe={<>{kpi.placas} {kpi.placas === 1 ? "veículo" : "veículos"} com multa</>} />
-            <Cartao icone="ti-cash" cor={VERMELHO} tint={TINT.vermelho} valor={brl(kpi.valor, 0)} rotulo="Valor em aberto" detalhe="Soma do valor informado pelos órgãos" />
+            <Cartao icone="ti-cash" cor={AZUL} tint={TINT.azul} valor={brl(kpi.valor, 0)} rotulo="Valor em aberto" detalhe="Soma do valor informado pelos órgãos" />
             <Cartao icone="ti-alert-triangle" cor={AMARELO} tint={TINT.amarelo} valor={String(kpi.prazo)} rotulo="Defesa vence em até 15 dias"
               detalhe="Prazo para indicar o condutor ou apresentar defesa" />
-            <Cartao icone="ti-id-badge-2" cor={AZUL} tint={TINT.azul} valor={String(kpi.pontos)} rotulo="Pontos em aberto" detalhe="Somados de todas as multas abertas" />
+            <Cartao icone="ti-id-badge-2" cor={CINZA} tint="var(--c35)" valor={String(kpi.pontos)} rotulo="Pontos em aberto" detalhe="Somados de todas as multas abertas" />
           </div>
 
           {carregando && multas.length === 0 && <div style={{ textAlign: "center", padding: 40, color: "var(--c10)" }}>Carregando as multas...</div>}
@@ -184,31 +201,67 @@ export default function MultasPage() {
           )}
 
           {multas.length > 0 && aba === "painel" && (
-            <div className="mt-painel">
-              <div style={painel}>
-                <TituloSecao icone="ti-truck">Veículos com mais multas</TituloSecao>
-                <Barras itens={agrupar(abertas, (m) => m.placa, (m) => m.valor ?? 0)} formato={(i) => `${i.qtd} · ${brl(i.valor, 0)}`} vazio="Nenhuma multa em aberto" />
+            <div className="mv" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              <div style={{ ...painel, padding: "12px 16px" }}>
+                <div className="mt-filtros-painel">
+                  <div>
+                    <label htmlFor="mt-ano" style={labelBase}>Ano</label>
+                    <select id="mt-ano" style={{ ...inputBase, width: 130 }} value={ano} onChange={(e) => setAno(e.target.value)}>
+                      <option value="">Todos</option>
+                      {anos.map((a) => <option key={a} value={a}>{a}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="mt-de" style={labelBase}>De</label>
+                    <input id="mt-de" type="month" style={{ ...inputBase, width: 170 }} value={de} max={ate || undefined} onChange={(e) => setDe(e.target.value)} />
+                  </div>
+                  <div>
+                    <label htmlFor="mt-ate" style={labelBase}>Até</label>
+                    <input id="mt-ate" type="month" style={{ ...inputBase, width: 170 }} value={ate} min={de || undefined} onChange={(e) => setAte(e.target.value)} />
+                  </div>
+                  {(ano || de || ate) && (
+                    <button style={botaoSecundario} onClick={() => { setAno(""); setDe(""); setAte(""); }}><i className="ti ti-x" aria-hidden /> Limpar</button>
+                  )}
+                  <span style={{ marginLeft: "auto", fontSize: 13, color: "var(--c24)" }}>
+                    <b style={{ color: "var(--c14)" }}>{doPeriodo.length}</b> {doPeriodo.length === 1 ? "multa" : "multas"} no período · <b style={{ color: "var(--c14)" }}>{brl(doPeriodo.reduce((a, m) => a + (m.valor ?? 0), 0), 0)}</b>
+                  </span>
+                </div>
               </div>
-              <div style={painel}>
-                <TituloSecao icone="ti-alert-octagon">Infrações que mais se repetem</TituloSecao>
-                <Barras itens={agrupar(multas, (m) => m.descricao)} />
-              </div>
-              <div style={painel}>
-                <TituloSecao icone="ti-map-pin">Onde acontecem</TituloSecao>
-                <Barras itens={agrupar(multas, (m) => [m.municipio, m.uf].filter(Boolean).join("/") || null)} />
-              </div>
-              <div style={painel}>
-                <TituloSecao icone="ti-building-bank">Órgãos que autuaram</TituloSecao>
-                <Barras itens={agrupar(multas, (m) => m.orgaoAutuador)} />
-              </div>
-              <div style={painel}>
-                <TituloSecao icone="ti-gauge">Gravidade</TituloSecao>
-                <Barras itens={agrupar(multas, (m) => m.gravidade)} />
-              </div>
-              <div style={painel}>
-                <TituloSecao icone="ti-calendar">Por mês da infração</TituloSecao>
-                <Barras max={12} itens={agrupar(multas, (m) => { const d = dataBr(m.dataInfracao); return d ? `${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}` : null; })
-                  .sort((a, b) => b.chave.split("/").reverse().join("").localeCompare(a.chave.split("/").reverse().join("")))} />
+
+              <div className="mt-painel">
+                <div style={painel} className="mt-largo">
+                  <TituloSecao icone="ti-chart-bar">Evolução mensal</TituloSecao>
+                  <EvolucaoMensal multas={doPeriodo} />
+                </div>
+                <div style={painel}>
+                  <TituloSecao icone="ti-circle-half-2">Pagas x vencidas</TituloSecao>
+                  <PagasVencidas multas={doPeriodo} />
+                </div>
+                <div style={painel}>
+                  <TituloSecao icone="ti-calendar-week">Dia da semana da autuação</TituloSecao>
+                  <PorDiaDaSemana multas={doPeriodo} />
+                </div>
+                <div style={painel}>
+                  <TituloSecao icone="ti-gauge">Gravidade</TituloSecao>
+                  <BarrasH cores={COR_GRAVIDADE} itens={agrupar(doPeriodo, (m) => m.gravidade)
+                    .sort((a, b) => ORDEM_GRAVIDADE.indexOf(a.chave) - ORDEM_GRAVIDADE.indexOf(b.chave))} />
+                </div>
+                <div style={painel}>
+                  <TituloSecao icone="ti-building-bank">Órgãos que autuaram</TituloSecao>
+                  <BarrasH itens={agrupar(doPeriodo, (m) => m.orgaoAutuador)} />
+                </div>
+                <div style={painel}>
+                  <TituloSecao icone="ti-truck">Veículos com mais multas</TituloSecao>
+                  <BarrasH itens={agrupar(doPeriodo, (m) => m.placa, (m) => m.valor ?? 0)} formato={(i) => `${i.qtd} · ${brl(i.valor, 0)}`} />
+                </div>
+                <div style={painel}>
+                  <TituloSecao icone="ti-list-check">Infrações que mais se repetem</TituloSecao>
+                  <BarrasH itens={agrupar(doPeriodo, (m) => m.descricao)} />
+                </div>
+                <div style={painel}>
+                  <TituloSecao icone="ti-map-pin">Onde acontecem</TituloSecao>
+                  <BarrasH itens={agrupar(doPeriodo, (m) => [m.municipio, m.uf].filter(Boolean).join("/") || null)} />
+                </div>
               </div>
             </div>
           )}

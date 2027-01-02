@@ -97,8 +97,16 @@ export class ConsultasService {
   }
 
   private async empresaDaConsulta(tenantId: string, escopo: string | undefined, pedida?: string) {
-    const empresaId = escopo ?? pedida;
-    if (!empresaId) throw new BadRequestException('Informe de qual cliente é a consulta.');
+    let empresaId = escopo ?? pedida;
+    if (!empresaId) {
+      // Usuário sem cliente ligado (ex.: conta de demonstração, que tem um
+      // cliente só): usa o único cliente ativo do tenant.
+      const ativas = await this.db.getRepository(Empresa).find({ where: { tenantId, ativo: true }, select: { id: true } });
+      if (ativas.length !== 1) {
+        throw new BadRequestException('Seu usuário não está ligado a um cliente. Peça à equipe Infobridge para fazer essa ligação.');
+      }
+      empresaId = ativas[0].id;
+    }
     const existe = await this.db.getRepository(Empresa).findOne({ where: { id: empresaId, tenantId } });
     if (!existe) throw new NotFoundException('Cliente não encontrado.');
     return empresaId;
