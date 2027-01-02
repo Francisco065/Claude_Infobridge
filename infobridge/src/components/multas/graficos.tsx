@@ -195,3 +195,46 @@ export const COR_GRAVIDADE: Record<string, string> = {
   Leve: "var(--mv-g1)", "Média": "var(--mv-g2)", Grave: "var(--mv-g3)", "Gravíssima": "var(--mv-g4)",
 };
 export const ORDEM_GRAVIDADE = ["Leve", "Média", "Grave", "Gravíssima"];
+
+/** Barras horizontais empilhadas por situação (paga, em aberto, vencida), uma por grupo. */
+export function BarrasEmpilhadas({ multas, chave, ordem, vazio = "Sem dados no período" }: {
+  multas: Multa[]; chave: (m: Multa) => string | null | undefined; ordem?: string[]; vazio?: string;
+}) {
+  const hoje = new Date();
+  const mapa = new Map<string, Record<Grupo, number> & { valor: number }>();
+  for (const m of multas) {
+    const k = (chave(m) || "").trim(); const g = grupoDaMulta(m, hoje);
+    if (!k || !g) continue;
+    const e = mapa.get(k) ?? { paga: 0, aberta: 0, vencida: 0, valor: 0 };
+    e[g]++; e.valor += m.valor ?? 0; mapa.set(k, e);
+  }
+  const tot = (k: string) => { const e = mapa.get(k)!; return e.paga + e.aberta + e.vencida; };
+  const linhas = Array.from(mapa.keys()).sort((a, b) =>
+    ordem ? (ordem.indexOf(a) + 1 || 99) - (ordem.indexOf(b) + 1 || 99) : tot(b) - tot(a));
+  if (!linhas.length) return <p style={{ fontSize: 13, color: "var(--c10)", margin: 0 }}>{vazio}</p>;
+  const topo = Math.max(1, ...linhas.map(tot));
+  return (
+    <div>
+      <Legenda itens={GRUPOS} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {linhas.map((k) => {
+          const e = mapa.get(k)!, t = tot(k);
+          return (
+            <div key={k} title={`${k}: ${t} · ${GRUPOS.map((g) => `${g.label} ${e[g.id]}`).join(" · ")} · ${brl(e.valor, 0)}`}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5, color: "var(--c24)", marginBottom: 4 }}>
+                <span>{k}</span>
+                <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--c18)", fontWeight: 600, whiteSpace: "nowrap" }}>{t} · {brl(e.valor, 0)}</span>
+              </div>
+              <div style={{ display: "flex", gap: 2, height: 10, width: `${(t / topo) * 100}%`, minWidth: 6 }}>
+                {GRUPOS.filter((g) => e[g.id] > 0).map((g, i, arr) => (
+                  <div key={g.id} style={{ flex: e[g.id], background: g.cor,
+                    borderRadius: arr.length === 1 ? 3 : i === 0 ? "3px 0 0 3px" : i === arr.length - 1 ? "0 3px 3px 0" : 0 }} />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

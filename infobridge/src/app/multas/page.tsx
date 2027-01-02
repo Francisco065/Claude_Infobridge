@@ -10,7 +10,7 @@ import {
   Cabecalho, Rodape, SemAcessoInterno, TituloSecao, Cartao,
 } from "@/components/margem/ui";
 import { useSessao, Aviso, Abas } from "@/components/multas/ui";
-import { CSS_GRAFICOS, BarrasH, PorDiaDaSemana, PagasVencidas, EvolucaoMensal, COR_GRAVIDADE, ORDEM_GRAVIDADE } from "@/components/multas/graficos";
+import { CSS_GRAFICOS, BarrasH, PorDiaDaSemana, PagasVencidas, EvolucaoMensal, BarrasEmpilhadas, ORDEM_GRAVIDADE } from "@/components/multas/graficos";
 
 type Aba = "multas" | "painel";
 
@@ -243,8 +243,7 @@ export default function MultasPage() {
                 </div>
                 <div style={painel}>
                   <TituloSecao icone="ti-gauge">Gravidade</TituloSecao>
-                  <BarrasH cores={COR_GRAVIDADE} itens={agrupar(doPeriodo, (m) => m.gravidade)
-                    .sort((a, b) => ORDEM_GRAVIDADE.indexOf(a.chave) - ORDEM_GRAVIDADE.indexOf(b.chave))} />
+                  <BarrasEmpilhadas multas={doPeriodo} chave={(m) => m.gravidade} ordem={ORDEM_GRAVIDADE} />
                 </div>
                 <div style={painel}>
                   <TituloSecao icone="ti-building-bank">Órgãos que autuaram</TituloSecao>
